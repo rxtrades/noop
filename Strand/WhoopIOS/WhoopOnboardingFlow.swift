@@ -24,8 +24,8 @@ struct WhoopOnboardingFlow: View {
                         withAnimation(WhoopIOSDesign.sheetSpring) { stage = .pairing }
                     },
                     onNoDevice: {
-                        // Land on Home; Devices FAB / Settings can pair later.
-                        onFinished()
+                        // Not a WHOOP strap: the multi-vendor wizard (Oura, Apple Health, imports).
+                        showClassicPairing = true
                     }
                 )
                 .transition(.opacity)
@@ -129,7 +129,7 @@ struct WhoopWelcomeSplashView: View {
                 .offset(y: appear ? 0 : 16)
 
                 Button(action: onNoDevice) {
-                    Text("I DO NOT HAVE A \(WhoopleBranding.displayName.uppercased()) DEVICE")
+                    Text("USE ANOTHER DEVICE OR APPLE HEALTH")
                         .font(WhoopType.labelCaps(12))
                         .tracking(0.8)
                         .foregroundStyle(.white)
@@ -143,7 +143,7 @@ struct WhoopWelcomeSplashView: View {
                 .opacity(appear ? 1 : 0)
                 .offset(y: appear ? 0 : 20)
 
-                Text("A \(WhoopleBranding.displayName.uppercased()) DEVICE IS REQUIRED")
+                Text("WORKS WITH WHOOP, OURA, APPLE HEALTH AND MORE")
                     .font(WhoopType.caption(11))
                     .tracking(0.8)
                     .foregroundStyle(WhoopIOSDesign.textTertiary)
