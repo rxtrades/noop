@@ -56,13 +56,6 @@ struct WhoopSleepDetailView: View {
                         percent: efficiency,
                         band: bandFor(efficiency)
                     )
-                    sleepDivider
-                    WhoopSleepBarRow(
-                        icon: "gauge.with.dots.needle.67percent",
-                        label: "HIGH SLEEP STRESS",
-                        percent: sleepStress,
-                        band: sleepStressBand
-                    )
                     HStack(spacing: 14) {
                         legendSwatch(WhoopIOSDesign.trendDown, "Poor")
                         legendSwatch(WhoopIOSDesign.textTertiary, "Sufficient")
@@ -74,6 +67,9 @@ struct WhoopSleepDetailView: View {
                 .padding(.horizontal, WhoopIOSDesign.pageMargin)
 
                 lastNightSection
+                    .padding(.horizontal, WhoopIOSDesign.pageMargin)
+
+                WhoopContributorsCard(title: "What shaped your sleep", items: contributors)
                     .padding(.horizontal, WhoopIOSDesign.pageMargin)
 
                 WhoopCoachCard(message: coachMessage) {
@@ -135,7 +131,14 @@ struct WhoopSleepDetailView: View {
                         awakeMin: awakeMinutes
                     )
 
-                    WhoopEfficiencyBar(efficiency: efficiency ?? 0)
+                    if let efficiency {
+                        WhoopEfficiencyBar(efficiency: efficiency)
+                    }
+                    if let d = day?.disturbances {
+                        Text("\(d) disturbance\(d == 1 ? "" : "s") logged")
+                            .font(WhoopType.caption(12))
+                            .foregroundStyle(WhoopIOSDesign.textSecondary)
+                    }
                 }
             }
         }
@@ -146,42 +149,60 @@ struct WhoopSleepDetailView: View {
         return String(format: "%d:%02d", Int(mins) / 60, Int(mins) % 60)
     }
 
-    private var awakeMinutes: Double {
-        // Rough stand-in when we lack time-in-bed: disturbances * 4 min.
-        Double((day?.disturbances ?? 0) * 4)
-    }
+    /// No time-in-bed is stored, so the hypnogram shows only the stages we have.
+    private var awakeMinutes: Double { 0 }
+
+    private var needMinutes: Double { Double(WindDownNudge.sleepNeedMinutes) }
 
     private var hoursVsNeeded: Double? {
-        guard let asleep = day?.totalSleepMin else { return sleepPerf }
-        let need = max(asleep + 30, 420)
-        return min(100, (asleep / need) * 100)
+        guard let asleep = day?.totalSleepMin, needMinutes > 0 else { return nil }
+        return min(100, asleep / needMinutes * 100)
     }
 
+    /// 1 − coefficient of variation of the last 7 nights' totals; nil until three nights exist.
     private var consistency: Double? {
-        // Proxy from recent sleep totals variance when we lack a dedicated metric.
-        let recent = repo.days.suffix(7).compactMap(\.totalSleepMin)
-        guard recent.count >= 3 else { return sleepPerf.map { max(40, $0 - 15) } }
+        let recent = repo.days.suffix(7).compactMap(\.totalSleepMin).filter { $0 > 0 }
+        guard recent.count >= 3 else { return nil }
         let mean = recent.reduce(0, +) / Double(recent.count)
         let varSum = recent.map { pow($0 - mean, 2) }.reduce(0, +) / Double(recent.count)
-        let cv = sqrt(varSum) / max(mean, 1)
-        return max(0, min(100, (1 - cv) * 100))
+        return max(0, min(100, (1 - sqrt(varSum) / max(mean, 1)) * 100))
     }
 
     private var efficiency: Double? {
-        day?.efficiency.map { $0 <= 1.5 ? $0 * 100 : $0 } ?? sleepPerf.map { min(98, $0 + 8) }
+        WhoopleSleepPlanner.normalizedEfficiency([day?.efficiency]).map { $0 * 100 }
     }
 
-    private var sleepStress: Double? {
-        // Soft proxy: disturbances drive stress up; typical demo nights stay Optimal/Sufficient.
-        let d = Double(day?.disturbances ?? 0)
-        return min(100, d * 3)
-    }
-
-    private var sleepStressBand: Int {
-        guard let sleepStress else { return -1 }
-        if sleepStress <= 15 { return 2 }
-        if sleepStress <= 40 { return 1 }
-        return 0
+    private var contributors: [WhoopContributor] {
+        let prior = repo.days.dropLast().suffix(14)
+        func avg(_ f: (DailyMetric) -> Double?) -> Double? {
+            let v = prior.compactMap(f).filter { $0 > 0 }
+            return v.isEmpty ? nil : v.reduce(0, +) / Double(v.count)
+        }
+        let restorative = day.flatMap { d -> Double? in
+            guard let deep = d.deepMin, let rem = d.remMin else { return nil }
+            return deep + rem
+        }
+        let dist = day?.disturbances.map(Double.init)
+        func hm(_ m: Double) -> String { WhoopleSleepPlanner.durationLabel(minutes: m) }
+        var list: [WhoopContributor] = []
+        if let asleep = day?.totalSleepMin {
+            list.append(.init(name: "Hours vs needed", valueText: hm(asleep), detail: "Need \(hm(needMinutes))",
+                              score: WhoopleContributors.score(value: asleep, baseline: needMinutes, higherIsBetter: true)))
+        } else {
+            list.append(.init(name: "Hours vs needed", valueText: "—", detail: "No sleep recorded", score: nil))
+        }
+        list.append(.init(name: "Consistency", valueText: consistency.map { "\(Int($0.rounded()))%" } ?? "—",
+                          detail: consistency == nil ? "Needs 3 nights" : "Last 7 nights",
+                          score: consistency.map { $0 / 100 }))
+        list.append(.init(name: "Efficiency", valueText: efficiency.map { "\(Int($0.rounded()))%" } ?? "—",
+                          detail: efficiency == nil ? "Not reported by this source" : "Target 90%",
+                          score: efficiency.map { WhoopleContributors.score(value: $0, baseline: 90, higherIsBetter: true) }))
+        list.append(.vsBaseline(name: "Deep + REM", value: restorative, baseline: avg { d in
+            guard let a = d.deepMin, let b = d.remMin else { return nil }; return a + b },
+                                higherIsBetter: true, format: { WhoopleSleepPlanner.durationLabel(minutes: $0) }))
+        list.append(.vsBaseline(name: "Disturbances", value: dist, baseline: avg { $0.disturbances.map(Double.init) },
+                                higherIsBetter: false, format: { String(format: "%.0f", $0) }))
+        return list
     }
 
     private func bandFor(_ pct: Double?) -> Int {

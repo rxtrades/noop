@@ -27,7 +27,7 @@ struct WhoopRecoveryDetailView: View {
         ScrollView {
             VStack(spacing: 16) {
                 WhoopDetailHeroRing(
-                    fraction: isCalibrating ? 0.54 : fraction,
+                    fraction: isCalibrating ? 0 : fraction,
                     displayValue: score,
                     format: { isCalibrating ? "—" : "\(Int($0.rounded()))" },
                     accent: isCalibrating ? WhoopIOSDesign.textTertiary : accent,
@@ -89,6 +89,18 @@ struct WhoopRecoveryDetailView: View {
                     WhoopVsBaselineLegend()
                         .padding(.bottom, 10)
                 }
+                .padding(.horizontal, WhoopIOSDesign.pageMargin)
+
+                WhoopContributorsCard(title: "What's driving it", items: [
+                    .vsBaseline(name: "Heart rate variability", value: hrv, baseline: hrvBaseline, higherIsBetter: true,
+                                format: { String(format: "%.0f", $0) }, unit: " ms"),
+                    .vsBaseline(name: "Resting heart rate", value: rhr.map(Double.init), baseline: rhrBaseline.map(Double.init),
+                                higherIsBetter: false, format: { String(format: "%.0f", $0) }, unit: " bpm"),
+                    .vsBaseline(name: "Respiratory rate", value: respRate, baseline: respBaseline, higherIsBetter: false,
+                                format: { String(format: "%.1f", $0) }, unit: " rpm"),
+                    .vsBaseline(name: "Sleep performance", value: sleepPerf, baseline: sleepBaseline, higherIsBetter: true,
+                                format: { String(format: "%.0f", $0) }, unit: "%"),
+                ])
                 .padding(.horizontal, WhoopIOSDesign.pageMargin)
 
                 WhoopCoachCard(message: coachMessage) {
