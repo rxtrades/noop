@@ -51,8 +51,14 @@ struct WhoopLatestWorkoutsCard: View {
                         .foregroundStyle(WhoopIOSDesign.textSecondary)
                         .padding(.vertical, 4)
                 } else {
+                    NavigationLink(value: TabRoute.workouts) {
+                        Text("SEE ALL WORKOUTS")
+                            .font(WhoopType.caption(10)).tracking(0.8)
+                            .foregroundStyle(WhoopIOSDesign.strainBlue)
+                    }
+                    .buttonStyle(.plain)
                     ForEach(Array(feed.enumerated()), id: \.offset) { _, w in
-                        NavigationLink(value: TabRoute.workouts) { row(w) }
+                        NavigationLink(destination: WhoopWorkoutDetailView(workout: w)) { row(w) }
                             .buttonStyle(.plain)
                     }
                 }

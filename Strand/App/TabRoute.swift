@@ -66,10 +66,19 @@ extension View {
                     HealthView()
                 }
             case .metricExplorer: MetricExplorerView()
+#if os(iOS)
+            case .workouts: WhoopWorkoutsListView()
+#else
             case .workouts: WorkoutsView()
+#endif
             case .dataSources: DataSourcesView()
+#if os(iOS)
+            case .stress: WhoopStressMonitorView()
+            case .sleep: WhoopSleepPlannerView()
+#else
             case .stress: StressView()
             case .sleep: SleepView()
+#endif
             case .health: HealthView()
             case .hydration: HydrationView()
             case .coupled: CoupledView()
