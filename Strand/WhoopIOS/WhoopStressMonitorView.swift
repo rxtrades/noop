@@ -1,46 +1,42 @@
 #if os(iOS)
 import SwiftUI
 import StrandDesign
+import StrandAnalytics
 import WhoopStore
 
-/// Stress Monitor detail (Mobbin 059): semicircle gauge + day summary.
+/// Stress Monitor detail: the real waking-hour stress timeline (same engine as the classic Stress screen).
+/// With no signal it says so; it never falls back to a recovery/strain guess.
 struct WhoopStressMonitorView: View {
     @EnvironmentObject private var repo: Repository
-    @State private var day: DailyMetric?
+    @State private var hours: [DaytimeStress.HourPoint] = []
+    @State private var dayMean: Double?
+    @State private var maskedHours = 0
+    @State private var highMinutes = 0
+    @State private var loaded = false
 
-    private var level: Double {
-        let rec = day?.recovery ?? 50
-        let strain = day?.strain ?? 0
-        let maxS: Double = 100
-        return min(3, max(0, (strain / maxS) * 1.4 + max(0, (55 - rec) / 55) * 1.1))
-    }
-
-    private var label: String {
-        switch level {
-        case ..<1: return "LOW"
-        case ..<2: return "MEDIUM"
-        default: return "HIGH"
-        }
+    private var level: Double? {
+        WhoopleStress.current(hourLevels: hours.map(\.level), dayMean: dayMean)
     }
 
     private var labelColor: Color {
-        switch level {
-        case ..<1: return WhoopIOSDesign.strainBlue
-        case ..<2: return WhoopIOSDesign.recoveryGreen
-        default: return WhoopIOSDesign.stressHigh
+        switch WhoopleStress.band(level) {
+        case .low: return WhoopIOSDesign.strainBlue
+        case .medium: return WhoopIOSDesign.recoveryGreen
+        case .high: return WhoopIOSDesign.stressHigh
+        case .noData: return WhoopIOSDesign.textSecondary
         }
     }
 
     var body: some View {
         ScrollView {
             VStack(spacing: 24) {
-                WhoopStressGauge(level: level, diameter: 260)
+                WhoopStressGauge(level: level ?? 0, diameter: 260)
                     .overlay(alignment: .center) {
                         VStack(spacing: 6) {
-                            Text(String(format: "%.1f", level))
+                            Text(WhoopleStress.valueText(level))
                                 .font(WhoopType.hero(48))
                                 .foregroundStyle(.white)
-                            Text(label)
+                            Text(WhoopleStress.label(level))
                                 .font(WhoopType.labelCaps(14))
                                 .tracking(1.2)
                                 .foregroundStyle(labelColor)
@@ -50,24 +46,34 @@ struct WhoopStressMonitorView: View {
                     .padding(.top, 12)
 
                 WhoopCard {
-                    VStack(alignment: .leading, spacing: 10) {
-                        Text("TOTAL DAY")
+                    VStack(alignment: .leading, spacing: 12) {
+                        Text("TODAY BY HOUR")
                             .font(WhoopType.rowCaps(12))
                             .tracking(0.8)
                             .foregroundStyle(WhoopIOSDesign.textSecondary)
-                        Text("Heuristic from today’s recovery and strain. A live daytime stress curve lands when the strap stream is available.")
-                            .font(WhoopType.body(14))
-                            .foregroundStyle(WhoopIOSDesign.textBody)
-                        HStack {
-                            stat("LEVEL", String(format: "%.1f", level))
-                            stat("BAND", label.capitalized)
-                            stat("SCALE", "0–3")
+                        if hours.compactMap(\.level).isEmpty {
+                            Text(loaded ? "Not enough heart-rate data yet today. Wear your device and check back later."
+                                        : "Reading today's heart rate…")
+                                .font(WhoopType.body(14))
+                                .foregroundStyle(WhoopIOSDesign.textBody)
+                        } else {
+                            hourBars
+                            HStack {
+                                stat("DAY AVG", WhoopleStress.valueText(dayMean))
+                                stat("TIME HIGH", highMinutes >= 60 ? "\(highMinutes / 60)h \(highMinutes % 60)m" : "\(highMinutes)m")
+                                stat("SCALE", "0–3")
+                            }
+                            if maskedHours > 0 {
+                                Text("\(maskedHours) hour\(maskedHours == 1 ? "" : "s") left out while you were moving.")
+                                    .font(WhoopType.caption(11))
+                                    .foregroundStyle(WhoopIOSDesign.textTertiary)
+                            }
                         }
                     }
                 }
                 .padding(.horizontal, WhoopIOSDesign.pageMargin)
 
-                WhoopCoachCard(message: "Stress here is a soft estimate so you can scan load at a glance. Pair it with Recovery before you push hard.")
+                WhoopCoachCard(message: "Stress here is a heart-rate and HRV proxy, scored against your own calm hours. Pair it with Recovery before you push hard.")
                     .padding(.horizontal, WhoopIOSDesign.pageMargin)
             }
             .padding(.bottom, 40)
@@ -76,8 +82,42 @@ struct WhoopStressMonitorView: View {
         .navigationTitle("Stress Monitor")
         .navigationBarTitleDisplayMode(.inline)
         .toolbarColorScheme(.dark, for: .navigationBar)
-        .task {
-            day = repo.today ?? repo.days.last
+        .task(id: repo.refreshSeq) {
+            if let snap = await StressDayCurve.today(repo: repo) {
+                hours = snap.result.hours
+                dayMean = snap.result.dayMean
+                maskedHours = snap.result.activityMaskedHours
+                highMinutes = snap.result.highStressMinutes
+            } else {
+                hours = []; dayMean = nil
+            }
+            loaded = true
+        }
+    }
+
+    private var hourBars: some View {
+        HStack(alignment: .bottom, spacing: 3) {
+            ForEach(hours, id: \.startTs) { h in
+                let v = h.level
+                VStack(spacing: 4) {
+                    RoundedRectangle(cornerRadius: 3, style: .continuous)
+                        .fill(v == nil ? WhoopIOSDesign.ringTrack : Self.color(v!))
+                        .frame(height: max(4, CGFloat((v ?? 0) / 3) * 90))
+                    Text(h.hour % 6 == 0 ? "\(h.hour)" : " ")
+                        .font(WhoopType.caption(8))
+                        .foregroundStyle(WhoopIOSDesign.textTertiary)
+                }
+                .frame(maxWidth: .infinity)
+            }
+        }
+        .frame(height: 110, alignment: .bottom)
+    }
+
+    private static func color(_ v: Double) -> Color {
+        switch WhoopleStress.band(v) {
+        case .low: return WhoopIOSDesign.strainBlue
+        case .medium: return WhoopIOSDesign.recoveryGreen
+        default: return WhoopIOSDesign.stressHigh
         }
     }
 

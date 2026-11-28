@@ -17,8 +17,10 @@ struct WhoopHealthTabView: View {
     private var spo2: Double? { day?.spo2Pct ?? vitals?.spo2Pct }
     private var tempDev: Double? { day?.skinTempDevC ?? vitals?.skinTempDevC }
 
-    private var inRangeCount: Int {
-        [hrv != nil, rhr != nil, resp != nil, spo2 != nil, tempDev != nil].filter { $0 }.count
+    @State private var stressLevel: Double?
+
+    private var vitalItems: [WhoopleVitals.Item] {
+        WhoopleVitals.items(day: day, fallback: vitals, baselines: repo.chargeBaselines)
     }
 
     var body: some View {
@@ -90,6 +92,11 @@ struct WhoopHealthTabView: View {
     }
 
     private var advancedLabsCard: some View {
+        NavigationLink { LabBookView() } label: { advancedLabsContent }
+            .buttonStyle(.plain)
+    }
+
+    private var advancedLabsContent: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack {
                 Text("ADVANCED LABS")
@@ -101,7 +108,7 @@ struct WhoopHealthTabView: View {
                     .foregroundStyle(WhoopIOSDesign.textTertiary)
             }
             HStack(alignment: .top, spacing: 12) {
-                Text("Get deeper health insights by integrating lab results with your Whoople data.")
+                Text("Log lab results on this device and see them next to your Whoople data.")
                     .font(WhoopType.body(14))
                     .foregroundStyle(WhoopIOSDesign.textBody)
                 ZStack {
@@ -115,7 +122,7 @@ struct WhoopHealthTabView: View {
                         .foregroundStyle(.white)
                 }
             }
-            Text("GET STARTED →")
+            Text("OPEN LAB BOOK →")
                 .font(WhoopType.labelCaps(12))
                 .tracking(0.8)
                 .foregroundStyle(WhoopIOSDesign.strainBlue)
@@ -136,16 +143,14 @@ struct WhoopHealthTabView: View {
                     .foregroundStyle(WhoopIOSDesign.textTertiary)
             }
             HStack(spacing: 0) {
-                vitalTile("RESP", "lungs.fill", resp.map { String(format: "%.0f", $0) } ?? "—")
-                vitalTile("SPO₂", "drop.fill", spo2.map { String(format: "%.0f%%", $0) } ?? "—")
-                vitalTile("RHR", "heart.fill", rhr.map { "\($0)" } ?? "—")
-                vitalTile("HRV", "waveform.path.ecg", hrv.map { String(format: "%.0f", $0) } ?? "—")
-                vitalTile("TEMP", "thermometer.medium", tempDev.map { String(format: "%+.1f°", $0) } ?? "—")
+                ForEach(vitalItems) { vitalTile($0) }
             }
+            let summary = WhoopleHealthRange.summarize(vitalItems.map(\.status))
             HStack(spacing: 8) {
-                Image(systemName: "checkmark.square.fill")
-                    .foregroundStyle(WhoopIOSDesign.recoveryGreen)
-                Text("\(inRangeCount)/5 metrics with data")
+                Image(systemName: summary.allInRange ? "checkmark.square.fill" : "exclamationmark.square.fill")
+                    .foregroundStyle(summary.allInRange ? WhoopIOSDesign.recoveryGreen
+                                     : (summary.label == "NO DATA" ? WhoopIOSDesign.textTertiary : WhoopIOSDesign.stressHigh))
+                Text("\(summary.label.capitalized) · \(summary.detail)")
                     .font(WhoopType.caption(12))
                     .foregroundStyle(WhoopIOSDesign.textBody)
             }
@@ -157,19 +162,25 @@ struct WhoopHealthTabView: View {
         .background(cardBG)
     }
 
-    private func vitalTile(_ title: String, _ icon: String, _ value: String) -> some View {
-        VStack(spacing: 8) {
-            Image(systemName: icon)
+    private func vitalTile(_ item: WhoopleVitals.Item) -> some View {
+        let (symbol, color): (String, Color) = {
+            switch item.status {
+            case .inRange: return ("checkmark.square.fill", WhoopIOSDesign.recoveryGreen)
+            case .high: return ("arrow.up.square.fill", WhoopIOSDesign.stressHigh)
+            case .low: return ("arrow.down.square.fill", WhoopIOSDesign.stressHigh)
+            case .noData: return ("minus.square", WhoopIOSDesign.textTertiary)
+            }
+        }()
+        return VStack(spacing: 8) {
+            Image(systemName: item.icon)
                 .font(.system(size: 16, weight: .semibold))
                 .foregroundStyle(.white)
-            Text(title)
+            Text(item.title)
                 .font(WhoopType.caption(10))
                 .tracking(0.6)
                 .foregroundStyle(WhoopIOSDesign.textSecondary)
-            Image(systemName: value == "—" ? "minus.square" : "checkmark.square.fill")
-                .foregroundStyle(value == "—" ? WhoopIOSDesign.textTertiary : WhoopIOSDesign.recoveryGreen)
-                .font(.system(size: 14))
-            Text(value)
+            Image(systemName: symbol).foregroundStyle(color).font(.system(size: 14))
+            Text(item.valueText)
                 .font(WhoopType.caption(11))
                 .foregroundStyle(WhoopIOSDesign.textSecondary)
                 .lineLimit(1)
@@ -183,13 +194,13 @@ struct WhoopHealthTabView: View {
             WhoopStressMonitorView()
         } label: {
             HStack(spacing: 14) {
-                WhoopStressGauge(level: stressLevel, diameter: 72)
+                WhoopStressGauge(level: stressLevel ?? 0, diameter: 72)
                 VStack(alignment: .leading, spacing: 4) {
                     Text("STRESS MONITOR")
                         .font(WhoopType.rowCaps(13))
                         .tracking(0.8)
                         .foregroundStyle(.white)
-                    Text(String(format: "%.1f · %@", stressLevel, stressLabel))
+                    Text(stressLevel == nil ? "No data yet today" : "\(WhoopleStress.valueText(stressLevel)) · \(WhoopleStress.label(stressLevel).capitalized)")
                         .font(WhoopType.body(15))
                         .foregroundStyle(WhoopIOSDesign.textBody)
                 }
@@ -203,26 +214,12 @@ struct WhoopHealthTabView: View {
         .buttonStyle(.plain)
     }
 
-    private var stressLevel: Double {
-        let rec = day?.recovery ?? 50
-        let strain = day?.strain ?? 0
-        let maxS: Double = 100
-        let strainPart = (strain / maxS) * 1.4
-        let recoveryPart = max(0, (55 - rec) / 55) * 1.1
-        return min(3, max(0, strainPart + recoveryPart))
-    }
-
-    private var stressLabel: String {
-        switch stressLevel {
-        case ..<1: return "Low"
-        case ..<2: return "Medium"
-        default: return "High"
-        }
-    }
-
     private func reload() async {
         day = repo.today ?? repo.days.last
         vitals = Repository.lastVitalsDay(days: repo.days) ?? day
+        if let snap = await StressDayCurve.today(repo: repo) {
+            stressLevel = WhoopleStress.current(hourLevels: snap.result.hours.map(\.level), dayMean: snap.result.dayMean)
+        } else { stressLevel = nil }
     }
 }
 
