@@ -218,10 +218,8 @@ struct WhoopActivityPickerView: View {
 
 struct WhoopStartActivitySheet: View {
     var sport: String
-    var onStart: (Bool) -> Void // strainTargetEnabled
+    var onStart: (Bool) -> Void // legacy flag, always false (the Strain Target toggle was ignored, so it was removed)
     var onChangeSport: () -> Void
-
-    @State private var strainTarget = true
 
     var body: some View {
         VStack(spacing: 20) {
@@ -245,22 +243,15 @@ struct WhoopStartActivitySheet: View {
             .buttonStyle(.plain)
             .padding(.horizontal, 16)
 
-            Toggle(isOn: $strainTarget) {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("Strain Target")
-                        .font(WhoopType.cardTitle(16))
-                        .foregroundStyle(.white)
-                    Text("Guide today’s effort toward an optimal strain range")
-                        .font(WhoopType.caption())
-                        .foregroundStyle(WhoopIOSDesign.textSecondary)
-                }
-            }
-            .tint(WhoopIOSDesign.strainBlue)
-            .padding(.horizontal, 20)
+            Text("Heart rate, effort and calories are recorded live. The Daily Briefing on Home shows today's effort target.")
+                .font(WhoopType.caption())
+                .foregroundStyle(WhoopIOSDesign.textSecondary)
+                .multilineTextAlignment(.center)
+                .padding(.horizontal, 28)
 
             Spacer()
 
-            Button { onStart(strainTarget) } label: {
+            Button { onStart(false) } label: {
                 Text("START ACTIVITY")
                     .font(WhoopType.labelCaps(14))
                     .tracking(1.2)
