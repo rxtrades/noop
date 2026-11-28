@@ -283,4 +283,34 @@ final class WhoopleLogicTests: XCTestCase {
         let partial = WhoopleSetupChecklist.items(hasDevice: true, nightsScored: 2, journalDays: 0, backupDone: false)
         XCTAssertEqual(partial.filter(\.done).map(\.id), ["device"])
     }
+
+    // MARK: Strain scale (Home ring bug: stored strain is 0-100, the old ring divided by 21)
+
+    func testStrainFractionUsesTheStoredHundredScaleForBothDisplayScales() {
+        XCTAssertEqual(WhoopleStrain.fraction(stored: 50), 0.5, accuracy: 0.0001)
+        XCTAssertEqual(WhoopleStrain.fraction(stored: 100), 1.0, accuracy: 0.0001)
+        XCTAssertEqual(WhoopleStrain.fraction(stored: 140), 1.0, accuracy: 0.0001)   // clamped
+        XCTAssertEqual(WhoopleStrain.fraction(stored: nil), 0)
+        // 21-scale target range (14-18) maps onto the same 0-1 axis as the ring.
+        XCTAssertEqual(WhoopleStrain.fraction(whoopScale: 10.5), 0.5, accuracy: 0.0001)
+    }
+
+    // MARK: Stress bands
+
+    func testStressBandAndNoDataIsNeverInvented() {
+        XCTAssertEqual(WhoopleStress.band(0.4), .low)
+        XCTAssertEqual(WhoopleStress.band(1.4), .medium)
+        XCTAssertEqual(WhoopleStress.band(2.0), .high)
+        XCTAssertEqual(WhoopleStress.band(nil), .noData)
+        XCTAssertEqual(WhoopleStress.label(nil), "—")
+        XCTAssertEqual(WhoopleStress.valueText(nil), "—")
+        XCTAssertEqual(WhoopleStress.valueText(1.26), "1.3")
+    }
+
+    func testStressCurrentPrefersLatestScoredHourAndFallsBackToMean() {
+        let hours: [Double?] = [0.8, nil, 1.6, nil]
+        XCTAssertEqual(WhoopleStress.current(hourLevels: hours, dayMean: 1.2), 1.6)
+        XCTAssertEqual(WhoopleStress.current(hourLevels: [nil, nil], dayMean: 1.2), 1.2)
+        XCTAssertNil(WhoopleStress.current(hourLevels: [nil], dayMean: nil))
+    }
 }
