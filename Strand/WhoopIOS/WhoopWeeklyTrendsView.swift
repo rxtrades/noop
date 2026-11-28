@@ -1,6 +1,7 @@
 #if os(iOS)
 import SwiftUI
 import StrandDesign
+import StrandAnalytics
 import WhoopStore
 
 /// WHOOP Weekly Trends (Mobbin 080): Recovery bars + HRV line + RHR, each linking to Trend View.
@@ -9,6 +10,8 @@ struct WhoopWeeklyTrendsView: View {
     @Environment(\.scrollToTopSignal) private var scrollToTopSignal
 
     @State private var weekOffset = 0
+    @State private var range: WhoopleTrendRange = .week
+    @AppStorage(UnitPrefs.effortScaleKey) private var effortScaleRaw = EffortScale.whoop.rawValue
 
     private var weekDays: [DailyMetric] {
         let cal = Calendar.current
@@ -61,11 +64,12 @@ struct WhoopWeeklyTrendsView: View {
                 VStack(alignment: .leading, spacing: 16) {
                     Color.clear.frame(height: 1).id("whoopWeeklyTop")
                     HStack {
-                        Text("Weekly Trends")
+                        Text(range == .week ? "Weekly Trends" : "Trends")
                             .font(WhoopType.title(28))
                             .foregroundStyle(.white)
                         Spacer()
                         HStack(spacing: 10) {
+                            if range == .week {
                             Button { weekOffset += 1 } label: {
                                 Image(systemName: "chevron.left")
                                     .font(.system(size: 13, weight: .bold))
@@ -82,9 +86,18 @@ struct WhoopWeeklyTrendsView: View {
                             .buttonStyle(.plain)
                             .disabled(weekOffset == 0)
                             .opacity(weekOffset == 0 ? 0.35 : 1)
+                            }
                         }
                     }
 
+                    Picker("Range", selection: $range) {
+                        ForEach(WhoopleTrendRange.allCases) { r in Text(r.rawValue).tag(r) }
+                    }
+                    .pickerStyle(.segmented)
+
+                    if range != .week {
+                        rangeCards
+                    } else {
                     Text(rangeLabel)
                         .font(WhoopType.labelCaps(12))
                         .tracking(0.8)
@@ -133,7 +146,7 @@ struct WhoopWeeklyTrendsView: View {
                             values: weekDays.map { $0.strain },
                             highlightLast: weekOffset == 0,
                             colorFor: { _ in WhoopIOSDesign.strainBlue },
-                            format: { String(format: "%.1f", $0) }
+                            format: { UnitFormatter.effortDisplay($0, scale: UnitPrefs.resolveEffortScale(effortScaleRaw)) }
                         )
                     }
                     .buttonStyle(.plain)
@@ -142,17 +155,14 @@ struct WhoopWeeklyTrendsView: View {
                         WhoopWeeklyBarCard(
                             title: "SLEEP PERFORMANCE",
                             days: weekDays,
-                            values: weekDays.map { d in
-                                if let e = d.efficiency { return e <= 1.5 ? e * 100 : e }
-                                guard let asleep = d.totalSleepMin else { return nil }
-                                return min(100, (asleep / 480) * 100)
-                            },
+                            values: weekDays.map { $0.totalSleepMin == nil ? nil : AnalyticsEngine.Rest.composite(daily: $0) },
                             highlightLast: weekOffset == 0,
                             colorFor: { _ in WhoopIOSDesign.sleepBlue },
                             format: { "\(Int($0.rounded()))" }
                         )
                     }
                     .buttonStyle(.plain)
+                    }
                 }
                 .padding(.horizontal, WhoopIOSDesign.pageMargin)
                 .padding(.top, 8)
@@ -166,6 +176,35 @@ struct WhoopWeeklyTrendsView: View {
             }
         }
         .toolbar(.hidden, for: .navigationBar)
+    }
+
+    private struct RangeMetric {
+        let title: String, route: String, color: Color, decimals: Int
+        var scaleEffort = false
+        let value: (DailyMetric) -> Double?
+    }
+
+    private var rangeMetrics: [RangeMetric] {[
+        .init(title: "RECOVERY", route: "recovery", color: WhoopIOSDesign.recoveryGreen, decimals: 0, value: { $0.recovery }),
+        .init(title: "HEART RATE VARIABILITY", route: "hrv", color: WhoopIOSDesign.sleepBlue, decimals: 0, value: { $0.avgHrv }),
+        .init(title: "RESTING HEART RATE", route: "rhr", color: Color(hex: "#FF6B6B"), decimals: 0, value: { $0.restingHr.map(Double.init) }),
+        .init(title: "STRAIN", route: "strain", color: WhoopIOSDesign.strainBlue, decimals: 0, scaleEffort: true, value: { $0.strain }),
+        .init(title: "SLEEP PERFORMANCE", route: "sleep_performance", color: WhoopIOSDesign.sleepBlue, decimals: 0,
+              value: { $0.totalSleepMin == nil ? nil : AnalyticsEngine.Rest.composite(daily: $0) }),
+    ]}
+
+    @ViewBuilder private var rangeCards: some View {
+        let today = Repository.localDayKey(Repository.logicalDay(Date()))
+        ForEach(rangeMetrics, id: \.title) { m in
+            let series = Dictionary(repo.days.compactMap { d in m.value(d).map { (d.day, $0) } },
+                                    uniquingKeysWith: { $1 })
+            NavigationLink(value: TabRoute.whoopTrend(m.route)) {
+                WhoopRangeCard(title: m.title, range: range, summary: range.summarize(series, endingAt: today),
+                               color: m.color, decimals: m.decimals,
+                               format: m.scaleEffort ? { UnitFormatter.effortDisplay($0, scale: UnitPrefs.resolveEffortScale(effortScaleRaw)) } : nil)
+            }
+            .buttonStyle(.plain)
+        }
     }
 
     private func date(from key: String) -> Date? {
@@ -336,4 +375,48 @@ private extension Array {
     }
 }
 
+#endif
+
+#if os(iOS)
+/// Month / Year card: mean for the window, change vs the previous window, and the bucketed bars (gaps stay gaps).
+struct WhoopRangeCard: View {
+    let title: String
+    let range: WhoopleTrendRange
+    let summary: WhoopleTrendRange.Summary
+    let color: Color
+    let decimals: Int
+    var format: ((Double) -> String)?
+
+    private func fmt(_ v: Double) -> String { format?(v) ?? String(format: "%.\(decimals)f", v) }
+
+    var body: some View {
+        WhoopCard {
+            VStack(alignment: .leading, spacing: 12) {
+                WhoopSectionHeader(LocalizedStringKey(title), showsChevron: true)
+                HStack(alignment: .firstTextBaseline, spacing: 10) {
+                    Text(summary.currentMean.map(fmt) ?? "—")
+                        .font(WhoopType.metric(30)).foregroundStyle(.white).monospacedDigit()
+                    if let d = summary.deltaPct {
+                        Text(String(format: "%@%.0f%% %@", d >= 0 ? "+" : "−", abs(d), range.previousLabel))
+                            .font(WhoopType.caption(11)).foregroundStyle(WhoopIOSDesign.textSecondary)
+                    } else {
+                        Text(summary.currentMean == nil ? "No data in this window" : "No earlier period to compare")
+                            .font(WhoopType.caption(11)).foregroundStyle(WhoopIOSDesign.textTertiary)
+                    }
+                }
+                let vals = summary.buckets
+                let maxV = max(vals.compactMap { $0 }.max() ?? 1, 1)
+                HStack(alignment: .bottom, spacing: range == .month ? 2 : 4) {
+                    ForEach(Array(vals.enumerated()), id: \.offset) { _, v in
+                        RoundedRectangle(cornerRadius: 2, style: .continuous)
+                            .fill(v == nil ? WhoopIOSDesign.ringTrack : color)
+                            .frame(height: v == nil ? 3 : max(3, CGFloat(v! / maxV) * 70))
+                            .frame(maxWidth: .infinity)
+                    }
+                }
+                .frame(height: 70, alignment: .bottom)
+            }
+        }
+    }
+}
 #endif
