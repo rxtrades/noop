@@ -19,10 +19,17 @@ enum WhoopleSleepPlanner {
     static let maxPayback: Double = 60          // never ask for more than +1 h in one night
     static let paybackShare: Double = 0.5       // repay half the debt tonight, the rest over the next night
     static let defaultEfficiency = 0.9
-    static let windDownLeadMin = 30
+    static let defaultWindDownLeadMin = 30
+
+    /// Stored efficiency may be a 0–1 fraction or a 0–100 percent depending on the source; normalise to 0–1.
+    static func normalizedEfficiency(_ values: [Double?]) -> Double? {
+        let xs = values.compactMap { $0 }.filter { $0 > 0 }.map { $0 > 1.5 ? $0 / 100 : $0 }
+        return xs.isEmpty ? nil : xs.reduce(0, +) / Double(xs.count)
+    }
 
     static func plan(series: [(day: String, totalSleepMin: Double?)], baseNeedHours: Double,
-                     wakeMinutes: Int, efficiency: Double?) -> WhoopleSleepPlan {
+                     wakeMinutes: Int, efficiency: Double?,
+                     windDownLeadMin: Int = defaultWindDownLeadMin) -> WhoopleSleepPlan {
         let usable = series.filter { ($0.totalSleepMin ?? 0) > 0 }.count
         let enough = usable >= minNightsForDebt
         let debt = enough ? SleepDebt.ledger(series: series, needHours: baseNeedHours).magnitudeMin : 0

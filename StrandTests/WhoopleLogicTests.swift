@@ -313,4 +313,31 @@ final class WhoopleLogicTests: XCTestCase {
         XCTAssertEqual(WhoopleStress.current(hourLevels: [nil, nil], dayMean: 1.2), 1.2)
         XCTAssertNil(WhoopleStress.current(hourLevels: [nil], dayMean: nil))
     }
+
+    // MARK: Erase local data
+
+    func testEraseIdsCoverEverySourceOnceAndKeepPairingsOut() {
+        let ids = WhoopleErase.dataIds(registryIds: ["strap-1", "my-whoop", "oura-1"], appleId: "apple-health")
+        XCTAssertEqual(ids.filter { $0 == "my-whoop" }.count, 1)
+        for must in ["strap-1", "oura-1", "my-whoop", "apple-health", "oura-api", "oura-import"] {
+            XCTAssertTrue(ids.contains(must), must)
+        }
+        XCTAssertEqual(ids, Array(Set(ids)).sorted(), "stable, de-duplicated order")
+        XCTAssertFalse(ids.contains(""))
+    }
+
+    func testEraseConfirmationNamesWhatIsKept() {
+        XCTAssertTrue(WhoopleErase.confirmationMessage.contains("cannot be undone"))
+        XCTAssertTrue(WhoopleErase.confirmationMessage.localizedCaseInsensitiveContains("paired devices"))
+    }
+
+    func testPlannerHonoursSmartAlarmLeadAndNormalisesEfficiency() {
+        let plan = WhoopleSleepPlanner.plan(series: nights(Array(repeating: 480, count: 5)),
+                                            baseNeedHours: 8, wakeMinutes: 7 * 60, efficiency: nil,
+                                            windDownLeadMin: 45)
+        XCTAssertEqual(plan.windDownMin, plan.targetBedtimeMin - 45)
+        XCTAssertEqual(WhoopleSleepPlanner.normalizedEfficiency([92, 88, nil]) ?? 0, 0.90, accuracy: 0.001)
+        XCTAssertEqual(WhoopleSleepPlanner.normalizedEfficiency([0.9, 0.9]) ?? 0, 0.9, accuracy: 0.001)
+        XCTAssertNil(WhoopleSleepPlanner.normalizedEfficiency([nil]))
+    }
 }
