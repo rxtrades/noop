@@ -78,6 +78,8 @@ final class AppModel: ObservableObject {
     /// every no-strap case): it only acts when a non-WHOOP generic strap becomes the active device,
     /// pausing WHOOP and running the isolated `StandardHRSource`. nil until wired (post store-open).
     private(set) var sourceCoordinator: SourceCoordinator?
+    /// The "Sync ring now" session driver (nil until the source coordinator is wired).
+    @Published private(set) var ouraSync: OuraRingSyncController?
 
     /// Timestamps of moments marked via a double-tap (persisted).
     @Published var moments: [Date] = []
@@ -657,6 +659,12 @@ final class AppModel: ObservableObject {
             registry?.setActive(serialId)
         }
         self.sourceCoordinator = coordinator
+        // "Sync ring now": bounded ring session that always hands the link back to the prior device.
+        let ouraSync = OuraRingSyncController(registry: registry, coordinator: coordinator) { [weak self] line in
+            self?.live.append(log: "[\(AppModel.logTimeFormatter.string(from: Date()))] \(line)")
+        }
+        self.ouraSync = ouraSync
+        ouraSync.recoverInterruptedSession()
         bindOuraFeatureStatusMirror()
         // #814 READ SPINE (HIGH-1): drive the read side off the registry's `activeDeviceId` for the WHOLE
         // session, exactly as SourceCoordinator drives the WRITE side off the SAME publisher. A Devices-
