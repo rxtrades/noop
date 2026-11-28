@@ -715,6 +715,12 @@ enum DemoScreens {
             return AnyView(WhoopOnboardingFlow(onFinished: {}).preferredColorScheme(.dark))
         case "whoopleinsights":
             return AnyView(NavigationStack { WhoopInsightsView() }.preferredColorScheme(.dark))
+        case "whooplesleep":
+            return AnyView(NavigationStack { WhoopSleepPlannerView() }.preferredColorScheme(.dark))
+        case "whoopleworkouts":
+            return AnyView(NavigationStack { WhoopWorkoutsListView() }.preferredColorScheme(.dark))
+        case "whoopleworkoutdetail":
+            return AnyView(WhoopWorkoutDetailDemoHost().preferredColorScheme(.dark))
         case "whooplewhatsnew":
             return AnyView(WhatsNewView(onClose: {}).preferredColorScheme(.dark))
         case "devicescatalog": return AnyView(DeviceCardCatalog())
@@ -749,6 +755,19 @@ enum DemoScreens {
 #endif
 
 #if DEBUG
+/// DEBUG-only: opens the most recent stored workout's detail (`--demo-screen whoopleworkoutdetail`).
+private struct WhoopWorkoutDetailDemoHost: View {
+    @EnvironmentObject private var repo: Repository
+    @State private var latest: WorkoutRow?
+    var body: some View {
+        NavigationStack {
+            if let latest { WhoopWorkoutDetailView(workout: latest) }
+            else { Text("No workouts").foregroundStyle(.white).frame(maxWidth: .infinity, maxHeight: .infinity).background(WhoopIOSDesign.bgBase) }
+        }
+        .task { latest = await repo.workoutRows(days: 365).max { $0.startTs < $1.startTs } }
+    }
+}
+
 /// DEBUG-only host so `--demo-screen addwizard` can render the multi-step Add-a-device wizard.
 /// A SwiftUI View body is main-actor, so it can pull the injected LiveState and hand it to the
 /// wizard's `init(live:)` (the nonisolated DemoScreens switch can't construct a LiveState itself).
