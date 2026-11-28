@@ -4165,11 +4165,25 @@ struct TodayView: View {
     /// Android's Today feed contract (`TodayScreen.recentCutoff`): sessions starting on or after the
     /// start of the day 13 days back — 14 days counting today. Named rather than inlined so the window
     /// is one thing on this platform too, and so the parity guard has something to point at.
-    static func recentWorkoutsFeed(_ rows: [WorkoutRow], now: Date = Date()) -> [WorkoutRow] {
+    static func recentWorkoutsFeed(
+        _ rows: [WorkoutRow],
+        windowDays: Int = TodayLayoutPrefs.defaultWorkoutsWindowDays,
+        now: Date = Date()
+    ) -> [WorkoutRow] {
+        let window = TodayLayoutPrefs.snapWorkoutsWindowDays(windowDays)
         let cal = Calendar.current
-        guard let cutoff = cal.date(byAdding: .day, value: -13, to: cal.startOfDay(for: now)) else { return rows }
+        guard let cutoff = cal.date(byAdding: .day, value: -(window - 1), to: cal.startOfDay(for: now)) else { return rows }
         let cutoffTs = Int(cutoff.timeIntervalSince1970)
         return rows.filter { $0.startTs >= cutoffTs }
+    }
+
+    /// The localized name of a feed window for the header and the editors (snapped to a real option).
+    static func workoutsWindowLabel(_ days: Int) -> String {
+        switch TodayLayoutPrefs.snapWorkoutsWindowDays(days) {
+        case 30: return String(localized: "1 month")
+        case 365: return String(localized: "1 year")
+        default: return String(localized: "14 days")
+        }
     }
 
     @ViewBuilder

@@ -481,6 +481,7 @@ struct WhoopHomeView: View {
 
             tonightSleepCard
             activitiesCard
+            WhoopLatestWorkoutsCard()
         }
     }
 
