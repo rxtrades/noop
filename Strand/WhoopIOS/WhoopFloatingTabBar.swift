@@ -20,7 +20,7 @@ struct WhoopFloatingTabBar: View {
         [
             Item(id: 0, tag: 0, title: "Home", icon: "house"),
             Item(id: 1, tag: 1, title: "Health", icon: "heart.text.square"),
-            Item(id: 2, tag: 2, title: "Community", icon: "person.3"),
+            Item(id: 2, tag: 2, title: "Insights", icon: "sparkles.rectangle.stack"),
             Item(id: 3, tag: 4, title: "More", icon: "line.3.horizontal"),
         ]
     }

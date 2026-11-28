@@ -150,11 +150,11 @@ struct RootTabView: View {
             ).tag(1)
             tab(
                 Group {
-                    if whoopHomeEnabled { WhoopCommunityView() }
+                    if whoopHomeEnabled { WhoopInsightsView() }
                     else { SleepView() }
                 },
-                whoopHomeEnabled ? "Community" : "Sleep",
-                whoopHomeEnabled ? "person.3" : "bed.double",
+                whoopHomeEnabled ? "Insights" : "Sleep",
+                whoopHomeEnabled ? "sparkles.rectangle.stack" : "bed.double",
                 path: $tabPaths[2], scrollSignal: scrollTop[2]
             ).tag(2)
             // K3: Coach promoted to a top-level tab (was behind the More list). The sparkles icon

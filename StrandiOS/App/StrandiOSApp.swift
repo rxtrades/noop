@@ -713,8 +713,8 @@ enum DemoScreens {
             return AnyView(WhoopWelcomeSplashView(onHaveDevice: {}, onNoDevice: {}).preferredColorScheme(.dark))
         case "whoopleonboarding":
             return AnyView(WhoopOnboardingFlow(onFinished: {}).preferredColorScheme(.dark))
-        case "whooplecommunity":
-            return AnyView(WhoopCommunityView().preferredColorScheme(.dark))
+        case "whoopleinsights":
+            return AnyView(NavigationStack { WhoopInsightsView() }.preferredColorScheme(.dark))
         case "whooplewhatsnew":
             return AnyView(WhatsNewView(onClose: {}).preferredColorScheme(.dark))
         case "devicescatalog": return AnyView(DeviceCardCatalog())
@@ -732,7 +732,6 @@ enum DemoScreens {
         // + self-service pairing guidance, screenshot-able WITHOUT reproducing the bond refusal on real
         // hardware.
         case "bondrefused": return AnyView(BondRefusedDemoScreen())
-        case "community": return AnyView(WhoopCommunityView())
         case "terms": return AnyView(TermsGateView(onAccept: {}))
         case "whoophome", "home": return AnyView(WhoopHomeView())
         case "recoverydetail": return AnyView(WhoopRecoveryDetailDemoHost())
@@ -804,8 +803,7 @@ private struct WhoopStrainDetailDemoHost: View {
                 strain: day?.strain,
                 steps: day?.steps,
                 hrZoneMinutes: nil,
-                strengthMinutes: nil,
-                outOf: 21
+                strengthMinutes: nil
             )
         }
     }
