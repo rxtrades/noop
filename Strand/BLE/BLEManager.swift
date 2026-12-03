@@ -619,6 +619,8 @@ public final class BLEManager: NSObject, ObservableObject {
     /// comfortably spans the threshold + re-nudge cadence and a separating Active break for bout
     /// continuity). Mirrors the Android WhoopBleClient.INACTIVITY_LOOKBACK_S.
     static let inactivityLookbackSeconds = 4 * 3600
+    /// How far back the phone's step counter is asked about on each offload (≈ one offload cadence).
+    static let inactivityPhoneStepLookbackSeconds = 15 * 60
     /// Safety-net detector: strap reports newer data than us AND our frontier frozen 10 min ⇒ flag for
     /// reboot. behindGapSeconds avoids false positives when off-wrist / caught up. Insurance only.
     private var stuckDetector = StuckStrapDetector(stuckAfterSeconds: 600, behindGapSeconds: 300)
@@ -5744,15 +5746,26 @@ public final class BLEManager: NSObject, ObservableObject {
             // figure. Gated on the zero-cost active() Bool, so this is a no-op when the mode is off.
             if TestCentre.active(.sleep) { state.recordSleepLiveGravity(gravity) }
 
+            // Phone pedometer as a second, independent witness (no permission prompt; nil = no reading,
+            // never "zero steps"). A wrist-still walk (hand in a pocket, carrying something) shows up here.
+            let phoneSteps = await WorkoutPedometer.stepsIfAuthorized(
+                fromSec: nowSec - BLEManager.inactivityPhoneStepLookbackSeconds, toSec: nowSec)
             let decision = SedentaryDetector.evaluate(
                 gravity, state: InactivityPrefs.loadState(),
                 config: InactivityPrefs.loadConfig(),
                 worn: state.worn, nowSec: nowSec,
-                tzOffsetSec: InactivityPrefs.tzOffsetSec(nowSec))
+                tzOffsetSec: InactivityPrefs.tzOffsetSec(nowSec),
+                recentPhoneSteps: phoneSteps)
             // The engine always advances lastProcessedGravityTs when a window arrived, so persist the
             // de-dup state every run — a replayed window then can't re-buzz across a relaunch.
             InactivityPrefs.saveState(decision.nextState)
 
+            if decision.suppression == .phoneMovement {
+                AppModel.clearInactivityNotification()   // he got up: retract a nudge still on the lock screen
+            }
+            if let why = decision.suppression, why == .staleData || why == .phoneMovement {
+                log("Inactivity: held back (\(why.rawValue)).")
+            }
             if decision.shouldBuzz {
                 send(.runHapticsPattern, payload: [2, UInt8(clamping: decision.buzzLoops), 0, 0, 0])
                 let mins = Int((decision.bout?.durationS ?? 0) / 60)

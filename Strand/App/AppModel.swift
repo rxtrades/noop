@@ -1511,6 +1511,14 @@ final class AppModel: ObservableObject {
         #endif
     }
 
+    /// Remove an already-delivered "seated" nudge once the phone shows he has since been walking, so a
+    /// stale "Time to move" doesn't sit on the lock screen after he already did.
+    static func clearInactivityNotification() {
+        #if os(iOS)
+        UNUserNotificationCenter.current().removeDeliveredNotifications(withIdentifiers: ["inactivity-nudge"])
+        #endif
+    }
+
     /// Post the local notification mirroring the smart-alarm wake buzz. Called from the
     /// `onSmartAlarmFired` hook. No-op on macOS and when wrist alerts are off.
     static func postSmartAlarm() {
