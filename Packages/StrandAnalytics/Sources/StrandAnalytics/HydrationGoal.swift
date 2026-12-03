@@ -129,7 +129,7 @@ public enum HydrationGoal {
         }
     }
 
-    /// Format a single amount: "250 ml" or "8 fl oz" / "12.5 fl oz". Whole fl oz when within 0.05.
+    /// Format a single amount: "250 ml" or "8 fl oz". Imperial always shows a whole number of fl oz.
     public static func formatAmount(ml: Double, system: VolumeSystem) -> String {
         switch system {
         case .metric:
@@ -224,10 +224,11 @@ public enum HydrationGoal {
         }
     }
 
-    /// Format a fl oz magnitude: a whole number when within 0.05 of an integer, otherwise one decimal.
+    /// Format a fl oz magnitude as a whole number (nearest ounce). Totals, goals, and drinks all use this
+    /// so Imperial never shows a decimal like "130.2 fl oz".
     public static func formatFluidOunces(_ oz: Double) -> String {
-        if oz.isFinite, abs(oz - oz.rounded()) < 0.05 { return "\(Int(oz.rounded()))" }
-        return String(format: "%.1f", oz)
+        guard oz.isFinite else { return "0" }
+        return "\(Int(oz.rounded()))"
     }
 
     /// Fraction of the goal met (0…1, clamped) for the progress ring.
