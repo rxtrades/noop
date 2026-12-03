@@ -1086,7 +1086,7 @@ struct LiquidTodayView: View {
             // the ring as classic; "—" only when the goal is genuinely underivable.
             cardLink(.hydration, title: card.title, sub: card.subtitle,
                      value: hydrationGoalML.map {
-                         HydrationGoal.cardValueString(totalML: hydrationTotalML ?? 0, goalML: $0)
+                         HydrationGoal.cardValueString(totalML: hydrationTotalML ?? 0, goalML: $0, system: volumeSystem)
                      } ?? "—",
                      tint: StrandPalette.metricCyan,
                      frac: hydrationGoalML.map {
@@ -2068,6 +2068,7 @@ struct LiquidTodayView: View {
     // even once it had a value to show (#1627).
     @AppStorage(UnitPrefs.systemKey) private var unitSystemRaw = UnitSystem.metric.rawValue
     private var unitSystem: UnitSystem { UnitSystem(rawValue: unitSystemRaw) ?? .metric }
+    private var volumeSystem: HydrationGoal.VolumeSystem { HydrationGoal.VolumeSystem(rawValue: unitSystemRaw) ?? .metric }
     @AppStorage(UnitPrefs.distanceSystemKey) private var distanceSystemRaw = ""
     private var distanceUnitSystem: UnitSystem {
         UnitPrefs.resolveDistance(system: unitSystem, override: distanceSystemRaw)

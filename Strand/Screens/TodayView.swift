@@ -226,6 +226,7 @@ struct TodayView: View {
     // Imperial/Metric display preference (D#103). Only the Weight tile carries a convertible unit here.
     @AppStorage(UnitPrefs.systemKey) private var unitSystemRaw = UnitSystem.metric.rawValue
     private var unitSystem: UnitSystem { UnitSystem(rawValue: unitSystemRaw) ?? .metric }
+    private var volumeSystem: HydrationGoal.VolumeSystem { HydrationGoal.VolumeSystem(rawValue: unitSystemRaw) ?? .metric }
     /// °C / °F for the Skin Temp card, resolved the way every other screen resolves it (`FullDayChartView`,
     /// `MetricExplorerView`, Liquid Today): the explicit override when set, else derived from the unit
     /// system. This screen used to print a bare `%+.1f°` and was the last one ignoring the preference.
@@ -2783,7 +2784,7 @@ struct TodayView: View {
             // "<total> / <goal> L" in litres to 1 dp (the string bakes in the " L" itself). Always shows a
             // value (a fresh day reads "0.0 / 3.2 L"); the goal is always derivable from the profile.
             guard let goal = hydrationGoalML else { return "—" }
-            return HydrationGoal.cardValueString(totalML: hydrationTotalML ?? 0, goalML: goal)
+            return HydrationGoal.cardValueString(totalML: hydrationTotalML ?? 0, goalML: goal, system: volumeSystem)
         case .coupled:
             // A tap-through row with no metric value of its own, the row shows just the chevron. Returning
             // an empty string (not "—") renders no number and leaves it un-dimmed (it isn't a missing value).

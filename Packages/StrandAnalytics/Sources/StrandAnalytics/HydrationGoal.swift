@@ -76,15 +76,158 @@ public enum HydrationGoal {
         roundToNearest(baselineForSex(sex) + effortBump(effort: effort), step: roundToML)
     }
 
-    // MARK: - Display helpers
+    // MARK: - Volume display (metric litres / ml, imperial US fl oz)
+
+    /// Display unit for water. Storage is always millilitres; this only changes how amounts are shown
+    /// and how a typed/stepped amount is converted back to ml on save. Matches the app's UnitSystem
+    /// raw values so a caller can pass `HydrationVolumeSystem(rawValue: unitSystem.rawValue)`.
+    public enum VolumeSystem: String, Equatable, Sendable {
+        case metric
+        case imperial
+    }
+
+    /// 1 US fluid ounce in millilitres (exactly 29.5735295625). The conversion factor every water
+    /// surface uses; do not invent a rounded stand-in at a call site.
+    public static let millilitresPerUSFluidOunce = 29.5735295625
+
+    /// Imperial quick-add sizes in fl oz (8 / 12 / 16 / 20). Converted to ml on log.
+    public static let imperialQuickAddFlOz: [Int] = [8, 12, 16, 20]
+
+    /// A quick-log chip: the button title and the millilitres written to the store.
+    public struct QuickAmount: Equatable, Sendable {
+        public let title: String
+        public let ml: Int
+        public init(title: String, ml: Int) { self.title = title; self.ml = ml }
+    }
 
     /// Litres (ml / 1000) for the litre read-outs.
     public static func litres(fromML ml: Double) -> Double { ml / 1000.0 }
 
-    /// "<total> / <goal> L" in litres to 1 dp, e.g. "1.2 / 3.2 L" — the dashboard card value, fixed-locale
-    /// so the string is byte-identical to the Android twin (`String.format(Locale.US, "%.1f / %.1f L")`).
-    public static func cardValueString(totalML: Double, goalML: Int) -> String {
-        String(format: "%.1f / %.1f L", litres(fromML: totalML), litres(fromML: Double(goalML)))
+    /// US fluid ounces from a stored millilitre amount.
+    public static func fluidOunces(fromML ml: Double) -> Double { ml / millilitresPerUSFluidOunce }
+
+    /// Millilitres from a user-entered US fluid-ounce amount. Rounds to the nearest whole ml so the
+    /// stored value stays an Int like every other log.
+    public static func millilitres(fromFluidOunces oz: Double) -> Int {
+        Int((oz * millilitresPerUSFluidOunce).rounded())
+    }
+
+    /// Convert a display-unit amount back to stored ml. Metric display is already ml; imperial is fl oz.
+    public static func millilitres(fromDisplay value: Double, system: VolumeSystem) -> Int {
+        switch system {
+        case .metric:   return Int(value.rounded())
+        case .imperial: return millilitres(fromFluidOunces: value)
+        }
+    }
+
+    /// The display-unit magnitude of a stored ml amount (litres stay on the total/goal path; this is
+    /// the unit the amount sheet and a single drink use: ml or fl oz).
+    public static func displayValue(fromML ml: Double, system: VolumeSystem) -> Double {
+        switch system {
+        case .metric:   return ml
+        case .imperial: return fluidOunces(fromML: ml)
+        }
+    }
+
+    /// Format a single amount: "250 ml" or "8 fl oz" / "12.5 fl oz". Whole fl oz when within 0.05.
+    public static func formatAmount(ml: Double, system: VolumeSystem) -> String {
+        switch system {
+        case .metric:
+            return "\(Int(ml.rounded())) ml"
+        case .imperial:
+            return "\(formatFluidOunces(fluidOunces(fromML: ml))) fl oz"
+        }
+    }
+
+    /// Format a running total or a goal: "1.2 L" or "108 fl oz".
+    public static func formatTotal(ml: Double, system: VolumeSystem) -> String {
+        switch system {
+        case .metric:
+            return String(format: "%.1f L", litres(fromML: ml))
+        case .imperial:
+            return "\(formatFluidOunces(fluidOunces(fromML: ml))) fl oz"
+        }
+    }
+
+    /// Spoken form for VoiceOver: "250 millilitres" / "8 fluid ounces".
+    public static func spokenAmount(ml: Double, system: VolumeSystem) -> String {
+        switch system {
+        case .metric:
+            return "\(Int(ml.rounded())) millilitres"
+        case .imperial:
+            return "\(formatFluidOunces(fluidOunces(fromML: ml))) fluid ounces"
+        }
+    }
+
+    /// Spoken total/goal: "1.2 litres" / "108 fluid ounces".
+    public static func spokenTotal(ml: Double, system: VolumeSystem) -> String {
+        switch system {
+        case .metric:
+            return String(format: "%.1f litres", litres(fromML: ml))
+        case .imperial:
+            return spokenAmount(ml: ml, system: .imperial)
+        }
+    }
+
+    /// "<total> / <goal> L" (metric, 1 dp, Locale.US — byte-identical to the Android twin) or
+    /// "<total> / <goal> fl oz" when Imperial is on.
+    public static func cardValueString(totalML: Double, goalML: Int,
+                                       system: VolumeSystem = .metric) -> String {
+        switch system {
+        case .metric:
+            return String(format: "%.1f / %.1f L", litres(fromML: totalML), litres(fromML: Double(goalML)))
+        case .imperial:
+            let t = formatFluidOunces(fluidOunces(fromML: totalML))
+            let g = formatFluidOunces(fluidOunces(fromML: Double(goalML)))
+            return "\(t) / \(g) fl oz"
+        }
+    }
+
+    /// The three metric chips (Sip / Cup / Bottle) or the four imperial ones (8 / 12 / 16 / 20 fl oz).
+    public static func quickAmounts(system: VolumeSystem) -> [QuickAmount] {
+        switch system {
+        case .metric:
+            return [
+                QuickAmount(title: "Sip", ml: sipML),
+                QuickAmount(title: "Cup", ml: cupML),
+                QuickAmount(title: "Bottle", ml: bottleML),
+            ]
+        case .imperial:
+            return imperialQuickAddFlOz.map {
+                QuickAmount(title: "\($0) fl oz", ml: millilitres(fromFluidOunces: Double($0)))
+            }
+        }
+    }
+
+    /// Caption under the quick-add row, listing each chip's size in the current unit.
+    public static func quickAmountsCaption(system: VolumeSystem) -> String {
+        switch system {
+        case .metric:
+            return quickAmounts(system: .metric)
+                .map { "\($0.title) \(formatAmount(ml: Double($0.ml), system: .metric))" }
+                .joined(separator: " · ")
+        case .imperial:
+            return quickAmounts(system: .imperial).map(\.title).joined(separator: " · ")
+        }
+    }
+
+    /// Amount-sheet step in the display unit (10 ml, or 1 fl oz).
+    public static func amountStep(system: VolumeSystem) -> Double {
+        system == .imperial ? 1 : 10
+    }
+
+    /// Amount-sheet bounds in the display unit (10 ml…3 L, or 1…100 fl oz).
+    public static func amountRange(system: VolumeSystem) -> (min: Double, max: Double) {
+        switch system {
+        case .metric:   return (10, 3000)
+        case .imperial: return (1, 100)
+        }
+    }
+
+    /// Format a fl oz magnitude: a whole number when within 0.05 of an integer, otherwise one decimal.
+    public static func formatFluidOunces(_ oz: Double) -> String {
+        if oz.isFinite, abs(oz - oz.rounded()) < 0.05 { return "\(Int(oz.rounded()))" }
+        return String(format: "%.1f", oz)
     }
 
     /// Fraction of the goal met (0…1, clamped) for the progress ring.

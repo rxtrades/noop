@@ -104,4 +104,82 @@ final class HydrationGoalTests: XCTestCase {
         XCTAssertEqual(HydrationGoal.cupML, 237)
         XCTAssertEqual(HydrationGoal.bottleML, 500)
     }
+
+    // MARK: - Imperial volume display
+
+    func testFluidOunceFactorAndRoundTrip() {
+        XCTAssertEqual(HydrationGoal.millilitresPerUSFluidOunce, 29.5735295625, accuracy: 0)
+        // 8 fl oz is a US cup; nearest ml is 237, which is the stored cup size.
+        XCTAssertEqual(HydrationGoal.millilitres(fromFluidOunces: 8), 237)
+        XCTAssertEqual(HydrationGoal.millilitres(fromFluidOunces: 8), HydrationGoal.cupML)
+        // Display of that stored cup reads back as a whole 8 fl oz (within 0.05).
+        XCTAssertEqual(HydrationGoal.formatAmount(ml: 237, system: .imperial), "8 fl oz")
+        // Round-trip a spread of sizes: fl oz → ml → fl oz, formatted, equals the original.
+        for oz in [1, 4, 8, 12, 16, 20, 32, 64] {
+            let ml = HydrationGoal.millilitres(fromFluidOunces: Double(oz))
+            XCTAssertEqual(HydrationGoal.formatAmount(ml: Double(ml), system: .imperial), "\(oz) fl oz",
+                           "\(oz) fl oz stored as \(ml) ml did not format back")
+            // And the inverse conversion used by the amount sheet.
+            XCTAssertEqual(HydrationGoal.millilitres(fromDisplay: Double(oz), system: .imperial), ml)
+        }
+    }
+
+    func testMetricFormatUnchanged() {
+        XCTAssertEqual(HydrationGoal.formatAmount(ml: 250, system: .metric), "250 ml")
+        XCTAssertEqual(HydrationGoal.formatTotal(ml: 1200, system: .metric), "1.2 L")
+        XCTAssertEqual(HydrationGoal.cardValueString(totalML: 1200, goalML: 3200), "1.2 / 3.2 L")
+        XCTAssertEqual(HydrationGoal.cardValueString(totalML: 1200, goalML: 3200, system: .metric), "1.2 / 3.2 L")
+        XCTAssertEqual(HydrationGoal.spokenAmount(ml: 250, system: .metric), "250 millilitres")
+        XCTAssertEqual(HydrationGoal.spokenTotal(ml: 1200, system: .metric), "1.2 litres")
+    }
+
+    func testImperialCardAndTotals() {
+        // 1200 ml ≈ 40.577 fl oz → 40.6; 3200 ml ≈ 108.205 → 108.2
+        XCTAssertEqual(HydrationGoal.cardValueString(totalML: 1200, goalML: 3200, system: .imperial),
+                       "40.6 / 108.2 fl oz")
+        // A whole-ounce total (8 fl oz logged) / a typical male baseline (3700 ml ≈ 125.1 fl oz).
+        XCTAssertEqual(HydrationGoal.cardValueString(totalML: 237, goalML: 3700, system: .imperial),
+                       "8 / 125.1 fl oz")
+        XCTAssertEqual(HydrationGoal.formatTotal(ml: 237, system: .imperial), "8 fl oz")
+        XCTAssertEqual(HydrationGoal.spokenAmount(ml: 237, system: .imperial), "8 fluid ounces")
+        // A fractional drink (250 ml ≈ 8.45 → 8.5 fl oz).
+        XCTAssertEqual(HydrationGoal.formatAmount(ml: 250, system: .imperial), "8.5 fl oz")
+    }
+
+    func testImperialQuickAddPresets() {
+        XCTAssertEqual(HydrationGoal.imperialQuickAddFlOz, [8, 12, 16, 20])
+        let chips = HydrationGoal.quickAmounts(system: .imperial)
+        XCTAssertEqual(chips.map(\.title), ["8 fl oz", "12 fl oz", "16 fl oz", "20 fl oz"])
+        XCTAssertEqual(chips.map(\.ml), [237, 355, 473, 591])
+        XCTAssertEqual(HydrationGoal.quickAmountsCaption(system: .imperial),
+                       "8 fl oz · 12 fl oz · 16 fl oz · 20 fl oz")
+        // Metric chips and caption stay the historical three sizes.
+        let metric = HydrationGoal.quickAmounts(system: .metric)
+        XCTAssertEqual(metric.map(\.title), ["Sip", "Cup", "Bottle"])
+        XCTAssertEqual(metric.map(\.ml), [30, 237, 500])
+        XCTAssertEqual(HydrationGoal.quickAmountsCaption(system: .metric),
+                       "Sip 30 ml · Cup 237 ml · Bottle 500 ml")
+    }
+
+    func testAmountSheetStepAndRange() {
+        XCTAssertEqual(HydrationGoal.amountStep(system: .metric), 10)
+        XCTAssertEqual(HydrationGoal.amountStep(system: .imperial), 1)
+        let m = HydrationGoal.amountRange(system: .metric)
+        XCTAssertEqual(m.min, 10)
+        XCTAssertEqual(m.max, 3000)
+        let i = HydrationGoal.amountRange(system: .imperial)
+        XCTAssertEqual(i.min, 1)
+        XCTAssertEqual(i.max, 100)
+        // Goal display uses the same total formatter a goal editor would show.
+        let goal = HydrationGoal.dailyGoalML(sex: "male", effort: nil) // 3700 ml
+        XCTAssertEqual(HydrationGoal.formatTotal(ml: Double(goal), system: .imperial), "125.1 fl oz")
+        XCTAssertEqual(HydrationGoal.formatTotal(ml: Double(goal), system: .metric), "3.7 L")
+    }
+
+    func testDisplayValueAndSaveRoundTrip() {
+        let ml = HydrationGoal.displayValue(fromML: 473, system: .imperial) // 16 fl oz bottle
+        XCTAssertEqual(HydrationGoal.formatFluidOunces(ml), "16")
+        XCTAssertEqual(HydrationGoal.millilitres(fromDisplay: 16, system: .imperial), 473)
+        XCTAssertEqual(HydrationGoal.millilitres(fromDisplay: 250, system: .metric), 250)
+    }
 }
