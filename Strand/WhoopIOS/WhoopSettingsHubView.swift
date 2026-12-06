@@ -56,6 +56,9 @@ struct WhoopSettingsHubView: View {
                     NavigationLink { LiftLogView() } label: {
                         settingsRow(icon: "dumbbell", title: "LIFT LOG")
                     }
+                    NavigationLink { FoodSettingsView() } label: {
+                        settingsRow(icon: "fork.knife", title: "FOOD LOG", subtitle: "Carb target, meal flag, Apple Health")
+                    }
                     NavigationLink { HydrationView() } label: {
                         settingsRow(icon: "drop", title: "HYDRATION & CAFFEINE")
                     }

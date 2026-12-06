@@ -133,6 +133,9 @@ struct WhoopHomeView: View {
                         statusBanner
                             .whoopCardAppear(index: 2, visible: cardsVisible)
 
+                        FoodHomeCard()
+                            .whoopCardAppear(index: 2, visible: cardsVisible)
+
                         WhoopBriefingCard(briefing: briefing, currentStrainFraction: strainFraction,
                                           effortScale: effortScale, onShare: { showShare = true })
                             .whoopCardAppear(index: 3, visible: cardsVisible)

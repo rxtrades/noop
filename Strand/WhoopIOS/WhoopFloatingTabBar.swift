@@ -19,9 +19,10 @@ struct WhoopFloatingTabBar: View {
     private var items: [Item] {
         [
             Item(id: 0, tag: 0, title: "Home", icon: "house"),
-            Item(id: 1, tag: 1, title: "Health", icon: "heart.text.square"),
-            Item(id: 2, tag: 2, title: "Insights", icon: "sparkles.rectangle.stack"),
-            Item(id: 3, tag: 4, title: "More", icon: "line.3.horizontal"),
+            Item(id: 1, tag: 5, title: "Food", icon: "fork.knife"),
+            Item(id: 2, tag: 1, title: "Health", icon: "heart.text.square"),
+            Item(id: 3, tag: 2, title: "Insights", icon: "sparkles.rectangle.stack"),
+            Item(id: 4, tag: 4, title: "More", icon: "line.3.horizontal"),
         ]
     }
 
