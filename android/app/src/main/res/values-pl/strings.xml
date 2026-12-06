@@ -667,12 +667,12 @@
     <string name="l10n_mind_section_not_enough_overlapping_history_to_correlate_d36b91f9">Za mało nakładającej się historii, aby powiązać nastrój z Twoim body metrics yet.</string>
     <string name="l10n_mind_section_one_check_in_per_day_picking_b103f22e">Jedno zameldowanie dziennie; wybranie innej twarzy zastępuje dzisiejszą.</string>
     <string name="l10n_mind_section_reading_your_check_ins_71a100a9">Czytanie Twoich meldowań…</string>
-    <string name="l10n_noop_compact_glance_widget_charge_49a8cb83">OPŁATA</string>
+    <string name="l10n_noop_compact_glance_widget_charge_49a8cb83">ENERGIA</string>
     <string name="l10n_noop_compact_glance_widget_effort_660752e7">WYSIŁEK</string>
     <string name="l10n_noop_compact_glance_widget_heart_rate_410aa15c">Tętno</string>
     <string name="l10n_noop_compact_glance_widget_rest_cbaaa181">ODPOCZYNEK</string>
     <string name="l10n_noop_compact_glance_widget_strap_battery_a6c7f09c">Bateria na pasek</string>
-    <string name="l10n_noop_glance_widget_charge_49a8cb83">OPŁATA</string>
+    <string name="l10n_noop_glance_widget_charge_49a8cb83">ENERGIA</string>
     <string name="l10n_noop_glance_widget_effort_660752e7">WYSIŁEK</string>
     <string name="l10n_noop_glance_widget_heart_rate_410aa15c">Tętno</string>
     <string name="l10n_noop_glance_widget_rest_cbaaa181">ODPOCZYNEK</string>
@@ -1971,7 +1971,7 @@
     </plurals>
     <string name="l10n_app_changelog_widgets_stop_inventing_numbers_naps_count_4f7491bb">Widżety przestają wymyślać liczby, drzemki wliczają się do długów snu, a chipy stanu Android mówią w Twoim języku</string>
     <string name="l10n_sleep_screen_may_be_incomplete_7230dc27">Może być niekompletny</string>
-    <string name="l10n_sleep_screen_little_motion_was_recorded_over_f061b7e4">W nocy zarejestrowano niewielki ruch, więc ta noc może zostać niedostatecznie wykryta, a całkowity sen może być krótki. Upewnij się, że pasek jest w pełni zsynchronizowany.</string>
+    <string name="l10n_sleep_screen_little_motion_was_recorded_over_f061b7e4">Brakuje danych o ruchu z tej nocy lub są niekompletne, więc wykryty okres snu może być krótki. Zsynchronizuj historię opaski, jeśli jest dostępna.</string>
     <string name="l10n_sleep_screen_partly_recorded_f43509ab">Częściowo zarejestrowane</string>
     <string name="l10n_sleep_screen_only_of_this_night_s_window_9660332a">Tylko %1$d%% okna tej nocy ma dane o fazach. Sumy faz obejmują tylko tę część nocy.</string>
     <string name="haptics_section_title">Haptyka</string>
@@ -2473,6 +2473,7 @@
     <string name="today_driver_value_percent">%1$d%%</string>
     <string name="today_driver_value_br_min">%1$s oddechów/min</string>
     <string name="today_driver_value_temp_deviation">%1$s °C względem bazy</string>
+    <string name="today_driver_value_temp_deviation_fahrenheit">%1$s °F względem bazy</string>
     <string name="today_driver_baseline_ms">baza %1$d ms</string>
     <string name="today_driver_baseline_bpm">baza %1$d ud./min</string>
     <string name="today_driver_baseline_br_min">baza %1$s oddechów/min</string>
@@ -2876,4 +2877,5 @@
     <string name="raw_diag_ecg_probe_running">Na tym pasku może nadal trwać zapis. Werdykt trafia do strap log.</string>
     <string name="today_customize_live_session_availability">Pojawia się dzisiaj, gdy sesje na żywo są włączone w Ustawieniach lub trwa sesja.</string>
     <string name="l10n_app_changelog_today_your_way_heart_rate_any_5e1308b3">Dziś po swojemu, tętno dostępne dla każdej aplikacji i język włoski</string>
+    <string name="sleep_debt_from_whoop">Z WHOOP</string>
 </resources>

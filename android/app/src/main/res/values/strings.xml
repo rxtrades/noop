@@ -2117,7 +2117,7 @@
     </plurals>
     <string name="l10n_app_changelog_widgets_stop_inventing_numbers_naps_count_4f7491bb">Widgets stop inventing numbers, naps count toward sleep debt, and the Android status chips speak your language</string>
     <string name="l10n_sleep_screen_may_be_incomplete_7230dc27">May be incomplete</string>
-    <string name="l10n_sleep_screen_little_motion_was_recorded_over_f061b7e4">Little motion was recorded overnight, so this night may be under-detected and the sleep total can read short. Make sure the strap fully synced.</string>
+    <string name="l10n_sleep_screen_little_motion_was_recorded_over_f061b7e4">Motion data is missing or incomplete for this night, so the detected sleep window may be short. Sync the strap history if available.</string>
     <string name="l10n_sleep_screen_partly_recorded_f43509ab">Partly recorded</string>
     <string name="l10n_sleep_screen_only_of_this_night_s_window_9660332a">Only %1$d%% of this night\'s window has stage data. The stage totals cover only that part of the night.</string>
     <string name="haptics_section_title">Haptics</string>
@@ -2583,7 +2583,8 @@
     <string name="today_driver_value_bpm">%1$d bpm</string>
     <string name="today_driver_value_percent">%1$d%%</string>
     <string name="today_driver_value_br_min">%1$s br/min</string>
-    <string name="today_driver_value_temp_deviation">%1$s C vs baseline</string>
+    <string name="today_driver_value_temp_deviation">%1$s °C vs baseline</string>
+    <string name="today_driver_value_temp_deviation_fahrenheit">%1$s °F vs baseline</string>
     <string name="today_driver_baseline_ms">%1$d ms baseline</string>
     <string name="today_driver_baseline_bpm">%1$d bpm baseline</string>
     <string name="today_driver_baseline_br_min">%1$s br/min baseline</string>
@@ -2889,4 +2890,5 @@
     <string name="raw_diag_ecg_probe_running">A capture may still be running on this strap. The verdict goes to the strap log.</string>
     <string name="today_customize_live_session_availability">Appears today when Live Sessions is enabled in Settings or a session is active.</string>
     <string name="l10n_app_changelog_today_your_way_heart_rate_any_5e1308b3">Today your way, heart rate any app can read, and Italian</string>
+    <string name="sleep_debt_from_whoop">From WHOOP</string>
 </resources>

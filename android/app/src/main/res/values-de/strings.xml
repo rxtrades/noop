@@ -710,12 +710,12 @@
     <string name="l10n_mind_section_not_enough_overlapping_history_to_correlate_d36b91f9">Nicht genug überlappende Geschichte, um die Stimmung mit deiner body metrics yet.</string>
     <string name="l10n_mind_section_one_check_in_per_day_picking_b103f22e">Ein Check-in pro Tag; die Auswahl eines anderen Gesichts überschreibt das heutige.</string>
     <string name="l10n_mind_section_reading_your_check_ins_71a100a9">Lese deine Check-ins...</string>
-    <string name="l10n_noop_compact_glance_widget_charge_49a8cb83">GEBÜHR</string>
+    <string name="l10n_noop_compact_glance_widget_charge_49a8cb83">LADUNG</string>
     <string name="l10n_noop_compact_glance_widget_effort_660752e7">ANSTRENGUNG</string>
     <string name="l10n_noop_compact_glance_widget_heart_rate_410aa15c">Herzfrequenz</string>
     <string name="l10n_noop_compact_glance_widget_rest_cbaaa181">RUHE</string>
     <string name="l10n_noop_compact_glance_widget_strap_battery_a6c7f09c">Strap-Akku</string>
-    <string name="l10n_noop_glance_widget_charge_49a8cb83">GEBÜHR</string>
+    <string name="l10n_noop_glance_widget_charge_49a8cb83">LADUNG</string>
     <string name="l10n_noop_glance_widget_effort_660752e7">ANSTRENGUNG</string>
     <string name="l10n_noop_glance_widget_heart_rate_410aa15c">Herzfrequenz</string>
     <string name="l10n_noop_glance_widget_rest_cbaaa181">RUHE</string>
@@ -2010,7 +2010,7 @@
     </plurals>
     <string name="l10n_app_changelog_widgets_stop_inventing_numbers_naps_count_4f7491bb">Widgets erfinden keine Zahlen mehr, Nickerchen zählen für die Schlafschuld, und die Android-Statusanzeigen sprechen deine Sprache</string>
     <string name="l10n_sleep_screen_may_be_incomplete_7230dc27">Möglicherweise unvollständig</string>
-    <string name="l10n_sleep_screen_little_motion_was_recorded_over_f061b7e4">Über Nacht wurde wenig Bewegung aufgezeichnet, daher wurde diese Nacht möglicherweise nicht vollständig erfasst und die Schlafdauer kann zu kurz erscheinen. Stelle sicher, dass das Band vollständig synchronisiert wurde.</string>
+    <string name="l10n_sleep_screen_little_motion_was_recorded_over_f061b7e4">Für diese Nacht fehlen Bewegungsdaten oder sie sind unvollständig. Das erkannte Schlaffenster kann daher zu kurz sein. Synchronisiere den Verlauf des Bands, falls verfügbar.</string>
     <string name="l10n_sleep_screen_partly_recorded_f43509ab">Teilweise aufgezeichnet</string>
     <string name="l10n_sleep_screen_only_of_this_night_s_window_9660332a">Nur %1$d%% des Zeitfensters dieser Nacht enthält Schlafphasendaten. Die Phasenwerte decken nur diesen Teil der Nacht ab.</string>
     <string name="haptics_section_title">Haptik</string>
@@ -2476,6 +2476,7 @@
     <string name="today_driver_value_percent">%1$d%%</string>
     <string name="today_driver_value_br_min">%1$s Atemz./Min.</string>
     <string name="today_driver_value_temp_deviation">%1$s °C gegenüber Basiswert</string>
+    <string name="today_driver_value_temp_deviation_fahrenheit">%1$s °F gegenüber Basiswert</string>
     <string name="today_driver_baseline_ms">Basiswert %1$d ms</string>
     <string name="today_driver_baseline_bpm">Basiswert %1$d bpm</string>
     <string name="today_driver_baseline_br_min">Basiswert %1$s Atemz./Min.</string>
@@ -2873,4 +2874,5 @@
     <string name="raw_diag_ecg_probe_running">Auf diesem Strap läuft möglicherweise noch eine Aufzeichnung. Das Ergebnis steht im Strap-Log.</string>
     <string name="today_customize_live_session_availability">Erscheint heute, wenn Live Sessions in den Einstellungen aktiviert sind oder eine Session aktiv ist.</string>
     <string name="l10n_app_changelog_today_your_way_heart_rate_any_5e1308b3">Today nach Ihren Wünschen, Herzfrequenz für jede App und Italienisch</string>
+    <string name="sleep_debt_from_whoop">Von WHOOP</string>
 </resources>

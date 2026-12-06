@@ -1,6 +1,9 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "%@ vs your normal": {"localizations": {"en": {"stringUnit": {"state": "translated", "value": "%@ vs your normal"}}, "de": {"stringUnit": {"state": "translated", "value": "%@ vs. dein Normalwert"}}, "es": {"stringUnit": {"state": "translated", "value": "%@ vs tu normal"}}, "fr": {"stringUnit": {"state": "translated", "value": "%@ vs votre normale"}}, "it": {"stringUnit": {"state": "translated", "value": "%@ rispetto al tuo normale"}}, "pl": {"stringUnit": {"state": "translated", "value": "%@ względem Twojej normy"}}, "pt-PT": {"stringUnit": {"state": "translated", "value": "%@ vs o teu normal"}}, "ru": {"stringUnit": {"state": "translated", "value": "%@ от вашей нормы"}}, "zh-Hans": {"stringUnit": {"state": "translated", "value": "%@，相较你的正常水平"}}, "zh-Hant": {"stringUnit": {"state": "translated", "value": "%@，相對你的正常值"}}}},
+    "%@ vs baseline": {"localizations": {"en": {"stringUnit": {"state": "translated", "value": "%@ vs baseline"}}, "de": {"stringUnit": {"state": "translated", "value": "%@ gegenüber Basiswert"}}, "es": {"stringUnit": {"state": "translated", "value": "%@ frente a la referencia"}}, "fr": {"stringUnit": {"state": "translated", "value": "%@ par rapport à la référence"}}, "it": {"stringUnit": {"state": "translated", "value": "%@ rispetto alla linea di base"}}, "pl": {"stringUnit": {"state": "translated", "value": "%@ względem bazy"}}, "pt-PT": {"stringUnit": {"state": "translated", "value": "%@ face à referência"}}, "ru": {"stringUnit": {"state": "translated", "value": "%@ относительно нормы"}}, "zh-Hans": {"stringUnit": {"state": "translated", "value": "相对基线 %@"}}, "zh-Hant": {"stringUnit": {"state": "translated", "value": "相對基線 %@"}}}},
+    "From WHOOP": {"localizations": {"en": {"stringUnit": {"state": "translated", "value": "From WHOOP"}}, "de": {"stringUnit": {"state": "translated", "value": "Von WHOOP"}}, "es": {"stringUnit": {"state": "translated", "value": "De WHOOP"}}, "fr": {"stringUnit": {"state": "translated", "value": "De WHOOP"}}, "it": {"stringUnit": {"state": "translated", "value": "Da WHOOP"}}, "pl": {"stringUnit": {"state": "translated", "value": "Z WHOOP"}}, "pt-PT": {"stringUnit": {"state": "translated", "value": "Do WHOOP"}}, "ru": {"stringUnit": {"state": "translated", "value": "Данные WHOOP"}}, "zh-Hans": {"stringUnit": {"state": "translated", "value": "来自 WHOOP"}}, "zh-Hant": {"stringUnit": {"state": "translated", "value": "來自 WHOOP"}}}},
     "Move, relative to tonight": {"localizations": {"en": {"stringUnit": {"state": "translated", "value": "Move, relative to tonight"}}, "de": {"stringUnit": {"state": "translated", "value": "Bewegung, relativ zu dieser Nacht"}}, "es": {"stringUnit": {"state": "translated", "value": "Movimiento, en relación con esta noche"}}, "fr": {"stringUnit": {"state": "translated", "value": "Mouvement, par rapport à cette nuit"}}, "it": {"stringUnit": {"state": "translated", "value": "Movimento, rispetto a questa notte"}}, "pl": {"stringUnit": {"state": "translated", "value": "Ruch, w odniesieniu do tej nocy"}}, "pt-PT": {"stringUnit": {"state": "translated", "value": "Movimento, em relação a esta noite"}}, "ru": {"stringUnit": {"state": "translated", "value": "Движение, относительно этой ночи"}}, "zh-Hans": {"stringUnit": {"state": "translated", "value": "活动，相对于今晚"}}, "zh-Hant": {"stringUnit": {"state": "translated", "value": "活動，相對於今晚"}}}},
     "Route and GPS distance, without the heart-rate and calorie summary": {"localizations": {"en": {"stringUnit": {"state": "translated", "value": "Route and GPS distance, without the heart-rate and calorie summary"}}, "de": {"stringUnit": {"state": "translated", "value": "Route und GPS-Distanz, ohne die Herzfrequenz- und Kalorienübersicht"}}, "es": {"stringUnit": {"state": "translated", "value": "Ruta y distancia GPS, sin el resumen de frecuencia cardiaca y calorías"}}, "fr": {"stringUnit": {"state": "translated", "value": "Itinéraire et distance GPS, sans le récapitulatif de fréquence cardiaque et de calories"}}, "it": {"stringUnit": {"state": "translated", "value": "Percorso e distanza GPS, senza il riepilogo di frequenza cardiaca e calorie"}}, "pl": {"stringUnit": {"state": "translated", "value": "Trasa i dystans GPS, bez podsumowania tętna i kalorii"}}, "pt-PT": {"stringUnit": {"state": "translated", "value": "Rota e distância GPS, sem o resumo de frequência cardíaca e calorias"}}, "ru": {"stringUnit": {"state": "translated", "value": "Маршрут и GPS-дистанция, без сводки пульса и калорий"}}, "zh-Hans": {"stringUnit": {"state": "translated", "value": "路线和 GPS 距离，不含心率和卡路里摘要"}}, "zh-Hant": {"stringUnit": {"state": "translated", "value": "路線和 GPS 距離，不含心率和卡路里摘要"}}}},
     "Export Workout Route": {"localizations": {"en": {"stringUnit": {"state": "translated", "value": "Export Workout Route"}}, "de": {"stringUnit": {"state": "translated", "value": "Trainingsroute exportieren"}}, "es": {"stringUnit": {"state": "translated", "value": "Exportar ruta del entrenamiento"}}, "fr": {"stringUnit": {"state": "translated", "value": "Exporter l’itinéraire de la séance"}}, "it": {"stringUnit": {"state": "translated", "value": "Esporta il percorso dell’allenamento"}}, "pl": {"stringUnit": {"state": "translated", "value": "Eksportuj trasę treningu"}}, "pt-PT": {"stringUnit": {"state": "translated", "value": "Exportar rota do treino"}}, "ru": {"stringUnit": {"state": "translated", "value": "Экспортировать маршрут тренировки"}}, "zh-Hans": {"stringUnit": {"state": "translated", "value": "导出运动路线"}}, "zh-Hant": {"stringUnit": {"state": "translated", "value": "匯出運動路線"}}}},
@@ -7878,70 +7881,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@%@"
-          }
-        }
-      }
-    },
-    "%@%@ C vs your normal": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$@%2$@ C vs. dein Normalwert"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "new",
-            "value": "%1$@%2$@ C vs your normal"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@%@ C vs tu normal"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$@%2$@ C vs votre normale"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@%@ C rispetto al tuo normale"
-          }
-        },
-        "pt-PT": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$@%2$@ C vs o teu normal"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$@%2$@ °C от вашей нормы"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@%@ C，相较你的正常水平"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@%@ C，相對你的正常值"
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$@%2$@ C kontra normalny"
           }
         }
       }
@@ -43196,7 +43135,7 @@
         "pt-PT": {
           "stringUnit": {
             "state": "translated",
-            "value": "Edifício"
+            "value": "Em formação"
           }
         },
         "ru": {
@@ -43220,7 +43159,7 @@
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Budynek"
+            "value": "W trakcie"
           }
         }
       }
@@ -49192,7 +49131,7 @@
         "pt-PT": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cobrar · %@ pontos"
+            "value": "Carga · %@ pontos"
           }
         },
         "ru": {
@@ -66086,7 +66025,7 @@
         "pt-PT": {
           "stringUnit": {
             "state": "translated",
-            "value": "EFFORT"
+            "value": "ESFORÇO"
           }
         },
         "ru": {
@@ -128437,19 +128376,19 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "推送"
+            "value": "加大强度"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "推播"
+            "value": "加大強度"
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Naciskać"
+            "value": "Działaj"
           }
         }
       }
@@ -158391,6 +158330,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "Pasek nie noszony"
+          }
+        }
+      }
+    },
+    "Duration, distance, pace and heart rate while a workout runs.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dauer, Distanz, Tempo und Herzfrequenz während eines Workouts."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Duration, distance, pace and heart rate while a workout runs."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Duración, distancia, ritmo y frecuencia cardíaca durante un entrenamiento."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Durée, distance, allure et fréquence cardiaque pendant un entraînement."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Durata, distanza, passo e frequenza cardiaca durante un allenamento."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Duração, distância, ritmo e frequência cardíaca durante um treino."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Длительность, расстояние, темп и пульс во время тренировки."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "锻炼期间的时长、距离、配速和心率。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "鍛鍊期間的時長、距離、配速和心率。"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Czas trwania, dystans, tempo i tętno podczas treningu."
           }
         }
       }
@@ -204582,60 +204585,60 @@
         }
       }
     },
-    "Your strap recorded little movement overnight (common on WHOOP 4.0), so this night may be under-detected and the sleep total can read short. Make sure the strap fully synced; the numbers are kept as-is.": {
+    "Motion data is missing or incomplete for this night, so the detected sleep window may be short. Sync the strap history if available.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dein Band hat über Nacht wenig Bewegung aufgezeichnet (häufig bei WHOOP 4.0), daher wurde diese Nacht möglicherweise nicht vollständig erfasst und die Schlafdauer kann zu kurz erscheinen. Stelle sicher, dass das Band vollständig synchronisiert wurde; die Werte bleiben unverändert."
+            "value": "Für diese Nacht fehlen Bewegungsdaten oder sie sind unvollständig. Das erkannte Schlaffenster kann daher zu kurz sein. Synchronisiere den Verlauf des Bands, falls verfügbar."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tu correa registró poco movimiento durante la noche (habitual en WHOOP 4.0), por lo que esta noche puede haberse detectado de forma incompleta y el total de sueño puede parecer corto. Asegúrate de que la correa se haya sincronizado por completo; los valores se mantienen tal cual."
+            "value": "Faltan datos de movimiento de esta noche o están incompletos, por lo que el periodo de sueño detectado puede ser corto. Sincroniza el historial de la correa si está disponible."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ton bracelet a enregistré peu de mouvement cette nuit (fréquent sur WHOOP 4.0), donc cette nuit peut être sous-détectée et le total de sommeil peut sembler court. Assure-toi que le bracelet est entièrement synchronisé ; les valeurs sont conservées telles quelles."
+            "value": "Les données de mouvement de cette nuit sont absentes ou incomplètes ; la période de sommeil détectée peut donc être trop courte. Synchronise l’historique du bracelet s’il est disponible."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Il tuo cinturino ha registrato pochi movimenti durante la notte (comune su WHOOP 4.0), quindi questa notte potrebbe essere rilevata in modo incompleto e il totale del sonno può sembrare breve. Assicurati che il cinturino sia completamente sincronizzato; i valori restano invariati."
+            "value": "I dati di movimento di questa notte mancano o sono incompleti, quindi il periodo di sonno rilevato potrebbe essere breve. Sincronizza la cronologia del cinturino, se disponibile."
           }
         },
         "pt-PT": {
           "stringUnit": {
             "state": "translated",
-            "value": "A tua pulseira registou pouco movimento durante a noite (comum na WHOOP 4.0), por isso esta noite pode ter sido subdetetada e o total de sono pode parecer curto. Certifica-te de que a pulseira sincronizou totalmente; os valores são mantidos como estão."
+            "value": "Faltam dados de movimento desta noite ou estão incompletos, pelo que o período de sono detetado pode ser curto. Sincroniza o histórico da pulseira, se estiver disponível."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ремешок зафиксировал мало движений за ночь (часто у WHOOP 4.0), поэтому эта ночь могла быть распознана не полностью, а общее время сна может выглядеть коротким. Убедись, что ремешок полностью синхронизировался; значения остаются без изменений."
+            "value": "Данные о движении за эту ночь отсутствуют или неполны, поэтому определённый период сна может быть коротким. Синхронизируй историю браслета, если она доступна."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "表带在夜间记录到的动作很少（WHOOP 4.0 常见），因此这一夜可能未被完整检测，睡眠总时长可能偏短。请确保表带已完全同步；数值保持不变。"
+            "value": "本夜的运动数据缺失或不完整，因此检测到的睡眠时段可能偏短。如有可用数据，请同步手环历史记录。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "錶帶在夜間記錄到的動作很少（WHOOP 4.0 常見），因此這一夜可能未被完整偵測，睡眠總時長可能偏短。請確保錶帶已完全同步；數值維持不變。"
+            "value": "本夜的動作資料缺失或不完整，因此偵測到的睡眠時段可能偏短。如有可用資料，請同步手環歷史記錄。"
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Twój pasek zarejestrował niewielki ruch przez noc (często w WHOOP 4.0), więc tej nocy może zostać niedostatecznie wykryty, a całkowity sen może być krótki. Upewnij się, że pasek jest w pełni zsynchronizowany; numery pozostają takie jakie są."
+            "value": "Brakuje danych o ruchu z tej nocy lub są niekompletne, więc wykryty okres snu może być krótki. Zsynchronizuj historię opaski, jeśli jest dostępna."
           }
         }
       }

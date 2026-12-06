@@ -42,6 +42,12 @@ struct HydrationView: View {
     @AppStorage(CardAppearancePrefs.opacityKey) private var cardOpacityPercent = CardAppearancePrefs.defaultPercent
     private var cardOpacity: Double { max(0, min(1, Double(cardOpacityPercent) / 100)) }
 
+    /// Body-measurement unit preference. Water follows it: Imperial shows fl oz, Metric stays ml / L.
+    @AppStorage(UnitPrefs.systemKey) private var unitSystemRaw = UnitSystem.metric.rawValue
+    private var volumeSystem: HydrationGoal.VolumeSystem {
+        HydrationGoal.VolumeSystem(rawValue: unitSystemRaw) ?? .metric
+    }
+
     private var goalML: Int { repo.hydrationGoalML(profileSex: profile.sex) }
     private var fraction: Double { HydrationGoal.fraction(totalML: totalML, goalML: goalML) }
     private var percent: Int { min(100, Int((fraction * 100).rounded(.towardZero))) }
@@ -76,14 +82,14 @@ struct HydrationView: View {
         .task(id: reloadTick) { await reload() }
         // #798 - edit a logged drink's amount.
         .sheet(item: $editingEntry) { entry in
-            HydrationAmountSheet(title: "Edit drink", initialML: entry.amountMl) { newML in
+            HydrationAmountSheet(title: "Edit drink", initialML: entry.amountMl, system: volumeSystem) { newML in
                 editingEntry = nil
                 Task { await updateEntry(entry, to: newML) }
             } onCancel: { editingEntry = nil }
         }
         // #798 - set the custom container size.
         .sheet(isPresented: $showCustomSizeSheet) {
-            HydrationAmountSheet(title: "Custom size", initialML: customSizeML) { newML in
+            HydrationAmountSheet(title: "Custom size", initialML: customSizeML, system: volumeSystem) { newML in
                 customSizeML = newML
                 showCustomSizeSheet = false
             } onCancel: { showCustomSizeSheet = false }
@@ -103,12 +109,16 @@ struct HydrationView: View {
                     LiquidVessel(value: heroFraction, tint: StrandPalette.accent, animated: true)
                         .frame(width: 184, height: 184)
                     VStack(spacing: 2) {
-                        CountUpText(value: HydrationGoal.litres(fromML: totalML),
-                                    format: { String(format: "%.1f", $0) },
+                        CountUpText(value: volumeSystem == .imperial
+                                        ? HydrationGoal.fluidOunces(fromML: totalML)
+                                        : HydrationGoal.litres(fromML: totalML),
+                                    format: { volumeSystem == .imperial
+                                        ? HydrationGoal.formatFluidOunces($0)
+                                        : String(format: "%.1f", $0) },
                                     font: StrandFont.rounded(40, weight: .bold),
                                     color: StrandPalette.textPrimary)
                             .shadow(color: .black.opacity(0.5), radius: 6, y: 1)
-                        Text(String(localized: "of \(String(format: "%.1f", HydrationGoal.litres(fromML: Double(goalML)))) L"))
+                        Text("of \(HydrationGoal.formatTotal(ml: Double(goalML), system: volumeSystem))")
                             .font(StrandFont.subhead)
                             .foregroundStyle(StrandPalette.textSecondary)
                     }
@@ -116,7 +126,7 @@ struct HydrationView: View {
                 }
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel("Hydration today")
-                .accessibilityValue("\(String(format: "%.1f", HydrationGoal.litres(fromML: totalML))) of \(String(format: "%.1f", HydrationGoal.litres(fromML: Double(goalML)))) litres")
+                .accessibilityValue("\(HydrationGoal.spokenTotal(ml: totalML, system: volumeSystem)) of \(HydrationGoal.spokenTotal(ml: Double(goalML), system: volumeSystem))")
 
                 Text("\(percent)% of today's goal")
                     .font(StrandFont.footnote)
@@ -139,18 +149,28 @@ struct HydrationView: View {
 
     private var logSection: some View {
         VStack(alignment: .leading, spacing: NoopMetrics.gap) {
-            HStack(spacing: NoopMetrics.gap) {
-                logButton("Sip", systemImage: "drop", ml: HydrationGoal.sipML)
-                logButton("Cup", systemImage: "cup.and.saucer.fill", ml: HydrationGoal.cupML)
-                logButton("Bottle", systemImage: "drop.fill", ml: HydrationGoal.bottleML)
+            let chips = HydrationGoal.quickAmounts(system: volumeSystem)
+            let icons = Self.quickIcons(volumeSystem)
+            // Metric keeps the original 3-across row; Imperial's four fl oz chips sit in two rows so
+            // "16 fl oz" stays readable on a phone.
+            let rows = chips.count <= 3 ? [Array(chips.enumerated())]
+                                        : [Array(chips.enumerated().prefix(2)), Array(chips.enumerated().dropFirst(2))]
+            VStack(spacing: NoopMetrics.gap) {
+                ForEach(Array(rows.enumerated()), id: \.offset) { _, row in
+                    HStack(spacing: NoopMetrics.gap) {
+                        ForEach(row, id: \.offset) { i, chip in
+                            logButton(LocalizedStringKey(chip.title), systemImage: icons[i], ml: chip.ml)
+                        }
+                    }
+                }
             }
             // #798 - a custom container the user sizes themselves. Tapping logs it; the pencil opens the
             // size editor so a one-off mug / flask / glass can be set once and reused.
             HStack(spacing: NoopMetrics.gap) {
-                NoopButton("Custom \(customSizeML) ml", systemImage: "drop.circle", kind: .secondary, fullWidth: true) {
+                NoopButton("Custom \(HydrationGoal.formatAmount(ml: Double(customSizeML), system: volumeSystem))", systemImage: "drop.circle", kind: .secondary, fullWidth: true) {
                     Task { await add(ml: customSizeML) }
                 }
-                .accessibilityLabel("Log custom \(customSizeML) millilitres")
+                .accessibilityLabel("Log custom \(HydrationGoal.spokenAmount(ml: Double(customSizeML), system: volumeSystem))")
                 Button { showCustomSizeSheet = true } label: {
                     Image(systemName: "pencil")
                         .font(.system(size: 15, weight: .semibold))
@@ -163,9 +183,17 @@ struct HydrationView: View {
                 .buttonStyle(.plain)
                 .accessibilityLabel("Set custom container size")
             }
-            Text("Sip \(HydrationGoal.sipML) ml · Cup \(HydrationGoal.cupML) ml · Bottle \(HydrationGoal.bottleML) ml")
+            Text(HydrationGoal.quickAmountsCaption(system: volumeSystem))
                 .font(StrandFont.footnote)
                 .foregroundStyle(StrandPalette.textTertiary)
+        }
+    }
+
+    /// SF Symbol for each quick-add chip, in the same order as `HydrationGoal.quickAmounts`.
+    private static func quickIcons(_ system: HydrationGoal.VolumeSystem) -> [String] {
+        switch system {
+        case .metric:   return ["drop", "cup.and.saucer.fill", "drop.fill"]
+        case .imperial: return ["cup.and.saucer.fill", "mug.fill", "waterbottle", "waterbottle.fill"]
         }
     }
 
@@ -225,14 +253,14 @@ struct HydrationView: View {
                 .font(StrandFont.subhead)
                 .foregroundStyle(StrandPalette.textSecondary)
             Spacer(minLength: 8)
-            Text("\(Int(importedML.rounded())) ml")
+            Text(HydrationGoal.formatAmount(ml: importedML, system: volumeSystem))
                 .font(StrandFont.subhead.weight(.semibold))
                 .foregroundStyle(StrandPalette.textPrimary)
                 .monospacedDigit()
         }
         .padding(.vertical, 6)
         .accessibilityElement(children: .combine)
-        .accessibilityLabel("\(Int(importedML.rounded())) millilitres from Apple Health. Edit it in the app that logged it.")
+        .accessibilityLabel("\(HydrationGoal.spokenAmount(ml: importedML, system: volumeSystem)) from Apple Health. Edit it in the app that logged it.")
         if !entries.isEmpty { Divider().opacity(0.4) }
     }
 
@@ -249,7 +277,7 @@ struct HydrationView: View {
                         .font(StrandFont.subhead)
                         .foregroundStyle(StrandPalette.textSecondary)
                     Spacer(minLength: 8)
-                    Text("\(entry.amountMl) ml")
+                    Text(HydrationGoal.formatAmount(ml: Double(entry.amountMl), system: volumeSystem))
                         .font(StrandFont.subhead.weight(.semibold))
                         .foregroundStyle(StrandPalette.textPrimary)
                         .monospacedDigit()
@@ -258,7 +286,7 @@ struct HydrationView: View {
             }
             // Liquid tap response: the same physical settle-inward every tappable liquid row gets.
             .buttonStyle(LiquidPressStyle())
-            .accessibilityLabel("Logged \(entry.amountMl) millilitres at \(Self.entryTimeFmt.string(from: entry.loggedAt))")
+            .accessibilityLabel("Logged \(HydrationGoal.spokenAmount(ml: Double(entry.amountMl), system: volumeSystem)) at \(Self.entryTimeFmt.string(from: entry.loggedAt))")
             .accessibilityHint("Tap to edit the amount")
             Button(role: .destructive) {
                 Task { await deleteEntry(entry) }
@@ -270,7 +298,7 @@ struct HydrationView: View {
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .accessibilityLabel("Delete the \(entry.amountMl) millilitre drink logged at \(Self.entryTimeFmt.string(from: entry.loggedAt))")
+            .accessibilityLabel("Delete the \(HydrationGoal.spokenAmount(ml: Double(entry.amountMl), system: volumeSystem)) drink logged at \(Self.entryTimeFmt.string(from: entry.loggedAt))")
         }
     }
 
@@ -319,7 +347,7 @@ struct HydrationView: View {
                     }
                     .frame(maxWidth: .infinity)
                     .accessibilityElement(children: .ignore)
-                    .accessibilityLabel("\(weekdayInitial(bar.day)): \(String(format: "%.1f", HydrationGoal.litres(fromML: bar.value))) litres")
+                    .accessibilityLabel("\(weekdayInitial(bar.day)): \(HydrationGoal.spokenTotal(ml: bar.value, system: volumeSystem))")
                 }
             }
         }
@@ -332,7 +360,7 @@ struct HydrationView: View {
             VStack(alignment: .leading, spacing: NoopMetrics.space2) {
                 Text("Today").strandOverline()
                 if totalML <= 0 {
-                    Text("No drinks logged yet. Tap Sip, Cup or Bottle to start.")
+                    Text(volumeSystem == .imperial ? "No drinks logged yet. Tap a size to start." : "No drinks logged yet. Tap Sip, Cup or Bottle to start.")
                         .font(StrandFont.subhead)
                         .foregroundStyle(StrandPalette.textSecondary)
                         .fixedSize(horizontal: false, vertical: true)
@@ -346,7 +374,7 @@ struct HydrationView: View {
                             .font(StrandFont.subhead)
                             .foregroundStyle(StrandPalette.textPrimary)
                         Spacer(minLength: 8)
-                        Text("\(Int(totalML)) ml")
+                        Text(HydrationGoal.formatAmount(ml: totalML, system: volumeSystem))
                             .font(StrandFont.headline.weight(.semibold))
                             .foregroundStyle(StrandPalette.textPrimary)
                             .monospacedDigit()
@@ -422,26 +450,31 @@ struct HydrationView: View {
 private struct HydrationAmountSheet: View {
     let title: LocalizedStringKey
     let initialML: Int
+    let system: HydrationGoal.VolumeSystem
     let onSave: (Int) -> Void
     let onCancel: () -> Void
 
-    @State private var ml: Int
+    /// The value shown and stepped, in the *display* unit (ml or fl oz). Converted to ml only on save.
+    @State private var display: Double
 
-    /// Bounds for a plausible single container (10 ml up to 3 L), stepping in 10 ml increments.
-    private static let minML = 10
-    private static let maxML = 3000
-    private static let stepML = 10
-
-    init(title: LocalizedStringKey, initialML: Int, onSave: @escaping (Int) -> Void,
-         onCancel: @escaping () -> Void) {
+    init(title: LocalizedStringKey, initialML: Int, system: HydrationGoal.VolumeSystem,
+         onSave: @escaping (Int) -> Void, onCancel: @escaping () -> Void) {
         self.title = title
         self.initialML = initialML
+        self.system = system
         self.onSave = onSave
         self.onCancel = onCancel
-        _ml = State(initialValue: Self.clamp(initialML))
+        let range = HydrationGoal.amountRange(system: system)
+        let raw = HydrationGoal.displayValue(fromML: Double(initialML), system: system)
+        _display = State(initialValue: min(range.max, max(range.min, raw)))
     }
 
-    static func clamp(_ value: Int) -> Int { min(maxML, max(minML, value)) }
+    private var range: (min: Double, max: Double) { HydrationGoal.amountRange(system: system) }
+    private var step: Double { HydrationGoal.amountStep(system: system) }
+    private var savedML: Int {
+        let clamped = min(range.max, max(range.min, display))
+        return HydrationGoal.millilitres(fromDisplay: clamped, system: system)
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: NoopMetrics.sectionGap) {
@@ -453,21 +486,21 @@ private struct HydrationAmountSheet: View {
                     .font(StrandFont.subhead)
                     .foregroundStyle(StrandPalette.textSecondary)
                 Spacer()
-                Text("\(ml) ml")
+                Text(HydrationGoal.formatAmount(ml: Double(savedML), system: system))
                     .font(StrandFont.rounded(28, weight: .bold))
                     .foregroundStyle(StrandPalette.textPrimary)
                     .monospacedDigit()
             }
-            Stepper(value: $ml, in: Self.minML...Self.maxML, step: Self.stepML) {
+            Stepper(value: $display, in: range.min...range.max, step: step) {
                 Text("Adjust amount")
                     .font(StrandFont.footnote)
                     .foregroundStyle(StrandPalette.textTertiary)
             }
-            .accessibilityLabel("Amount in millilitres")
-            .accessibilityValue("\(ml) millilitres")
+            .accessibilityLabel("Amount in \(system == .imperial ? "fluid ounces" : "millilitres")")
+            .accessibilityValue(HydrationGoal.spokenAmount(ml: Double(savedML), system: system))
             HStack(spacing: NoopMetrics.gap) {
                 NoopButton("Cancel", kind: .secondary, fullWidth: true) { onCancel() }
-                NoopButton("Save", kind: .primary, fullWidth: true) { onSave(Self.clamp(ml)) }
+                NoopButton("Save", kind: .primary, fullWidth: true) { onSave(max(1, savedML)) }
             }
         }
         .padding(NoopMetrics.space5)

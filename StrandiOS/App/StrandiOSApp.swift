@@ -35,6 +35,9 @@ struct StrandiOSApp: App {
     /// activity is suppressed rather than stacked beside it. Built in `init`, where the strap log it
     /// writes to exists.
     @State private var liftActivity: LiftLiveActivityController
+    /// The live-tracked workout's own Live Activity (time, distance, pace, heart rate), with its own switch.
+    /// Built and fed from `init` (`WorkoutLiveActivityController.follow`), like the live-HR one.
+    @State private var workoutActivity: WorkoutLiveActivityController
     /// The live gym session. Owned HERE, at the app root, rather than by the screen that shows it:
     /// swiping the workout sheet away must not stop the clock, silence the strap or drop the
     /// double-tap handler. See `LiftSessionController`.
@@ -122,17 +125,24 @@ struct StrandiOSApp: App {
             model?.live.append(log: AppModel.stamped(line))
         })
         _liftActivity = State(initialValue: liftActivity)
-        // The live heart rate banner makes room only for the Lift Log banner actually on screen, which carries the
-        // heart rate itself — not for a sync (`LiveHRBannerLifecycle`).
+        let workoutActivity = WorkoutLiveActivityController()
+        workoutActivity.follow(model)
+        _workoutActivity = State(initialValue: workoutActivity)
+        // The live heart rate banner makes room only for a Lift Log or workout banner actually on screen, each of
+        // which carries the heart rate itself — not for a sync (`LiveHRBannerLifecycle`).
         let liveActivity = LiveActivityController()
-        liveActivity.follow(model, standsAside: { [weak liftActivity] in liftActivity?.isShowing == true })
+        liveActivity.follow(model, standsAside: { [weak liftActivity, weak workoutActivity] in
+            liftActivity?.isShowing == true || workoutActivity?.isShowing == true
+        })
         _liveActivity = State(initialValue: liveActivity)
         // A gym session keeps ONE banner on the Lock Screen, its own — as the live-HR banner already
         // stands aside for it. A sync started in the foreground mid-session starts no sync banner.
         // Held back only for a gym banner that will actually show: with its switch off, a session leaves the
         // Lock Screen to the sync, rather than to nothing.
-        SyncLiveActivityController.shared.holdsBackNewBanner = { [weak liftSession] in
-            liftSession?.isActive == true && UnitPrefs.liftLiveActivityEnabled()
+        // A live-tracked workout keeps the Lock Screen to its own banner the same way.
+        SyncLiveActivityController.shared.holdsBackNewBanner = { [weak liftSession, weak model] in
+            (liftSession?.isActive == true && UnitPrefs.liftLiveActivityEnabled())
+                || (model?.activeWorkout != nil && UnitPrefs.workoutLiveActivityEnabled())
         }
         // Before any view or publisher exists: the first push to the Lock Screen banner must find the
         // session already running, or it ends the banner iOS kept alive across the restart.
@@ -363,6 +373,8 @@ struct StrandiOSApp: App {
                 // iOS starts a Lift Log banner only for an app on screen, so a banner lost while NOOP was in
                 // the background comes back now, whether or not the strap is sending anything.
                 pushLiftActivity()
+                // The same for a running workout's banner — before the heart rate banner, which stands aside for it.
+                workoutActivity.appBecameActive()
                 // Only the foreground may start the live heart rate banner: offer it now.
                 liveActivity.appBecameActive()
                 // End a "Connecting…" sync island whose sync never came, rather than leave it greyed.
@@ -701,8 +713,14 @@ enum DemoScreens {
             return AnyView(WhoopWelcomeSplashView(onHaveDevice: {}, onNoDevice: {}).preferredColorScheme(.dark))
         case "whoopleonboarding":
             return AnyView(WhoopOnboardingFlow(onFinished: {}).preferredColorScheme(.dark))
-        case "whooplecommunity":
-            return AnyView(WhoopCommunityView().preferredColorScheme(.dark))
+        case "whoopleinsights":
+            return AnyView(NavigationStack { WhoopInsightsView() }.preferredColorScheme(.dark))
+        case "whooplesleep":
+            return AnyView(NavigationStack { WhoopSleepPlannerView() }.preferredColorScheme(.dark))
+        case "whoopleworkouts":
+            return AnyView(NavigationStack { WhoopWorkoutsListView() }.preferredColorScheme(.dark))
+        case "whoopleworkoutdetail":
+            return AnyView(WhoopWorkoutDetailDemoHost().preferredColorScheme(.dark))
         case "whooplewhatsnew":
             return AnyView(WhatsNewView(onClose: {}).preferredColorScheme(.dark))
         case "devicescatalog": return AnyView(DeviceCardCatalog())
@@ -720,7 +738,6 @@ enum DemoScreens {
         // + self-service pairing guidance, screenshot-able WITHOUT reproducing the bond refusal on real
         // hardware.
         case "bondrefused": return AnyView(BondRefusedDemoScreen())
-        case "community": return AnyView(WhoopCommunityView())
         case "terms": return AnyView(TermsGateView(onAccept: {}))
         case "whoophome", "home": return AnyView(WhoopHomeView())
         case "recoverydetail": return AnyView(WhoopRecoveryDetailDemoHost())
@@ -730,6 +747,9 @@ enum DemoScreens {
         case "trendview": return AnyView(NavigationStack { WhoopTrendView(metricKey: "hrv") })
         case "dashboard": return AnyView(WhoopDashboardView())
         case "coach": return AnyView(CoachView())
+        case "foodcapture": return FoodDemo.captureScreen()
+        case "foodmeal": return AnyView(MealDetailView(mealID: FoodDemo.dinnerID))
+        case "food": return AnyView(WhoopFoodTabView())
         default:         return nil
         }
     }
@@ -738,6 +758,19 @@ enum DemoScreens {
 #endif
 
 #if DEBUG
+/// DEBUG-only: opens the most recent stored workout's detail (`--demo-screen whoopleworkoutdetail`).
+private struct WhoopWorkoutDetailDemoHost: View {
+    @EnvironmentObject private var repo: Repository
+    @State private var latest: WorkoutRow?
+    var body: some View {
+        NavigationStack {
+            if let latest { WhoopWorkoutDetailView(workout: latest) }
+            else { Text("No workouts").foregroundStyle(.white).frame(maxWidth: .infinity, maxHeight: .infinity).background(WhoopIOSDesign.bgBase) }
+        }
+        .task { latest = await repo.workoutRows(days: 365).max { $0.startTs < $1.startTs } }
+    }
+}
+
 /// DEBUG-only host so `--demo-screen addwizard` can render the multi-step Add-a-device wizard.
 /// A SwiftUI View body is main-actor, so it can pull the injected LiveState and hand it to the
 /// wizard's `init(live:)` (the nonisolated DemoScreens switch can't construct a LiveState itself).
@@ -792,8 +825,7 @@ private struct WhoopStrainDetailDemoHost: View {
                 strain: day?.strain,
                 steps: day?.steps,
                 hrZoneMinutes: nil,
-                strengthMinutes: nil,
-                outOf: 21
+                strengthMinutes: nil
             )
         }
     }

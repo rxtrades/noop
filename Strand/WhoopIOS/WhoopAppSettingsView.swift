@@ -1,48 +1,46 @@
 #if os(iOS)
 import SwiftUI
+import UIKit
 import StrandDesign
 
 /// App Settings list (Mobbin 134) + AI Settings with Coach API key (Mobbin 131 / Phase 9 pull-forward).
 struct WhoopAppSettingsView: View {
-    @AppStorage("noop.whoopHomeEnabled") private var whoopHomeEnabled = true
     @AppStorage("noop.coachEnabled") private var coachEnabled = true
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 10) {
-                navRow("ACTIVITY SETTINGS", "heart.text.square")
-                NavigationLink {
-                    WhoopCoachAPIKeySettingsView()
-                } label: {
+                NavigationLink { SettingsView() } label: {
+                    rowLabel("ACTIVITY SETTINGS", "heart.text.square")
+                }
+                NavigationLink { WhoopCoachAPIKeySettingsView() } label: {
                     rowLabel("AI SETTINGS", "sparkles")
                 }
-                .buttonStyle(.plain)
-                navRow("DATA EXPORT", "square.and.arrow.down")
-                navRow("INTEGRATIONS", "link")
-                navRow("JOURNAL", "list.clipboard")
-                navRow("NOTIFICATIONS", "bell")
-                navRow("HORMONAL INSIGHTS", "drop")
-                navRow("HIDE METRICS", "eye.slash")
+                NavigationLink { WhoopDataExportView() } label: {
+                    rowLabel("DATA EXPORT", "square.and.arrow.down")
+                }
+                NavigationLink { WhoopIntegrationsView() } label: {
+                    rowLabel("INTEGRATIONS", "link")
+                }
+                NavigationLink { WhoopJournalSetupPage() } label: {
+                    rowLabel("JOURNAL", "list.clipboard")
+                }
+                Button {
+                    if let url = URL(string: UIApplication.openNotificationSettingsURLString) {
+                        UIApplication.shared.open(url)
+                    }
+                } label: {
+                    rowLabel("NOTIFICATIONS", "bell")
+                }
+                NavigationLink { WhoopDashboardView() } label: {
+                    rowLabel("HIDE METRICS", "eye.slash")
+                }
 
-                Text("WHOOPLE")
+                Text("COACH (OPTIONAL)")
                     .font(WhoopType.rowCaps(12))
                     .tracking(1)
                     .foregroundStyle(WhoopIOSDesign.textSecondary)
                     .padding(.top, 14)
-
-                WhoopCard {
-                    Toggle(isOn: $whoopHomeEnabled) {
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text("Whoople chrome")
-                                .font(WhoopType.cardTitle(16))
-                                .foregroundStyle(.white)
-                            Text("Home / Health / Community / floating bar")
-                                .font(WhoopType.caption(12))
-                                .foregroundStyle(WhoopIOSDesign.textSecondary)
-                        }
-                    }
-                    .tint(WhoopIOSDesign.recoveryGreen)
-                }
 
                 WhoopCard {
                     Toggle(isOn: $coachEnabled) {
@@ -50,7 +48,7 @@ struct WhoopAppSettingsView: View {
                             Text("AI Coach")
                                 .font(WhoopType.cardTitle(16))
                                 .foregroundStyle(.white)
-                            Text("Master switch for chat + briefs")
+                            Text("Optional. Needs your own API key; nothing is sent until you chat or turn on briefs.")
                                 .font(WhoopType.caption(12))
                                 .foregroundStyle(WhoopIOSDesign.textSecondary)
                         }
@@ -61,6 +59,7 @@ struct WhoopAppSettingsView: View {
                     }
                 }
             }
+            .buttonStyle(.plain)
             .padding(WhoopIOSDesign.pageMargin)
             .padding(.bottom, 40)
         }
@@ -77,10 +76,6 @@ struct WhoopAppSettingsView: View {
         .toolbarColorScheme(.dark, for: .navigationBar)
     }
 
-    private func navRow(_ title: String, _ icon: String) -> some View {
-        rowLabel(title, icon)
-    }
-
     private func rowLabel(_ title: String, _ icon: String) -> some View {
         HStack(spacing: 14) {
             Image(systemName: icon)
@@ -92,6 +87,8 @@ struct WhoopAppSettingsView: View {
                 .tracking(0.8)
                 .foregroundStyle(.white)
             Spacer(minLength: 0)
+            Image(systemName: "chevron.right").font(.system(size: 11, weight: .semibold))
+                .foregroundStyle(WhoopIOSDesign.textTertiary)
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 15)
@@ -225,6 +222,73 @@ struct WhoopCoachAPIKeySettingsView: View {
                     .foregroundStyle(.white)
             }
         }
+        .toolbarColorScheme(.dark, for: .navigationBar)
+    }
+}
+
+
+/// Data export hub: backups, the Shortcuts/automation export, and the data-source importers.
+struct WhoopDataExportView: View {
+    var body: some View {
+        WhoopLinkListPage(title: "DATA EXPORT", rows: [
+            .init(icon: "externaldrive", title: "BACKUP & SYNC", subtitle: "Back up or restore the on-device database") { AnyView(BackupSyncView()) },
+            .init(icon: "square.and.arrow.up", title: "SHORTCUTS EXPORT", subtitle: "Send metrics to Shortcuts and automations") { AnyView(ShortcutExportSettingsView()) },
+            .init(icon: "tray.and.arrow.down", title: "DATA SOURCES", subtitle: "Imports, coverage and source freshness") { AnyView(DataSourcesView()) },
+        ])
+    }
+}
+
+/// Integrations hub: Apple Health, Xiaomi band, other data sources.
+struct WhoopIntegrationsView: View {
+    var body: some View {
+        WhoopLinkListPage(title: "INTEGRATIONS", rows: [
+            .init(icon: "heart.text.square", title: "APPLE HEALTH", subtitle: "Import steps, workouts and body metrics") { AnyView(AppleHealthView()) },
+            .init(icon: "applewatch", title: "XIAOMI / MI BAND", subtitle: "Import a Mi Fitness export") { AnyView(XiaomiBandView()) },
+            .init(icon: "tray.and.arrow.down", title: "DATA SOURCES", subtitle: "Every source Whoople reads from") { AnyView(DataSourcesView()) },
+            .init(icon: "arrow.triangle.2.circlepath", title: "OTHER DEVICES", subtitle: "Sync an Oura ring, heart-rate straps & more") { AnyView(WhoopOtherDevicesDestination()) },
+        ])
+    }
+}
+
+/// A simple Whoople-chrome page of navigation rows.
+struct WhoopLinkListPage: View {
+    struct Row: Identifiable {
+        let id = UUID()
+        let icon: String
+        let title: String
+        let subtitle: String
+        let destination: () -> AnyView
+    }
+    let title: String
+    let rows: [Row]
+
+    var body: some View {
+        ScrollView {
+            VStack(spacing: 10) {
+                ForEach(rows) { r in
+                    NavigationLink { r.destination() } label: {
+                        HStack(spacing: 14) {
+                            Image(systemName: r.icon).font(.system(size: 18)).foregroundStyle(WhoopIOSDesign.textSecondary).frame(width: 28)
+                            VStack(alignment: .leading, spacing: 3) {
+                                Text(r.title).font(WhoopType.rowCaps(13)).tracking(0.8).foregroundStyle(.white)
+                                Text(r.subtitle).font(WhoopType.caption(12)).foregroundStyle(WhoopIOSDesign.textSecondary)
+                                    .multilineTextAlignment(.leading)
+                            }
+                            Spacer(minLength: 0)
+                            Image(systemName: "chevron.right").font(.system(size: 11, weight: .semibold)).foregroundStyle(WhoopIOSDesign.textTertiary)
+                        }
+                        .padding(.horizontal, 16).padding(.vertical, 15)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .background(RoundedRectangle(cornerRadius: WhoopIOSDesign.cardRadius, style: .continuous).fill(WhoopIOSDesign.surfaceList))
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+            .padding(WhoopIOSDesign.pageMargin)
+        }
+        .whoopPageBackground()
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar { ToolbarItem(placement: .principal) { Text(title).font(WhoopType.labelCaps(13)).tracking(1.2).foregroundStyle(.white) } }
         .toolbarColorScheme(.dark, for: .navigationBar)
     }
 }

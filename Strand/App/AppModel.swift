@@ -78,6 +78,8 @@ final class AppModel: ObservableObject {
     /// every no-strap case): it only acts when a non-WHOOP generic strap becomes the active device,
     /// pausing WHOOP and running the isolated `StandardHRSource`. nil until wired (post store-open).
     private(set) var sourceCoordinator: SourceCoordinator?
+    /// The "Sync ring now" session driver (nil until the source coordinator is wired).
+    @Published private(set) var ouraSync: OuraRingSyncController?
 
     /// Timestamps of moments marked via a double-tap (persisted).
     @Published var moments: [Date] = []
@@ -108,7 +110,7 @@ final class AppModel: ObservableObject {
     let gpsRecorder = GpsWorkoutRecorder()
     /// True while the active workout is a GPS-type session (drives the End-time route persist). Mirrors
     /// Android's `ActiveWorkout.gpsEnabled`.
-    private var activeWorkoutIsGps = false
+    private(set) var activeWorkoutIsGps = false
 
     /// A manual workout in progress. `samples` accumulate from the smoothed live `bpm`; `liveStrain`
     /// is recomputed as the window grows so the active card can show strain building in real time.
@@ -657,6 +659,12 @@ final class AppModel: ObservableObject {
             registry?.setActive(serialId)
         }
         self.sourceCoordinator = coordinator
+        // "Sync ring now": bounded ring session that always hands the link back to the prior device.
+        let ouraSync = OuraRingSyncController(registry: registry, coordinator: coordinator) { [weak self] line in
+            self?.live.append(log: "[\(AppModel.logTimeFormatter.string(from: Date()))] \(line)")
+        }
+        self.ouraSync = ouraSync
+        ouraSync.recoverInterruptedSession()
         bindOuraFeatureStatusMirror()
         // #814 READ SPINE (HIGH-1): drive the read side off the registry's `activeDeviceId` for the WHOLE
         // session, exactly as SourceCoordinator drives the WRITE side off the SAME publisher. A Devices-
@@ -1500,6 +1508,14 @@ final class AppModel: ObservableObject {
             ? String(localized: "You've been seated for about \(minutes) min. Time to move.")
             : String(localized: "Time to move. You've been seated a while.")
         postWristAlert(identifier: "inactivity-nudge", title: String(localized: "Move reminder"), body: body)
+        #endif
+    }
+
+    /// Remove an already-delivered "seated" nudge once the phone shows he has since been walking, so a
+    /// stale "Time to move" doesn't sit on the lock screen after he already did.
+    static func clearInactivityNotification() {
+        #if os(iOS)
+        UNUserNotificationCenter.current().removeDeliveredNotifications(withIdentifiers: ["inactivity-nudge"])
         #endif
     }
 

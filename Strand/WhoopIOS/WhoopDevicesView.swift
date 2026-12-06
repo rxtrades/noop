@@ -61,6 +61,8 @@ struct WhoopDevicesView: View {
 
                     // Restored from classic NOOP: the multi-device manager (Oura ring, other HR straps)
                     // that the Whoople Devices hub had reduced to a small "Browse all device types" link.
+                    ouraSyncSection
+                        .padding(.top, 12)
                     otherDevicesSection
                         .padding(.top, 12)
                 }
@@ -129,6 +131,14 @@ struct WhoopDevicesView: View {
                 }
                 .buttonStyle(.plain)
             }
+        }
+    }
+
+    /// "Sync ring now": a bounded Oura session that pauses the WHOOP, drains the ring, then switches back.
+    @ViewBuilder
+    private var ouraSyncSection: some View {
+        if let sync = model.ouraSync, sync.ringDevice != nil {
+            WhoopOuraSyncCard(sync: sync)
         }
     }
 
@@ -225,6 +235,58 @@ struct WhoopOtherDevicesDestination: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbarBackground(.hidden, for: .navigationBar)
             .preferredColorScheme(.dark)
+    }
+}
+
+/// The Devices-screen card for "Sync ring now" with a plain-language status line.
+private struct WhoopOuraSyncCard: View {
+    @ObservedObject var sync: OuraRingSyncController
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("OURA RING")
+                .font(WhoopType.rowCaps(12))
+                .tracking(1)
+                .foregroundStyle(WhoopIOSDesign.textSecondary)
+            VStack(alignment: .leading, spacing: 12) {
+                Text("Your WHOOP pauses for a moment while the ring syncs, then switches back on its own.")
+                    .font(WhoopType.caption(12))
+                    .foregroundStyle(WhoopIOSDesign.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                Button {
+                    if sync.isRunning { sync.cancel() } else { sync.start() }
+                } label: {
+                    HStack(spacing: 10) {
+                        if sync.isRunning {
+                            ProgressView().tint(.black)
+                        } else {
+                            Image(systemName: "arrow.triangle.2.circlepath")
+                        }
+                        Text(sync.isRunning ? "CANCEL RING SYNC" : "SYNC RING NOW")
+                            .font(WhoopType.labelCaps(13))
+                            .tracking(1)
+                    }
+                    .foregroundStyle(.black)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 14)
+                    .background(Capsule().fill(Color.white))
+                }
+                .buttonStyle(.plain)
+                if !sync.statusText.isEmpty {
+                    Text(sync.statusText)
+                        .font(WhoopType.caption(12))
+                        .foregroundStyle(sync.restoreFailed ? Color.orange : WhoopIOSDesign.textSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityLabel("Ring sync status: \(sync.statusText)")
+                }
+            }
+            .padding(16)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(
+                RoundedRectangle(cornerRadius: WhoopIOSDesign.cardRadius, style: .continuous)
+                    .fill(WhoopIOSDesign.surfaceList)
+            )
+        }
     }
 }
 

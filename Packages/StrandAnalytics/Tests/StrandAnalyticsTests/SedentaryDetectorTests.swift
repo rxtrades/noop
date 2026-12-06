@@ -271,4 +271,158 @@ final class SedentaryDetectorTests: XCTestCase {
                                            worn: true, nowSec: newest, tzOffsetSec: 0)
         XCTAssertTrue(d.shouldBuzz, "a distinct new bout alerts on its own crossing, ignoring cooldown")
     }
+
+    // ── Seated-alert false-positive fix: confidence gates ─────────────────────
+    // 1 Hz fixtures (the real gravity cadence). `sit` = desk-level wrist motion (0.02 g deltas),
+    // `walk` = walking-level (0.5 g deltas).
+
+    private func run(_ g: inout [GravitySample], from: Int, to: Int, walking: Bool) {
+        var t = from
+        while t < to { g.append(gravS(t, t % 2 == 0 ? 0.0 : (walking ? 0.5 : 0.02))); t += 1 }
+    }
+
+    private func liveCfg(threshold: Int = 45, quiet: Bool = false) -> SedentaryConfig {
+        SedentaryConfig(enabled: true, notificationsMasterOn: true, thresholdMinutes: threshold,
+                        activeHoursEnabled: false, quietHoursEnabled: quiet, onlyWhenWorn: false)
+    }
+
+    /// Seated since `base` for `mins`, newest sample at base + mins.
+    private func sitting(base: Int = 10 * 3600, mins: Int) -> [GravitySample] {
+        var g: [GravitySample] = []
+        run(&g, from: base, to: base + mins * 60, walking: false)
+        return g
+    }
+
+    func testSustainedSitting_fires_andSensitivityPresetsChangeWhen() {
+        let g = sitting(mins: 50)
+        let now = g.last!.ts
+        XCTAssertTrue(SedentaryDetector.evaluate(g, state: .initial, config: liveCfg(threshold: 45),
+                                                 worn: true, nowSec: now, tzOffsetSec: 0).shouldBuzz)
+        let d90 = SedentaryDetector.evaluate(g, state: .initial, config: liveCfg(threshold: 90),
+                                             worn: true, nowSec: now, tzOffsetSec: 0)
+        XCTAssertFalse(d90.shouldBuzz)
+        XCTAssertEqual(d90.suppression, .noQualifyingBout)
+        let g35 = sitting(mins: 35)
+        XCTAssertTrue(SedentaryDetector.evaluate(g35, state: .initial, config: liveCfg(threshold: 30),
+                                                 worn: true, nowSec: g35.last!.ts, tzOffsetSec: 0).shouldBuzz)
+        XCTAssertEqual(SedentaryDetector.sensitivityPresetsMinutes, [30, 45, 60, 90])
+    }
+
+    func testStaleData_neverFires_evenWhenTheOldBoutWasLong() {
+        // An offload backlog lands hours late: the newest sample is 2 h old, so nothing is known about
+        // now. (Before the fix this fired "You've been seated".)
+        let g = sitting(mins: 60)
+        let newest = g.last!.ts
+        let d = SedentaryDetector.evaluate(g, state: .initial, config: liveCfg(),
+                                           worn: true, nowSec: newest + 2 * 3600, tzOffsetSec: 0)
+        XCTAssertFalse(d.shouldBuzz)
+        XCTAssertEqual(d.suppression, .staleData)
+        XCTAssertEqual(d.nextState.lastProcessedGravityTs, newest, "stale window is consumed, not retried")
+        XCTAssertTrue(SedentaryDetector.evaluate(g, state: .initial, config: liveCfg(),
+                                                 worn: true, nowSec: newest + 60, tzOffsetSec: 0).shouldBuzz)
+    }
+
+    func testMissingData_neverFires() {
+        let d = SedentaryDetector.evaluate([], state: .initial, config: liveCfg(),
+                                           worn: true, nowSec: 10 * 3600, tzOffsetSec: 0)
+        XCTAssertFalse(d.shouldBuzz)
+        XCTAssertEqual(d.suppression, .noNewData)
+    }
+
+    func testDataHole_isUnknownNotSeated() {
+        // 25 min sitting, a 12-min hole (strap out of range), 25 more min: only 25 min of KNOWN stillness.
+        var g: [GravitySample] = []
+        let base = 10 * 3600
+        run(&g, from: base, to: base + 25 * 60, walking: false)
+        run(&g, from: base + 37 * 60, to: base + 62 * 60, walking: false)
+        let d = SedentaryDetector.evaluate(g, state: .initial, config: liveCfg(),
+                                           worn: true, nowSec: g.last!.ts, tzOffsetSec: 0)
+        XCTAssertFalse(d.shouldBuzz)
+        XCTAssertEqual(d.suppression, .noQualifyingBout)
+    }
+
+    func testShortWalkBreaksTheBout() {
+        // 35 min sitting, ONE minute of walking, 25 min sitting. The 4-min mean stays under 0.15 g so the
+        // legacy detector still calls it one long bout...
+        var g: [GravitySample] = []
+        let base = 10 * 3600
+        run(&g, from: base, to: base + 35 * 60, walking: false)
+        run(&g, from: base + 35 * 60, to: base + 36 * 60, walking: true)
+        run(&g, from: base + 36 * 60, to: base + 61 * 60, walking: false)
+        let legacy = SedentaryDetector.detectSedentaryBouts(g, minMinutes: 45)
+        XCTAssertEqual(legacy.count, 1, "legacy detector averages a 1-min walk away")
+        // ...but the engine treats the walk as a break: only ~25 min since → no 45-min alert.
+        let d = SedentaryDetector.evaluate(g, state: .initial, config: liveCfg(),
+                                           worn: true, nowSec: g.last!.ts, tzOffsetSec: 0)
+        XCTAssertFalse(d.shouldBuzz, "he got up and walked a minute ago")
+    }
+
+    func testIsolatedReachStillDoesNotBreakTheBout() {
+        var g = sitting(mins: 50)
+        let mid = g.count / 2
+        g[mid] = GravitySample(ts: g[mid].ts, x: 1.0, y: 0, z: 1)
+        let d = SedentaryDetector.evaluate(g, state: .initial, config: liveCfg(),
+                                           worn: true, nowSec: g.last!.ts, tzOffsetSec: 0)
+        XCTAssertTrue(d.shouldBuzz)
+    }
+
+    func testWalking_neverFires() {
+        var g: [GravitySample] = []
+        run(&g, from: 10 * 3600, to: 10 * 3600 + 60 * 60, walking: true)
+        XCTAssertFalse(SedentaryDetector.evaluate(g, state: .initial, config: liveCfg(),
+                                                  worn: true, nowSec: g.last!.ts, tzOffsetSec: 0).shouldBuzz)
+    }
+
+    func testPhoneSteps_vetoTheAlert_andResetTheClock() {
+        let g = sitting(mins: 60)
+        let now = g.last!.ts
+        let d = SedentaryDetector.evaluate(g, state: .initial, config: liveCfg(),
+                                           worn: true, nowSec: now, tzOffsetSec: 0, recentPhoneSteps: 120)
+        XCTAssertFalse(d.shouldBuzz)
+        XCTAssertEqual(d.suppression, .phoneMovement)
+        XCTAssertEqual(d.nextState.lastPhoneMovementAt, now)
+
+        // 15 min later the strap still reads "still" but the stretch only counts from the phone-confirmed walk.
+        var g2 = g
+        run(&g2, from: now, to: now + 15 * 60, walking: false)
+        let later = SedentaryDetector.evaluate(g2, state: d.nextState, config: liveCfg(),
+                                               worn: true, nowSec: g2.last!.ts, tzOffsetSec: 0, recentPhoneSteps: 0)
+        XCTAssertFalse(later.shouldBuzz)
+        XCTAssertEqual(later.suppression, .noQualifyingBout)
+
+        // Genuinely seated another 40 min → fires, and the bout starts at the walk.
+        var g3 = g2
+        run(&g3, from: g2.last!.ts, to: g2.last!.ts + 40 * 60, walking: false)
+        let fires = SedentaryDetector.evaluate(g3, state: later.nextState, config: liveCfg(),
+                                               worn: true, nowSec: g3.last!.ts, tzOffsetSec: 0, recentPhoneSteps: 3)
+        XCTAssertTrue(fires.shouldBuzz)
+        XCTAssertEqual(fires.bout?.start, now)
+    }
+
+    func testNoPhoneReading_isNotAVeto() {
+        let g = sitting(mins: 60)
+        XCTAssertTrue(SedentaryDetector.evaluate(g, state: .initial, config: liveCfg(), worn: true,
+                                                 nowSec: g.last!.ts, tzOffsetSec: 0,
+                                                 recentPhoneSteps: nil).shouldBuzz,
+                      "no pedometer access must not silence a real strap-confirmed stretch")
+    }
+
+    func testQuietHours_suppressAtNight_allowInDay() {
+        let night = sitting(base: 22 * 3600, mins: 60)   // 22:00 → 23:00 local (tz 0)
+        let dn = SedentaryDetector.evaluate(night, state: .initial, config: liveCfg(quiet: true),
+                                            worn: true, nowSec: night.last!.ts, tzOffsetSec: 0)
+        XCTAssertFalse(dn.shouldBuzz)
+        XCTAssertEqual(dn.suppression, .gated)
+        let day = sitting(base: 13 * 3600, mins: 60)
+        XCTAssertTrue(SedentaryDetector.evaluate(day, state: .initial, config: liveCfg(quiet: true),
+                                                 worn: true, nowSec: day.last!.ts, tzOffsetSec: 0).shouldBuzz)
+    }
+
+    func testQuietHours_checkedAtNowToo() {
+        // The bout ENDED at 21:55 (before quiet), the decision lands at 22:10 → quiet applies to now.
+        let g = sitting(base: 20 * 3600 + 50 * 60, mins: 65)   // 20:50 → 21:55
+        let d = SedentaryDetector.evaluate(g, state: .initial, config: liveCfg(quiet: true),
+                                           worn: true, nowSec: 21 * 3600 + 56 * 60 + 14 * 60, tzOffsetSec: 0)
+        XCTAssertFalse(d.shouldBuzz)
+    }
 }

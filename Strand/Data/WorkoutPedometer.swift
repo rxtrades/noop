@@ -32,8 +32,17 @@ enum WorkoutPedometer {
             }
         }
     }
+
+    /// Like `steps(fromSec:toSec:)` but NEVER triggers the Motion & Fitness prompt: `nil` unless access is
+    /// already granted. For background callers (the inactivity reminder) that must not pop a permission
+    /// sheet; `nil` means "no reading", which callers must treat as unknown, never as zero steps.
+    static func stepsIfAuthorized(fromSec: Int, toSec: Int) async -> Int? {
+        guard CMPedometer.authorizationStatus() == .authorized else { return nil }
+        return await steps(fromSec: fromSec, toSec: toSec)
+    }
     #else
     /// macOS has no pedometer — steps come from the strap counter only.
     static func steps(fromSec: Int, toSec: Int) async -> Int? { nil }
+    static func stepsIfAuthorized(fromSec: Int, toSec: Int) async -> Int? { nil }
     #endif
 }

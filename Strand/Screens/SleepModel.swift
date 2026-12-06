@@ -27,6 +27,14 @@ struct Stages {
 struct Night {
     let session: CachedSleepSession
     let stages: Stages
+    /// Resolve against this night’s local wake day, never the latest daily row.
+    func efficiencyPct(days: [DailyMetric]) -> Double? {
+        let wakeDay = Repository.localDayKey(Date(timeIntervalSince1970: TimeInterval(session.endTs)))
+        return nightEfficiencyPct(sessionEfficiency: session.efficiency,
+                                  dayEfficiency: days.last(where: { $0.day == wakeDay })?.efficiency,
+                                  asleep: stages.asleep, timeInBed: timeInBed)
+    }
+
     /// The REAL per-segment timeline for on-device computed nights (nil for imported nights,
     /// whose export carries totals only — those keep the synthetic reconstruction below). (#77)
     var realSegments: [SleepInterval]? = nil
@@ -206,6 +214,10 @@ struct SleepModel {
     let restorative: Metric
     let respiratory: Metric
     let sleepDebt: Metric
+    /// True when `sleepDebt.latest` is WHOOP's own exported figure for that night (an imported value wins
+    /// verbatim for its day) rather than NOOP's ledger, so the tile can say whose number it is: the Sleep
+    /// tab's debt ledger always shows NOOP's own, and without a label the two read as one fact disagreeing.
+    let sleepDebtFromWhoop: Bool
 
     let typicalTotalMin: Double?
     let typicalDeepMin: Double?
@@ -367,21 +379,16 @@ extension SleepModel {
         mean(days.compactMap { $0[keyPath: key] }.filter { $0 > 0 })
     }
 
-    /// The personal sleep need (minutes): mean asleep, but never below a 7.5h floor so
-    /// debt/performance read sensibly even for a chronically short sleeper.
-    static func sleepNeedMin(days: [DailyMetric]) -> Double {
-        Swift.max(450, typicalTotalMin(days: days) ?? 450)   // 450 min = 7.5h
-    }
-
     /// The NORMATIVE per-user sleep need (minutes) the DEBT surfaces measure against — the
     /// population-anchored, age-floored, upper-quartile `personalizedNeedHours`, the SAME estimator
     /// Rest/Intelligence score against. Deliberately NOT the descriptive `sleepNeedMin` (mean total
     /// sleep): the mean drifts DOWN toward a chronic under-sleeper's own deficit and quietly erases
     /// their debt, whereas the upper-quartile floored at the ~8 h adult target only adjusts UP for
     /// genuine long sleepers. Age isn't plumbed to this screen (age: nil → adult target); wiring it
-    /// would only raise it for under-18s. One need across every debt surface, agreeing with the engine.
-    /// (#242; need-unification from #464 by @vishk23. The descriptive `sleepNeedMin` still drives the
-    /// non-debt "hours vs needed" performance tile.)
+    /// would only raise it for under-18s. One need across every surface that states a need: the debt
+    /// tile, the ledger, the "hours vs needed" tile and Coupled's "slept / needed" line, agreeing with the
+    /// engine. (#242; need-unification from #464 by @vishk23. Hours vs needed used to divide by the
+    /// descriptive mean instead, so the same screen measured one night against two different needs.)
     static func debtNeedMin(days: [DailyMetric]) -> Double {
         AnalyticsEngine.Rest.personalizedNeedHours(
             nightlyHours: days.compactMap { $0.totalSleepMin.map { $0 / 60.0 } },
@@ -466,11 +473,13 @@ extension SleepModel {
         return (scores.last, nil, mean(scores), scores)
     }
 
-    /// Hours vs needed % = asleep / need. The imported sleep_need_min wins per day; else the
-    /// APPROXIMATE personal-mean need.
+    /// Hours vs needed % = asleep / need. The imported sleep_need_min wins per day; else the NORMATIVE
+    /// need (`debtNeedMin`) the debt tile, the ledger and the Rest score measure against. It divided by the
+    /// wearer's own mean sleep (floored at 7.5h) before, which drifts down with a chronic deficit: a
+    /// steady 6.5h sleeper read 87% of need here while the ledger beside it counted 1.5h a night of debt.
     static func hoursVsNeededSeries(days: [DailyMetric], importedSleep: [String: ImportedSleepFigures]) -> Metric {
         let imported = importedSleep
-        let fallbackNeed = sleepNeedMin(days: days)
+        let fallbackNeed = debtNeedMin(days: days)
         return metric(days: days) { d in
             guard let asleep = d.totalSleepMin, asleep > 0 else { return nil }
             let need = imported[d.day]?.needMin ?? fallbackNeed
@@ -503,12 +512,20 @@ extension SleepModel {
                 napSleepMin: napSleepMinByDay[d.day] ?? 0))
         }
         let importedDebt = importedSleep.compactMapValues(\.debtMin)
-        let series = SleepDebt.debtSeries(
+        let rows = SleepDebt.debtSeries(
             series: credited,
             needHours: need / 60.0,
             importedDebtMin: importedDebt
-        ).map(\.value)
-        return (series.last, nil, mean(series), series)
+        )
+        let series = rows.map(\.value)
+        return (series.last, rows.last?.day, mean(series), series)
+    }
+
+    /// Whether a debt metric's latest value is WHOOP's exported figure for its day. `debtSeries` lets an
+    /// imported value win verbatim for that day only, so the latest day's import decides it. Pure.
+    static func debtLatestIsImported(_ debt: Metric, importedSleep: [String: ImportedSleepFigures]) -> Bool {
+        guard let day = debt.latestDay else { return false }
+        return importedSleep[day]?.debtMin != nil
     }
 
     // MARK: Trend points
@@ -566,6 +583,8 @@ extension SleepModel {
         }
 
         let napSleepMinByDay = napSleepMinutesByDay(navDays: dayGroups, habitualMidsleepSec: habitual)
+        let sleepDebt = sleepDebtSeries(days: inputs.days, importedSleep: inputs.importedSleep,
+                                        napSleepMinByDay: napSleepMinByDay)
         return SleepModel(
             night: night,
             intervals: night.intervals,
@@ -577,7 +596,8 @@ extension SleepModel {
             hoursVsNeeded: hoursVsNeededSeries(days: inputs.days, importedSleep: inputs.importedSleep),
             restorative: restorativeSeries(days: inputs.days),
             respiratory: respiratorySeries(days: inputs.days),
-            sleepDebt: sleepDebtSeries(days: inputs.days, importedSleep: inputs.importedSleep, napSleepMinByDay: napSleepMinByDay),
+            sleepDebt: sleepDebt,
+            sleepDebtFromWhoop: debtLatestIsImported(sleepDebt, importedSleep: inputs.importedSleep),
             typicalTotalMin: typicalTotalMin(days: inputs.days),
             typicalDeepMin: typicalStageMin(days: inputs.days, \.deepMin),
             typicalRemMin: typicalStageMin(days: inputs.days, \.remMin),

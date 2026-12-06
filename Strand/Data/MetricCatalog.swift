@@ -24,6 +24,7 @@ struct MetricDescriptor: Identifiable, Hashable {
         case "xiaomi-band":  return "Mi Band"
         case "nutrition-csv": return String(localized: "Nutrition")
         case "noop-mood":    return String(localized: "Mood")
+        case "noop-food":    return String(localized: "Food log")
         default:             return "Whoop"   // "my-whoop" + on-device computed sources
         }
     }
@@ -187,6 +188,16 @@ enum MetricCatalog {
         d("protein_g", String(localized: "Protein"), "Nutrition", "g", "nutrition-csv", "p.circle", 0, nil),
         d("carbs_g", String(localized: "Carbs"), "Nutrition", "g", "nutrition-csv", "c.circle", 0, nil),
         d("fat_g", String(localized: "Fat"), "Nutrition", "g", "nutrition-csv", "f.circle", 0, nil),
+
+        // ── Nutrition from the on-device photo food log (daily totals under the dedicated "noop-food"
+        //    source, same keys as the CSV import plus sugar + fiber). Carbs/sugar lead: they matter most
+        //    for glucose. Never clobbered by a CSV re-import (separate source id).
+        d("carbs_g", String(localized: "Carbs (Food log)"), "Nutrition", "g", "noop-food", "c.circle", 0, nil),
+        d("sugar_g", String(localized: "Sugar (Food log)"), "Nutrition", "g", "noop-food", "s.circle", 0, nil),
+        d("fiber_g", String(localized: "Fiber (Food log)"), "Nutrition", "g", "noop-food", "leaf", 0, nil),
+        d("protein_g", String(localized: "Protein (Food log)"), "Nutrition", "g", "noop-food", "p.circle", 0, nil),
+        d("fat_g", String(localized: "Fat (Food log)"), "Nutrition", "g", "noop-food", "f.circle", 0, nil),
+        d("calories_in", String(localized: "Calories In (Food log)"), "Nutrition", "kcal", "noop-food", "fork.knife", 0, nil),
 
         // ── Mind (daily mood check-in, 1–5; non-clinical self-tracking)
         d("mood", String(localized: "Mood"), "Mind", "/5", "noop-mood", "face.smiling", 0, true),

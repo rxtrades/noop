@@ -196,9 +196,13 @@ struct WhoopDeviceSettingsView: View {
     }
 
     private var lastSyncLabel: String {
+        // Real timestamp only: the live sync stamp, else the registry's last-seen time. Never "now".
+        let at: Date? = live.lastSyncedAt.map { Date(timeIntervalSince1970: $0) }
+            ?? (device.flatMap { $0.lastSeenAt > 0 ? Date(timeIntervalSince1970: TimeInterval($0.lastSeenAt)) : nil })
+        guard let at else { return "Never" }
         let f = DateFormatter()
-        f.dateFormat = "h:mm a"
-        return f.string(from: Date())
+        f.dateFormat = Calendar.current.isDateInToday(at) ? "h:mm a" : "MMM d, h:mm a"
+        return f.string(from: at)
     }
 
     private var tabPicker: some View {

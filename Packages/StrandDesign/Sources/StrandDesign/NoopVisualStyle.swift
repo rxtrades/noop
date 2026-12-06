@@ -7,22 +7,21 @@ import SwiftUI
 // bindings, while cards, gauges, typography, and chrome share one maintainable source of truth.
 
 public enum NoopVisualStyle {
-    // Neutral surfaces. On iOS the dark palette follows the WHOOP-inspired true-black home (#000 canvas,
-    // #1C1C1E cards); macOS/Android keep the prior Liquid Metal navy charcoal.
+    // Neutral surfaces. On iOS the dark palette follows the WHOOP-inspired true-black home (#111619 canvas, #1F2427 cards, matching the Whoople screens); macOS/Android keep the prior Liquid Metal navy charcoal.
     #if os(iOS)
-    public static let canvas = Color(light: "#F3F4F6", dark: "#000000")
-    public static let surface = Color(light: "#FFFFFF", dark: "#1C1C1E")
-    public static let surfaceTop = Color(light: "#FFFFFF", dark: "#1C1C1E")
-    public static let surfaceBottom = Color(light: "#F4F5F7", dark: "#181818")
-    public static let inset = Color(light: "#E8E9ED", dark: "#2C2C2E")
+    public static let canvas = Color(light: "#F3F4F6", dark: "#111619")
+    public static let surface = Color(light: "#FFFFFF", dark: "#1F2427")
+    public static let surfaceTop = Color(light: "#FFFFFF", dark: "#1F2427")
+    public static let surfaceBottom = Color(light: "#F4F5F7", dark: "#1F2427")
+    public static let inset = Color(light: "#E8E9ED", dark: "#2B2F32")
 
-    public static let border = Color(light: "#D8DAE0", dark: "#3A3A3C")
-    public static let borderHighlight = Color(light: "#FFFFFF", dark: "#48484A")
-    public static let divider = Color(light: "#E4E5E9", dark: "#3A3A3C")
+    public static let border = Color(light: "#D8DAE0", dark: "#3A4248")
+    public static let borderHighlight = Color(light: "#FFFFFF", dark: "#4A545B")
+    public static let divider = Color(light: "#E4E5E9", dark: "#2A3238")
 
     public static let primaryText = Color(light: "#17181C", dark: "#FFFFFF")
-    public static let secondaryText = Color(light: "#555861", dark: "#8E8E93")
-    public static let tertiaryText = Color(light: "#7D808A", dark: "#636366")
+    public static let secondaryText = Color(light: "#555861", dark: "#8A9399")
+    public static let tertiaryText = Color(light: "#7D808A", dark: "#5E676D")
     #else
     public static let canvas = Color(light: "#F3F4F6", dark: "#1D1E23")
     public static let surface = Color(light: "#FFFFFF", dark: "#2A2C34")
@@ -44,7 +43,7 @@ public enum NoopVisualStyle {
     public static let mintGlow = Color(light: "#38C99E", dark: "#54E6BD")
 
     #if os(iOS)
-    public static let cardRadius: CGFloat = 18
+    public static let cardRadius: CGFloat = 12
     #else
     public static let cardRadius: CGFloat = 22
     #endif

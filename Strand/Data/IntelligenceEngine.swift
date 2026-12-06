@@ -919,12 +919,26 @@ final class IntelligenceEngine: ObservableObject {
         // refresh last ran (4000 vs 120 days). This mirrors the Android port's `days(importedDeviceId)`.
         let hist = ((try? await store.dailyMetrics(deviceId: deviceId, from: "0000-01-01", to: "9999-12-31")) ?? [])
             .sorted { $0.day < $1.day }
+        let registry = DeviceRegistryStore(dbQueue: store.registryWriter)
+        let regActiveId = (try? registry.activeDeviceId()) ?? deviceId
+        // #2126: pre-label WHOOP 5 R-R rows used a different unit interpretation. Keep their
+        // displayed nights, but never let those HRV values judge nights scored from labelled beats.
+        // foldHistory compares UTC-midnight day keys, so encode the first beat's LOCAL day as the
+        // UTC midnight of that day key (the same convention used by the manual epoch).
+        let hrvRegimeEpoch: Double
+        if (try? await store.isWhoop5RRSource(deviceId: regActiveId)) == true,
+           let first = try? await store.firstScorableWhoop5RRTimestamp(deviceId: regActiveId) {
+            hrvRegimeEpoch = Double(Self.midnightUtc(first + tzOffset))
+        } else {
+            hrvRegimeEpoch = 0
+        }
+        let hrvEpoch = max(Baselines.hrvBaselineEpoch(), hrvRegimeEpoch)
         // HRV baseline honours the manual "Recalibrate baseline" epoch (noop.hrvBaselineEpoch); the
         // resting-HR baseline honours the Charge-wide sibling (noop.recoveryBaselineEpoch). Pass the
         // per-value "yyyy-MM-dd" day keys (parallel to the values) so foldHistory can drop every night
-        // before the epoch. A 0 / absent epoch makes this byte-identical to the plain fold, so scoring is
-        // unchanged until the user taps Recalibrate.
-        let hrvBase1 = Baselines.foldHistory(hist.map { $0.avgHrv }, dayKeys: hist.map { $0.day }, cfg: hrvCfg)
+        // before the later of the manual and WHOOP 5 unit-regime epochs.
+        let hrvBase1 = Baselines.foldHistory(hist.map { $0.avgHrv }, dayKeys: hist.map { $0.day },
+                                             cfg: hrvCfg, baselineEpoch: hrvEpoch)
         let rhrBase1 = Baselines.foldHistory(hist.map { $0.restingHr.map(Double.init) }, dayKeys: hist.map { $0.day },
                                              cfg: rhrCfg, baselineEpoch: Baselines.recoveryBaselineEpoch())
         let baselines1 = AnalyticsEngine.ProfileBaselines(hrv: hrvBase1, restingHR: rhrBase1)
@@ -953,7 +967,6 @@ final class IntelligenceEngine: ObservableObject {
         // stable for the run. With only the seeded 'my-whoop' row paired (the default and every
         // single-WHOOP install) the active strap is `deviceId`, so `resolveDayOwner` below returns
         // `deviceId` for every day and the per-day reads are byte-identical to the pre-I2 behaviour.
-        let registry = DeviceRegistryStore(dbQueue: store.registryWriter)
         // #1567: `try?` used to swallow this read, and an empty device list is NOT a neutral outcome —
         // every day then resolves to `.whoop5` (see `skinTempFamily(forOwner:devices:)`), so a WHOOP 4.0's
         // raw skin-temp ADC is read as centidegrees, misses the 28–42 °C worn gate, and the night yields
@@ -968,7 +981,6 @@ final class IntelligenceEngine: ObservableObject {
             regDevices = []
             diagnosticSink?(AnalyticsEngine.registryUnavailableLine(importedDeviceId: deviceId), nil)
         }
-        let regActiveId = (try? registry.activeDeviceId()) ?? deviceId
 
         // Floor `now` to LOCAL midnight (#277) so each `dayStart` lands on a local-day boundary and the
         // day keys are LOCAL calendar days, consistent with the dashboard's local "today" lookup. A
@@ -1193,6 +1205,16 @@ final class IntelligenceEngine: ObservableObject {
                 if offset > 0 { await RescoreBackgroundScheduler.paceIfBackgrounded(since: &paceMark) }
                 let dayStart = nowLocalMidnight - offset * 86_400
                 let day = AnalyticsEngine.dayString(dayStart, offsetSec: tzOffset)
+                // #2517: the day window is a fixed 86,400 seconds and a transition day is not, so the
+                // hour it misplaces is RECORDED here rather than corrected. Two offset lookups per
+                // scored day and a nil on every ordinary one; see `dayWindowSkewLine` for why this
+                // is always-on and for what it deliberately does not claim.
+                let dayWindowSkew = AnalyticsEngine.dayWindowSkewLine(
+                    day: day,
+                    offsetAtStart: TimeZone.current.secondsFromGMT(
+                        for: Date(timeIntervalSince1970: Double(dayStart))),
+                    offsetAtFixedEnd: TimeZone.current.secondsFromGMT(
+                        for: Date(timeIntervalSince1970: Double(dayStart + 86_400))))
                 // Read a generous window around the night that ends on `day`; the stager finds the span.
                 let from = dayStart - StreamReadCap.lookbackSeconds
                 // Sleep read-window END — see `sleepReadWindowEnd`.
@@ -1823,7 +1845,9 @@ final class IntelligenceEngine: ObservableObject {
                                    respLine: respLine,
                                    readOwner: owner, hrRows: hr.count,
                                    sleepTrace: sleepTrace, stepsTrace: stepsTrace, hrvTrace: hrvTrace,
-                                   hrvDiag: Self.mergedDayDiag(hrvDiag, strainDiagLines),
+                                   hrvDiag: Self.mergedDayDiag(
+                                       hrvDiag,
+                                       strainDiagLines + (dayWindowSkew.map { [$0] } ?? [])),
                                    spo2Candidate: spo2CandidateMean,
                                    hrvOverCounted: hrvOverCounted,
                                    primarySessionRHR: primarySessionRHR,
@@ -2017,11 +2041,8 @@ final class IntelligenceEngine: ObservableObject {
         let recoveryEpoch = Baselines.recoveryBaselineEpoch()
         let respEraEpoch = Baselines.deviceEraEpoch(respCandidateDays.map { (day: $0, sourceId: respSourceByDay[$0] ?? deviceId) })
         let respEpoch = max(recoveryEpoch, respEraEpoch)
-        // The HRV epoch is read ONCE, here, and handed to the history, the scored fold and the #1614 trace.
-        // Baselines+Trace is deliberately pure so it cannot read the pref itself, and letting the scored
-        // fold take its UserDefaults default while the trace read its own copy would leave a window -
-        // however small - where a diagnostic describes a fold the score did not perform.
-        let hrvEpoch = Baselines.hrvBaselineEpoch()
+        // The effective HRV epoch was resolved once before pass 1. Reuse it for the history, scored fold
+        // and #1614 trace so none can silently revert to the manual epoch or observe another pref read.
         let hrvHistory = ChargeBaselines.history(imported: importedNights { $0.avgHrv }, own: ownNights(nightlyHrvByDay),
                                                  anchorDay: newestDay, cfg: hrvCfg, baselineEpoch: hrvEpoch)
         let rhrHistory = ChargeBaselines.history(imported: importedNights { $0.restingHr.map(Double.init) },
@@ -2051,6 +2072,7 @@ final class IntelligenceEngine: ObservableObject {
         // and the trace cannot describe a baseline the scorer is not using. #2525 adds one line naming
         // what each of the four baselines was folded from (own nights, or own nights still seeded by the
         // import), read off the same histories the folds below consume.
+        // The effective epoch was computed once before pass 1 and is handed to both folds and this trace.
         if TestCentre.active(.recovery) {
             diagnosticSink?(ChargeBaselines.logLine(anchorDay: newestDay, hrv: hrvHistory, restingHR: rhrHistory,
                                                     resp: respHistory, skin: skinHistory), .recovery)
@@ -3142,7 +3164,22 @@ final class IntelligenceEngine: ObservableObject {
         .enumerated().sorted { ($0.element.priority, $0.offset) < ($1.element.priority, $1.offset) }
         .map(\.element)
         for c in ranked {
-            if (try? await store.hasHrInWindow(deviceId: c.id, from: from, to: to)) == true { return c.id }
+            guard (try? await store.hasHrInWindow(deviceId: c.id, from: from, to: to)) == true else { continue }
+            guard c.id == activeId else { return c.id }
+            // #2880: Remove + re-add can leave the night under an archived row for this same strap while the
+            // active row holds only minutes of live HR. Counted only when such a row exists (rare).
+            let peripheral = devices.first { $0.id == activeId }?.peripheralId
+            let siblings = devices.filter {
+                $0.status == .archived && peripheral?.isEmpty == false && $0.peripheralId == peripheral
+            }
+            if siblings.isEmpty { return activeId }
+            func hrRows(_ id: String) async -> Int {
+                (try? await store.hrFingerprint(deviceId: id, from: from, to: to).count) ?? 0
+            }
+            var counted: [(id: String, hrRows: Int)] = []
+            for d in siblings { counted.append((d.id, await hrRows(d.id))) }
+            return DayOwnerResolver.sameStrapOwner(activeId: activeId, activeHrRows: await hrRows(activeId),
+                                                   siblings: counted)
         }
         return fallbackDeviceId
     }

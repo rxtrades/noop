@@ -1,44 +1,47 @@
 #if os(iOS)
 import SwiftUI
 import StrandDesign
+import WhoopStore
 
-/// WHOOP Profile (Mobbin 136): green gradient, avatar, PEAK chip, member since, level, streak, achievements.
+/// Whoople profile: real streaks, personal records, goals and totals computed from the on-device
+/// store. No levels, badges or membership — nothing here is invented.
 struct WhoopProfileView: View {
-    @EnvironmentObject private var model: AppModel
     @EnvironmentObject private var repo: Repository
     @AppStorage("noop.displayName") private var displayName = ""
+    @AppStorage("whoople.goal.steps") private var stepGoal = 8000
+    @AppStorage(UnitPrefs.effortScaleKey) private var effortScaleRaw = EffortScale.whoop.rawValue
+
+    @State private var journalDays: Set<String> = []
+    @State private var workoutCount = 0
 
     private var name: String {
         let t = displayName.trimmingCharacters(in: .whitespacesAndNewlines)
         return t.isEmpty ? "Athlete" : t
     }
 
-    private var recoveryCount: Int {
-        repo.days.filter { ($0.recovery ?? 0) > 0 }.count
-    }
+    private var today: String { Repository.localDayKey(Repository.logicalDay(Date())) }
+    private var needMin: Double { Double(WindDownNudge.sleepNeedMinutes) }
 
-    private var streakDays: Int {
-        // Best-effort consecutive recovery days from newest.
-        var n = 0
-        for d in repo.days.sorted(by: { $0.day > $1.day }) {
-            if (d.recovery ?? 0) > 0 { n += 1 } else { break }
-        }
-        return n
+    private var wear: Set<String> { WhoopleStreaks.wearDays(repo.days) }
+    private var sleepGoalDays: Set<String> {
+        WhoopleStreaks.daysMeeting(Dictionary(repo.days.compactMap { d in d.totalSleepMin.map { (d.day, $0) } },
+                                              uniquingKeysWith: { $1 }), atLeast: needMin)
     }
-
-    private var level: Int {
-        max(1, recoveryCount / 80)
+    private var stepGoalDays: Set<String> {
+        WhoopleStreaks.daysMeeting(Dictionary(repo.days.compactMap { d in d.steps.map { (d.day, Double($0)) } },
+                                              uniquingKeysWith: { $1 }), atLeast: Double(max(stepGoal, 1)))
     }
+    private var records: WhoopleStreaks.Records { WhoopleStreaks.records(days: repo.days) }
 
     var body: some View {
         ScrollView {
             VStack(spacing: 0) {
                 header
-                VStack(alignment: .leading, spacing: 14) {
-                    levelCard
-                    streakCard
-                    achievements
-                    dataHighlights
+                VStack(alignment: .leading, spacing: 18) {
+                    streaksSection
+                    goalsSection
+                    recordsSection
+                    totalsSection
                 }
                 .padding(.horizontal, WhoopIOSDesign.pageMargin)
                 .padding(.top, 8)
@@ -49,192 +52,154 @@ struct WhoopProfileView: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .principal) {
-                Text("PROFILE")
-                    .font(WhoopType.labelCaps(13))
-                    .tracking(1.3)
-                    .foregroundStyle(.white)
+                Text("PROFILE").font(WhoopType.labelCaps(13)).tracking(1.3).foregroundStyle(.white)
             }
         }
         .toolbarColorScheme(.dark, for: .navigationBar)
         .toolbarBackground(.hidden, for: .navigationBar)
+        .task(id: repo.refreshSeq) { await load() }
     }
+
+    private func load() async {
+        let entries = await repo.journalEntries(days: 400)
+        journalDays = Set(entries.filter { $0.question != "Notes" }.map(\.day))
+        workoutCount = await repo.workoutRows(days: 365).count
+    }
+
+    // MARK: Header
 
     private var header: some View {
         ZStack(alignment: .bottom) {
-            LinearGradient(
-                colors: [Color(hex: "#0E4A36"), Color(hex: "#0A2E26"), Color(hex: "#0B1214"), WhoopIOSDesign.bgBottom],
-                startPoint: .top, endPoint: .bottom
-            )
-            .frame(height: 280)
-            .ignoresSafeArea(edges: .top)
-
-            VStack(spacing: 12) {
+            LinearGradient(colors: [Color(hex: "#263135"), Color(hex: "#191E22"), WhoopIOSDesign.bgBottom],
+                           startPoint: .top, endPoint: .bottom)
+                .frame(height: 220)
+                .ignoresSafeArea(edges: .top)
+            VStack(spacing: 10) {
                 ZStack {
-                    Circle()
-                        .fill(
-                            LinearGradient(
-                                colors: [Color(hex: "#1A4A3A"), Color(hex: "#0E1C18")],
-                                startPoint: .top, endPoint: .bottom
-                            )
-                        )
-                        .frame(width: 96, height: 96)
+                    Circle().fill(WhoopIOSDesign.cardRaised).frame(width: 84, height: 84)
                         .overlay(Circle().stroke(Color.white.opacity(0.18), lineWidth: 1))
                     Text(String(name.prefix(1)).uppercased())
-                        .font(.system(size: 36, weight: .semibold, design: .rounded))
-                        .foregroundStyle(.white)
+                        .font(.system(size: 34, weight: .semibold, design: .rounded)).foregroundStyle(.white)
                 }
-
-                Text(name)
-                    .font(WhoopType.title(26))
-                    .foregroundStyle(.white)
-
-                HStack(spacing: 8) {
-                    Text("PEAK")
-                        .font(WhoopType.labelCaps(10))
-                        .tracking(0.8)
-                        .foregroundStyle(.white)
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 4)
-                        .background(Capsule().fill(WhoopIOSDesign.surfaceList))
-                    Text("Whoople member")
-                        .font(WhoopType.caption(12))
-                        .foregroundStyle(WhoopIOSDesign.textSecondary)
-                }
-
-                HStack(spacing: 8) {
-                    WhoopleMark(size: 16)
-                    Text("Member since joining Whoople")
-                        .font(WhoopType.caption(12))
-                        .foregroundStyle(.white.opacity(0.85))
-                }
-                .padding(.horizontal, 14)
-                .padding(.vertical, 8)
-                .background(Capsule().fill(WhoopIOSDesign.surfaceList.opacity(0.9)))
-                .padding(.bottom, 18)
+                Text(name).font(WhoopType.title(24)).foregroundStyle(.white)
+                Text(repo.days.first.map { "Tracking since \(Self.sinceLabel($0.day))" } ?? "No data yet")
+                    .font(WhoopType.caption(12)).foregroundStyle(WhoopIOSDesign.textSecondary)
+                    .padding(.bottom, 14)
             }
         }
     }
 
-    private var levelCard: some View {
-        HStack(spacing: 14) {
-            ZStack {
-                Circle()
-                    .stroke(
-                        AngularGradient(
-                            colors: [WhoopIOSDesign.strainBlue, WhoopIOSDesign.recoveryGreen, WhoopIOSDesign.strainBlue],
-                            center: .center
-                        ),
-                        lineWidth: 3
-                    )
-                    .frame(width: 54, height: 54)
-                Text("\(level)")
-                    .font(WhoopType.metric(22))
-                    .foregroundStyle(.white)
-            }
-            VStack(alignment: .leading, spacing: 2) {
-                Text("LEVEL \(level)")
-                    .font(WhoopType.rowCaps(14))
-                    .tracking(0.8)
-                    .foregroundStyle(.white)
-                Text("\(recoveryCount) Recoveries")
-                    .font(WhoopType.body(14))
-                    .foregroundStyle(WhoopIOSDesign.textSecondary)
-            }
-            Spacer()
-        }
-        .padding(16)
-        .background(
-            RoundedRectangle(cornerRadius: WhoopIOSDesign.cardRadius, style: .continuous)
-                .fill(WhoopIOSDesign.surfaceList)
-        )
+    private static func sinceLabel(_ key: String) -> String {
+        guard let d = WhoopleDays.date(key) else { return key }
+        let f = DateFormatter(); f.dateFormat = "MMM d, yyyy"; f.timeZone = TimeZone(identifier: "UTC")
+        return f.string(from: d)
     }
 
-    private var streakCard: some View {
-        HStack {
-            Text("DAY STREAK")
-                .font(WhoopType.rowCaps(13))
-                .tracking(0.8)
-                .foregroundStyle(.white)
-            Spacer()
-            HStack(spacing: 6) {
-                Image(systemName: "flame.fill")
-                    .foregroundStyle(WhoopIOSDesign.streakFlame)
-                Text("\(streakDays) Days")
-                    .font(WhoopType.cardTitle(15))
-                    .foregroundStyle(.white)
+    // MARK: Streaks
+
+    private var streaksSection: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            WhoopSectionHeader("Streaks", showsChevron: false)
+            LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
+                streakTile("Wear", "figure.mind.and.body", wear)
+                streakTile("Journal", "list.clipboard", journalDays)
+                streakTile("Sleep goal", "moon.fill", sleepGoalDays)
+                streakTile("Step goal", "figure.walk", stepGoalDays)
             }
         }
-        .padding(16)
-        .background(
-            RoundedRectangle(cornerRadius: WhoopIOSDesign.cardRadius, style: .continuous)
-                .fill(WhoopIOSDesign.surfaceList)
-        )
     }
 
-    private var achievements: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text("Achievements")
-                .font(WhoopType.cardTitle(17))
-                .foregroundStyle(.white)
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 14) {
-                    badge("figure.walk", "Walk", "500", .yellow)
-                    badge("bolt.heart.fill", "Recovery", "\(max(recoveryCount, 1))", WhoopIOSDesign.recoveryGreen)
-                    badge("moon.fill", "Sleep", "800", WhoopIOSDesign.strainBlue)
-                    badge("flame.fill", "Strain", "300", WhoopIOSDesign.streakFlame)
+    private func streakTile(_ title: String, _ icon: String, _ days: Set<String>) -> some View {
+        let cur = WhoopleStreaks.consecutive(days, endingAt: today)
+        let best = WhoopleStreaks.longest(days)
+        return WhoopCard {
+            VStack(alignment: .leading, spacing: 6) {
+                HStack(spacing: 6) {
+                    Image(systemName: icon).font(.system(size: 13)).foregroundStyle(WhoopIOSDesign.textSecondary)
+                    Text(title.uppercased()).font(WhoopType.caption(10)).tracking(0.8).foregroundStyle(WhoopIOSDesign.textSecondary)
                 }
-            }
-        }
-        .padding(.top, 6)
-    }
-
-    private func badge(_ icon: String, _ title: String, _ value: String, _ tint: Color) -> some View {
-        VStack(spacing: 8) {
-            ZStack {
-                Circle()
-                    .stroke(tint.opacity(0.7), lineWidth: 2)
-                    .frame(width: 64, height: 64)
-                VStack(spacing: 2) {
-                    Image(systemName: icon)
-                        .font(.system(size: 16, weight: .semibold))
-                        .foregroundStyle(tint)
-                    Text(value)
-                        .font(WhoopType.caption(10))
-                        .foregroundStyle(.white)
+                HStack(alignment: .firstTextBaseline, spacing: 4) {
+                    if cur > 0 { Image(systemName: "flame.fill").foregroundStyle(WhoopIOSDesign.streakFlame).font(.system(size: 16)) }
+                    Text("\(cur)").font(WhoopType.metric(30)).foregroundStyle(.white).monospacedDigit()
+                    Text(cur == 1 ? "day" : "days").font(WhoopType.caption(12)).foregroundStyle(WhoopIOSDesign.textSecondary)
                 }
+                Text("Best: \(best)").font(WhoopType.caption(11)).foregroundStyle(WhoopIOSDesign.textTertiary)
             }
-            Text(title)
-                .font(WhoopType.caption(11))
-                .foregroundStyle(WhoopIOSDesign.textSecondary)
         }
-        .frame(width: 76)
     }
 
-    private var dataHighlights: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text("Data Highlights")
-                .font(WhoopType.cardTitle(17))
-                .foregroundStyle(.white)
+    // MARK: Goals
+
+    private var goalsSection: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            WhoopSectionHeader("Goals", showsChevron: false)
             WhoopCard {
-                VStack(alignment: .leading, spacing: 10) {
-                    highlightRow("Best Recovery", repo.days.compactMap(\.recovery).max().map { "\(Int($0.rounded()))%" } ?? "—")
-                    highlightRow("Peak Strain", repo.days.compactMap(\.strain).max().map { String(format: "%.1f", $0) } ?? "—")
-                    highlightRow("Longest Sleep", "—")
+                VStack(alignment: .leading, spacing: 14) {
+                    Stepper(value: $stepGoal, in: 2000...30000, step: 500) {
+                        Text("Daily steps: \(stepGoal.formatted())").font(WhoopType.body(15)).foregroundStyle(.white)
+                    }
+                    HStack {
+                        Text("Sleep need").font(WhoopType.body(15)).foregroundStyle(.white)
+                        Spacer()
+                        Text(WhoopleSleepPlanner.durationLabel(minutes: needMin))
+                            .font(WhoopType.cardTitle(15)).foregroundStyle(.white)
+                    }
+                    Text("Sleep need is set in Smart Alarm and drives your bedtime plan.")
+                        .font(WhoopType.caption(11)).foregroundStyle(WhoopIOSDesign.textTertiary)
                 }
             }
         }
-        .padding(.top, 8)
     }
 
-    private func highlightRow(_ title: String, _ value: String) -> some View {
+    // MARK: Records
+
+    private var recordsSection: some View {
+        let r = records
+        let scale = UnitPrefs.resolveEffortScale(effortScaleRaw)
+        return VStack(alignment: .leading, spacing: 10) {
+            WhoopSectionHeader("Personal records", showsChevron: false)
+            WhoopCard {
+                VStack(alignment: .leading, spacing: 12) {
+                    recordRow("Best recovery", r.bestRecovery.map { "\(Int($0.value.rounded()))%" }, r.bestRecovery?.day)
+                    recordRow("Peak effort", r.peakStrain.map { UnitFormatter.effortDisplay($0.value, scale: scale) }, r.peakStrain?.day)
+                    recordRow("Longest sleep", r.longestSleep.map { WhoopleSleepPlanner.durationLabel(minutes: $0.value) }, r.longestSleep?.day)
+                    recordRow("Lowest resting HR", r.lowestRHR.map { "\(Int($0.value)) bpm" }, r.lowestRHR?.day)
+                    recordRow("Highest HRV", r.highestHRV.map { "\(Int($0.value.rounded())) ms" }, r.highestHRV?.day)
+                }
+            }
+        }
+    }
+
+    private func recordRow(_ title: String, _ value: String?, _ day: String?) -> some View {
         HStack {
-            Text(title)
-                .font(WhoopType.body(14))
-                .foregroundStyle(WhoopIOSDesign.textBody)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title).font(WhoopType.body(14)).foregroundStyle(WhoopIOSDesign.textBody)
+                if let day { Text(Self.sinceLabel(day)).font(WhoopType.caption(11)).foregroundStyle(WhoopIOSDesign.textTertiary) }
+            }
             Spacer()
-            Text(value)
-                .font(WhoopType.cardTitle(15))
-                .foregroundStyle(.white)
+            Text(value ?? "—").font(WhoopType.cardTitle(16)).foregroundStyle(.white)
+        }
+    }
+
+    // MARK: Totals
+
+    private var totalsSection: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            WhoopSectionHeader("Totals", showsChevron: false)
+            HStack(spacing: 10) {
+                total("\(wear.count)", "NIGHTS SCORED")
+                total("\(workoutCount)", "WORKOUTS (1Y)")
+                total("\(journalDays.count)", "JOURNAL DAYS")
+            }
+        }
+    }
+
+    private func total(_ v: String, _ label: String) -> some View {
+        WhoopCard {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(v).font(WhoopType.metric(24)).foregroundStyle(.white).monospacedDigit()
+                Text(label).font(WhoopType.caption(9)).tracking(0.6).foregroundStyle(WhoopIOSDesign.textSecondary)
+            }
         }
     }
 }

@@ -59,12 +59,12 @@ struct RootTabView: View {
     /// root view alive, so an at-root re-tap keeps scroll position and never re-runs `.task`
     /// (#198; the #197 resetID/`.id()` rebuild reset both). Requires the tab roots' first-hop
     /// links to push `TabRoute`/`MoreDestination` VALUES — closure-destination links bypass the path.
-    @State private var tabPaths: [NavigationPath] = Array(repeating: NavigationPath(), count: 5)
+    @State private var tabPaths: [NavigationPath] = Array(repeating: NavigationPath(), count: 6)
     /// One scroll-to-top token per tab. Bumped when the user re-taps the active tab while it's ALREADY
     /// at its root — the other half of the iOS convention #197/#198 left unserved (an at-root re-tap was
     /// a no-op). Threaded into each tab's root via `\.scrollToTopSignal`; ScreenScaffold / LiquidTodayView
     /// scroll to their top anchor when their tab's token changes.
-    @State private var scrollTop: [Int] = Array(repeating: 0, count: 5)
+    @State private var scrollTop: [Int] = Array(repeating: 0, count: 6)
     /// Which More-tab groups are expanded (S2). Insights + Body stay open at rest; Data + App collapse to
     /// just their header until tapped. Persisted (#860 item 2): the user's open/closed choice must SURVIVE
     /// leaving and re-entering the More tab (and relaunch), not reset to the seed every visit. Backed by an
@@ -125,7 +125,11 @@ struct RootTabView: View {
                 guard selectedTab != 0 else { return }
                 let dx = v.translation.width, dy = v.translation.height
                 guard abs(dx) > 60, abs(dx) > abs(dy) * 1.6 else { return }
-                let next = min(4, max(0, selectedTab + (dx < 0 ? 1 : -1)))
+                // Whoople's pill orders the tabs Home · Food · Health · Insights · More (Food is tag 5), so
+                // swipe follows that visual order; the classic shell keeps its numeric order.
+                let order = whoopHomeEnabled ? [0, 5, 1, 2, 4] : [0, 1, 2, 3, 4]
+                let idx = order.firstIndex(of: selectedTab) ?? 0
+                let next = order[min(order.count - 1, max(0, idx + (dx < 0 ? 1 : -1)))]
                 if next != selectedTab {
                     withAnimation(.timingCurve(0.22, 1, 0.36, 1, duration: 0.24)) { selectedTab = next }
                 }
@@ -150,11 +154,11 @@ struct RootTabView: View {
             ).tag(1)
             tab(
                 Group {
-                    if whoopHomeEnabled { WhoopCommunityView() }
+                    if whoopHomeEnabled { WhoopInsightsView() }
                     else { SleepView() }
                 },
-                whoopHomeEnabled ? "Community" : "Sleep",
-                whoopHomeEnabled ? "person.3" : "bed.double",
+                whoopHomeEnabled ? "Insights" : "Sleep",
+                whoopHomeEnabled ? "sparkles.rectangle.stack" : "bed.double",
                 path: $tabPaths[2], scrollSignal: scrollTop[2]
             ).tag(2)
             // K3: Coach promoted to a top-level tab (was behind the More list). The sparkles icon
@@ -163,16 +167,26 @@ struct RootTabView: View {
             // Coach is absent: `tabPaths` and `scrollTop` are indexed by tag, and More stays tag 4 in both
             // shapes, so a wearer's More tab keeps its identity, its navigation path and its scroll
             // position across a flip instead of inheriting Coach's.
-            if coachEnabled {
+            // Whoople reaches Coach through the W FAB sheet, so it doesn't add a Coach tab: a sixth
+            // TabView child would push the last tab (Food) into UIKit's overflow "More" controller.
+            if coachEnabled && !whoopHomeEnabled {
                 tab(CoachView(), "Coach", "sparkles", path: $tabPaths[3], scrollSignal: scrollTop[3]).tag(3)
             }
             moreTab(path: $tabPaths[4], scrollSignal: scrollTop[4]).tag(4)
+            // Photo food log. Tag 5 (appended so existing tags, paths and scroll state keep their identity);
+            // the floating pill shows it second. Whoople shell only.
+            if whoopHomeEnabled {
+                tab(WhoopFoodTabView(), "Food", "fork.knife", path: $tabPaths[5], scrollSignal: scrollTop[5]).tag(5)
+            }
         }
         .toolbar(whoopHomeEnabled ? .hidden : .visible, for: .tabBar)
         // Whoople: the floating pill is the ONLY bar. Per-tab `.toolbar(.hidden, for: .tabBar)` covers
         // each root; this UIKit fallback also catches pushed screens that would otherwise re-show it.
         .onAppear { UITabBar.appearance().isHidden = whoopHomeEnabled }
-        .onChange(of: whoopHomeEnabled) { _, on in UITabBar.appearance().isHidden = on }
+        .onChange(of: whoopHomeEnabled) { _, on in
+            UITabBar.appearance().isHidden = on
+            if !on && selectedTab == 5 { selectedTab = 0 }   // Food exists only in the Whoople shell
+        }
         // Whoople: lock this shell (and every pushed screen under it) to dark so Trends/Sleep/Coach/More
         // cannot render the light StrandPalette tokens while Home hard-codes true black.
         .preferredColorScheme(whoopHomeEnabled ? .dark : nil)
@@ -264,7 +278,11 @@ struct RootTabView: View {
                     router.requestedDestination = nil
                     break
                 }
-                withAnimation(.timingCurve(0.22, 1, 0.36, 1, duration: 0.24)) { selectedTab = 3 }
+                if whoopHomeEnabled {
+                    showCoach = true   // Whoople: same Coach sheet the W FAB opens (no Coach tab there)
+                } else {
+                    withAnimation(.timingCurve(0.22, 1, 0.36, 1, duration: 0.24)) { selectedTab = 3 }
+                }
                 router.requestedDestination = nil
             case .trends:
                 // Trends is a primary tab on iPhone (not a pillar sheet) — switch to it.

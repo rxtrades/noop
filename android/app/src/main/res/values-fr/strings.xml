@@ -1996,7 +1996,7 @@
     </plurals>
     <string name="l10n_app_changelog_widgets_stop_inventing_numbers_naps_count_4f7491bb">Les widgets n\'inventent plus de chiffres, les siestes comptent pour la dette de sommeil, et les indicateurs Android parlent votre langue</string>
     <string name="l10n_sleep_screen_may_be_incomplete_7230dc27">Peut être incomplet</string>
-    <string name="l10n_sleep_screen_little_motion_was_recorded_over_f061b7e4">Peu de mouvement a été enregistré cette nuit ; cette nuit peut donc être sous-détectée et le total de sommeil peut sembler court. Assurez-vous que le bracelet est entièrement synchronisé.</string>
+    <string name="l10n_sleep_screen_little_motion_was_recorded_over_f061b7e4">Les données de mouvement de cette nuit sont absentes ou incomplètes ; la période de sommeil détectée peut donc être trop courte. Synchronise l’historique du bracelet s’il est disponible.</string>
     <string name="l10n_sleep_screen_partly_recorded_f43509ab">Enregistrement partiel</string>
     <string name="l10n_sleep_screen_only_of_this_night_s_window_9660332a">Seuls %1$d%% de la fenêtre de cette nuit comportent des données de phases. Les totaux de phases ne couvrent que cette partie de la nuit.</string>
     <string name="haptics_section_title">Retour haptique</string>
@@ -2462,6 +2462,7 @@
     <string name="today_driver_value_percent">%1$d%%</string>
     <string name="today_driver_value_br_min">%1$s resp./min</string>
     <string name="today_driver_value_temp_deviation">%1$s °C par rapport à la référence</string>
+    <string name="today_driver_value_temp_deviation_fahrenheit">%1$s °F par rapport à la référence</string>
     <string name="today_driver_baseline_ms">référence %1$d ms</string>
     <string name="today_driver_baseline_bpm">référence %1$d bpm</string>
     <string name="today_driver_baseline_br_min">référence %1$s resp./min</string>
@@ -2859,4 +2860,5 @@
     <string name="raw_diag_ecg_probe_running">Une capture est peut-être encore active sur ce bracelet. Le verdict est écrit dans le strap log.</string>
     <string name="today_customize_live_session_availability">Apparaît aujourd’hui si les sessions en direct sont activées dans Paramètres ou si une session est active.</string>
     <string name="l10n_app_changelog_today_your_way_heart_rate_any_5e1308b3">Aujourd\'hui à votre façon, fréquence cardiaque lisible par toute application, et l\'italien</string>
+    <string name="sleep_debt_from_whoop">De WHOOP</string>
 </resources>

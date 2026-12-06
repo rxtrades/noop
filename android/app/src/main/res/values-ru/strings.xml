@@ -1968,7 +1968,7 @@
     <string name="score_state_detail_carried_stale">Это ваш последний оценённый сеанс. Наденьте браслет на ночь, чтобы получить новую оценку.</string>
     <string name="l10n_app_changelog_widgets_stop_inventing_numbers_naps_count_4f7491bb">Виджеты перестали выдумывать числа, дневной сон учитывается в недосыпе, а статусы на Android говорят на вашем языке</string>
     <string name="l10n_sleep_screen_may_be_incomplete_7230dc27">Возможно, неполно</string>
-    <string name="l10n_sleep_screen_little_motion_was_recorded_over_f061b7e4">За ночь записано мало движения, поэтому эта ночь может быть определена не полностью, а общее время сна — заниженным. Убедитесь, что браслет полностью синхронизировался.</string>
+    <string name="l10n_sleep_screen_little_motion_was_recorded_over_f061b7e4">Данные о движении за эту ночь отсутствуют или неполны, поэтому определённый период сна может быть коротким. Синхронизируй историю браслета, если она доступна.</string>
     <string name="l10n_sleep_screen_partly_recorded_f43509ab">Записано частично</string>
     <string name="l10n_sleep_screen_only_of_this_night_s_window_9660332a">Только %1$d%% окна этой ночи имеет данные о стадиях. Итоги по стадиям охватывают лишь эту часть ночи.</string>
     <string name="haptics_section_title">Вибрация</string>
@@ -2390,6 +2390,7 @@
     <string name="today_driver_value_bpm">%1$d уд/мин</string>
     <string name="today_driver_value_br_min">%1$s вд/мин</string>
     <string name="today_driver_value_temp_deviation">%1$s °C относительно нормы</string>
+    <string name="today_driver_value_temp_deviation_fahrenheit">%1$s °F относительно нормы</string>
     <string name="today_driver_baseline_ms">норма %1$d мс</string>
     <string name="today_driver_baseline_bpm">норма %1$d уд/мин</string>
     <string name="today_driver_baseline_br_min">норма %1$s вд/мин</string>
@@ -2755,4 +2756,5 @@
     <string name="raw_diag_ecg_probe_running">На этом ремешке запись может всё ещё идти. Результат попадёт в strap log.</string>
     <string name="today_customize_live_session_availability">Появляется сегодня, если сессии в реальном времени включены в Настройках или сеанс уже активен.</string>
     <string name="l10n_app_changelog_today_your_way_heart_rate_any_5e1308b3">«Сегодня» на ваш вкус, пульс для любого приложения и итальянский язык</string>
+    <string name="sleep_debt_from_whoop">Данные WHOOP</string>
 </resources>

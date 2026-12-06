@@ -1291,6 +1291,25 @@ class WhoopBleClient(
         }
 
         /**
+         * True when an offload frame is evidence that the strap is still handing over history, so the
+         * backfill idle watchdog may re-arm on it. Every [isOffloadFrame] frame is still routed to the
+         * drain; this only decides which ones count as PROGRESS.
+         *
+         * A WHOOP 4.0 EVENT frame (type 48) does not. The strap emits a fresh event roughly every 15 s
+         * whether or not it is offloading, and when it answers SEND_HISTORICAL_DATA with PENDING but
+         * never starts the type-47 stream, those events alone re-armed the 60 s watchdog forever: the
+         * session neither completed nor timed out, and `backfilling` stayed true, so every later sync
+         * trigger was refused for the life of the connection. A real offload streams type-47 records and
+         * closes chunks with METADATA (49), both of which still re-arm. 5/MG is unchanged: its offload
+         * has not been observed in this state, and its event cadence is unmeasured.
+         * Twin of Swift `BLEManager.offloadFrameShowsProgress`.
+         */
+        fun offloadFrameShowsProgress(frame: ByteArray, family: DeviceFamily): Boolean {
+            if (!isOffloadFrame(frame, family)) return false
+            return !(family == DeviceFamily.WHOOP4 && (frame[4].toInt() and 0xFF) == 48)
+        }
+
+        /**
          * The gate every offload kick passes through: a sync may start ONLY when the link is up
          * ([connected]), the command channel is usable ([bonded]), and no offload is already running
          * ([backfilling]). Extracted as a pure predicate so the auto-kick, the 900s periodic timer,
@@ -2666,7 +2685,30 @@ class WhoopBleClient(
         }
     }
 
-    /** Fail-safe for a producer left armed by a crash, another client, or a lost stop write. */
+    /**
+     * Fail-safe for a producer left armed by a crash, another client, or a lost stop write.
+     *
+     * A live MG ECG record is EXEMPT (#2846). Type 43 is `REALTIME_RAW_DATA`, which is also the type an
+     * MG emits during an ECG capture: an R17 record is type 43, revision 17. Nothing else in this guard
+     * knows a capture exists, so before the exemption the fail-safe fired every 30 s for as long as
+     * generation ran, which was measured as 49 unrequested `STOP_RAW_DATA` + `TOGGLE_IMU_MODE` pairs in
+     * one 25-minute session (#891). The recording survived it; the app was still telling the strap to
+     * stop a producer it had started itself.
+     *
+     * The exemption keys on the FRAME, not on probe state, and that is the load-bearing choice. Neither
+     * flag describes generation's lifetime: [ecgProbeListening] covers the 60 s listen window and
+     * [ecgProbeArmed] only a send burst, while generation runs to the strap's own 10-minute limit, so a
+     * state-keyed carve-out would go quiet for a minute and then resume writing into the rest of the
+     * recording. [ecgMayBeRunning] does outlive the window, and is the worse choice for the opposite
+     * reason: it stays latched until a completed stop, so keying on it would disarm the fail-safe for
+     * exactly the abandoned sessions it exists to recover. Per-frame keeps that recovery intact, because
+     * an orphaned IMU producer streaming alongside a capture emits frames that do not decode as R17.
+     *
+     * [Whoop5Ecg.r17FromFrame] is the same predicate [noteEcgProbeCandidate] counts a packet with, so the
+     * probe and this guard cannot disagree about whether a frame is ECG. It is checked last because it is
+     * the only test that walks the body: the state and rate-limit checks short-circuit ahead of it.
+     * Swift twin: `BLEManager.stopUnexpectedRealtimeImu`.
+     */
     @Synchronized
     private fun stopUnexpectedRealtimeImu(frame: ByteArray, replayedOffload: Boolean) {
         if (connectedFamily != DeviceFamily.WHOOP5 || replayedOffload || frame.size <= 8) return
@@ -2676,6 +2718,7 @@ class WhoopBleClient(
         val now = System.currentTimeMillis()
         if (now - groundTruthImuStoppedAtMs < 3_000L || now - unexpectedImuStopAtMs < 30_000L) return
         if (gatt == null || cmdCharacteristic == null) return
+        if (Whoop5Ecg.r17FromFrame(frame) != null) return
         unexpectedImuStopAtMs = now
         groundTruthImuCommandAllowed = true
         try {
@@ -6537,22 +6580,6 @@ class WhoopBleClient(
                     ),
                 )
             }
-            // #716: the seeded "my-whoop" device has model "WHOOP" (no generation). Once a live
-            // scan confirms which service family the strap advertises, stamp the correct model so
-            // forRegistryModel returns the right DeviceFamily (fixes skin-temp ADC scale + display).
-            if (!modelStamped) {
-                modelStamped = true
-                ioScope.launch {
-                    val stale = repository.pairedDevices().firstOrNull {
-                        it.status == "active" && it.model == "WHOOP"
-                    }
-                    if (stale != null) {
-                        val correct = if (selectedModel == WhoopModel.WHOOP4) "WHOOP 4.0" else "WHOOP 5.0 / MG"
-                        repository.setDeviceModel(stale.id, correct)
-                        log("Updated device model from \"WHOOP\" to \"$correct\" (#716)")
-                    }
-                }
-            }
             val advertisedServiceUuids = result.scanRecord?.serviceUuids
                 ?.map { it.uuid.toString().lowercase() }
                 .orEmpty()
@@ -6596,10 +6623,34 @@ class WhoopBleClient(
             // Persist the family that actually advertised so the next scan starts on the right service —
             // this is what makes a one-time rotation stick after a stale-preference reconnect. (PR#195)
             persistSelectedModel(selectedModel)
+            stampSeededModelIfNeeded()
             _state.update { it.copy(statusNote = "Found $name, connecting…") }
             // Port of didDiscover: stop scanning, then connect to this peripheral.
             stopScan()
             connectToDevice(device, alreadyAuthorised = true)   // #1881: a scan result is already authorised
+        }
+
+        /**
+         * #716: the seeded "my-whoop" device has model "WHOOP" (no generation). Stamp the family of the
+         * strap NOOP is about to connect to, so forRegistryModel returns the right DeviceFamily (skin-temp
+         * ADC scale + display). Called only once the scan has accepted a strap for [selectedModel]:
+         * stamping on ANY scan result labelled a 5/MG install "WHOOP 4.0" whenever an unsupported
+         * advertiser (e.g. service 1150) was heard during the auto-scan's 4.0 leg.
+         */
+        private fun stampSeededModelIfNeeded() {
+            if (modelStamped) return
+            modelStamped = true
+            val family = selectedModel
+            ioScope.launch {
+                val stale = repository.pairedDevices().firstOrNull {
+                    it.status == "active" && it.model == "WHOOP"
+                }
+                if (stale != null) {
+                    val correct = if (family == WhoopModel.WHOOP4) "WHOOP 4.0" else "WHOOP 5.0 / MG"
+                    repository.setDeviceModel(stale.id, correct)
+                    log("Updated device model from \"WHOOP\" to \"$correct\" (#716)")
+                }
+            }
         }
 
         override fun onScanFailed(errorCode: Int) {
@@ -6900,6 +6951,7 @@ class WhoopBleClient(
                 "the command channel existed) " + bondWatchdogContext() +
                 " — pausing auto-reconnect and surfacing the re-pair guide (#971)")
             autoReconnectPausedForBondLoop = true
+            bondLoopPauseCause = BondLoopPauseCause.PairingNeverFinished
             bondLoopPausedAtMs = System.currentTimeMillis()   // the #78 hole-4 salvage probe covers this pause too
                 // #1539: park the connect in the same breath as the pause, so this can end while backgrounded.
                 standingConnectWhilePausedIfDue(justTripped = true)
@@ -7025,6 +7077,8 @@ class WhoopBleClient(
      *  `autoReconnectPausedForBondLoop`. */
     @Volatile
     private var autoReconnectPausedForBondLoop = false
+    /** What tripped the current pause, for the paused-disconnect line. Set with the latch at every trip site. */
+    private var bondLoopPauseCause: BondLoopPauseCause = BondLoopPauseCause.RefusedBond
 
     /** When the bond-loop pause last tripped (or last salvage-probed), epoch ms. Drives the #78 hole-4
      *  salvage probe's floor ([BOND_LOOP_SALVAGE_FLOOR_MS] via [shouldSalvageProbe]): a paused strap the
@@ -7155,6 +7209,7 @@ class WhoopBleClient(
                 log(BondRefusalGiveUp.helloSuppressedEpitaph(bondGiveUp.refusals, opaque))
             } else {
                 autoReconnectPausedForBondLoop = true
+                bondLoopPauseCause = BondLoopPauseCause.RefusedBond
                 bondLoopPausedAtMs = System.currentTimeMillis()   // #78 hole-4 salvage-probe floor starts here
                 // #1539: park the connect in the same breath as the pause, so this can end while backgrounded.
                 standingConnectWhilePausedIfDue(justTripped = true)
@@ -8528,7 +8583,7 @@ class WhoopBleClient(
                         // it; feeding it only delays each chunk's insert->trim-ack and stalls the strap).
                         if (isOffloadFrame(frame, connectedFamily)) {
                             offloadFramesThisSession++
-                            armBackfillTimeout()
+                            if (offloadFrameShowsProgress(frame, connectedFamily)) armBackfillTimeout()
                             routeBackfillFrame(frame)
                         }
                     } else {
@@ -10984,6 +11039,13 @@ class WhoopBleClient(
         val s = _state.value
         if (!canRequestSync(s.connected, s.bonded, backfilling)) return
         val clockUntrusted = isFutureDatedNewest(strapNewestTs, System.currentTimeMillis() / 1000L)
+        // A slower timer alone still lets pushed events offload every 90 s. Apply the timer's cadence
+        // to the shared automatic gate only while a user-elected Power saving lever is active.
+        val (batteryPct, charging) = batteryPctAndCharging()
+        val powerSavingActive = lowRefreshMode || idleThrottleActive(
+            batteryPct, charging, lowBatteryOffloadPct,
+        )
+        val automaticFloor = if (powerSavingActive) nextBackfillDelayMs() / 1000.0 else 0.0
         if (!BackfillPolicy.shouldRun(
                 trigger = trigger,
                 nowSeconds = System.currentTimeMillis() / 1000.0,
@@ -10993,6 +11055,7 @@ class WhoopBleClient(
                 // latter is what stops the 15-min radio poll spinning on a caught-up strap.
                 emptyStreak = maxOf(emptySyncTracker.consecutiveEmptySyncs, consecutiveEmptyOffloads),
                 clockUntrusted = clockUntrusted,
+                automaticFloorSeconds = automaticFloor,
             )
         ) {
             // #1683: the empty streak only stretches the floor for the AUTOMATIC triggers (PERIODIC and
@@ -11093,8 +11156,8 @@ class WhoopBleClient(
     }
 
     /**
-     * Re-arm the idle watchdog. Called on every offload frame during backfill; if the strap goes
-     * silent the timer fires and we exit the session. Port of `armBackfillTimeout`.
+     * Re-arm the idle watchdog. Called on every progress frame ([offloadFrameShowsProgress]); if the
+     * strap goes silent the timer fires and we exit the session. Port of `armBackfillTimeout`.
      */
     private fun armBackfillTimeout() {
         handler.removeCallbacks(backfillTimeoutRunnable)
@@ -11850,6 +11913,7 @@ class WhoopBleClient(
             // touch the bond/parse path — the bond is real; the stale OS pairing is the problem. Mirrors the
             // Swift BLEManager #844 fix.
             autoReconnectPausedForBondLoop = true
+            bondLoopPauseCause = BondLoopPauseCause.DroppedAfterPairing(postBondLoop.consecutiveBondTimeouts)
             bondLoopPausedAtMs = System.currentTimeMillis()   // the #78 hole-4 salvage probe covers this pause too (one bounded cycle)
                 // #1539: park the connect in the same breath as the pause, so this can end while backgrounded.
                 standingConnectWhilePausedIfDue(justTripped = true)
@@ -11907,6 +11971,7 @@ class WhoopBleClient(
             log("Strap connects and subscribes but never finishes pairing, then self-drops before the bond watchdog fires (${bondWatchdogBackoff.consecutiveBounces} cycles) " +
                 bondWatchdogContext() + " — pausing auto-reconnect and surfacing the re-pair guide (#982/#971)")
             autoReconnectPausedForBondLoop = true
+            bondLoopPauseCause = BondLoopPauseCause.PairingNeverFinished
             bondLoopPausedAtMs = System.currentTimeMillis()   // the #78 hole-4 salvage probe covers this pause too
                 // #1539: park the connect in the same breath as the pause, so this can end while backgrounded.
                 standingConnectWhilePausedIfDue(justTripped = true)
@@ -12031,13 +12096,13 @@ class WhoopBleClient(
             // #747: the bond keeps being refused, so auto-reconnect is paused: we stop hammering a strap that
             // can't bond (the epitaph + paused hint were already surfaced when the give-up tripped). The user
             // re-arms it by tapping Connect (clearPairingHintForUserConnect). We do NOT schedule a reconnect.
-            log("Disconnected ${disconnectStatusLabel(status)}; auto-reconnect paused (strap keeps refusing to pair; tap Connect once it's free)")
+            log("Disconnected ${disconnectStatusLabel(status)}; auto-reconnect paused (${bondLoopPauseCause.pausedReason}; tap Connect once it's free)")
             // #1539: a connect attempt CONSUMES the parked request, so re-park it — floored, so a reachable
             // strap that keeps refusing gets one attempt per window instead of a connect/refuse spin.
             standingConnectWhilePausedIfDue()
             if (testCentre.active(com.noop.testcentre.TestDomain.CONNECTION)) {
                 log("connect down (uptime ends)", com.noop.testcentre.TestDomain.CONNECTION)
-                log("reconnect paused=bondLoop (strap refusing bond)", com.noop.testcentre.TestDomain.CONNECTION)
+                log("reconnect paused=bondLoop (${bondLoopPauseCause.pausedReason})", com.noop.testcentre.TestDomain.CONNECTION)
             }
         } else if (!intentionalDisconnect) {
             // Connection test mode: count + describe the reconnect churn, and mark the link down for the

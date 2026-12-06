@@ -7,26 +7,22 @@ struct WhoopStrainDetailView: View {
     var strain: Double?
     var steps: Int?
     var hrZoneMinutes: Int?
+    var hrZone45Minutes: Int?
     var strengthMinutes: Int?
-    var outOf: Double? = nil
-    var zone13BaselineMin: Int? = 21
-    var zone45BaselineMin: Int? = 5
-    var strengthBaselineMin: Int? = 13
-    var stepsBaseline: Int? = 7689
+    /// Baselines are nil unless the caller derived a real one; nothing here is a placeholder number.
+    var zone13BaselineMin: Int? = nil
+    var zone45BaselineMin: Int? = nil
+    var strengthBaselineMin: Int? = nil
+    var stepsBaseline: Int? = nil
 
     @EnvironmentObject private var router: NavRouter
     @AppStorage(UnitPrefs.effortScaleKey) private var effortScaleRaw = EffortScale.whoop.rawValue
     @State private var ringToken = 0
 
     private var effortScale: EffortScale { UnitPrefs.resolveEffortScale(effortScaleRaw) }
-    private var gaugeMax: Double { effortScale == .whoop ? 21 : 100 }
-
+    /// Stored strain is 0–100 for every display scale, so the ring fraction is always value / 100.
     private var value: Double { strain ?? 0 }
-    private var scaleMax: Double { outOf ?? gaugeMax }
-    private var fraction: Double {
-        guard scaleMax > 0 else { return 0 }
-        return min(max(value / scaleMax, 0), 1)
-    }
+    private var fraction: Double { WhoopleStrain.fraction(stored: strain) }
 
     var body: some View {
         ScrollView {
@@ -54,8 +50,8 @@ struct WhoopStrainDetailView: View {
                     WhoopMetricTrendRow(
                         icon: "heart.fill",
                         label: "Heart Rate Zones 4–5",
-                        value: "0:00",
-                        current: 0,
+                        value: hrZone45Minutes.map { formatDuration($0) } ?? "0:00",
+                        current: hrZone45Minutes.map(Double.init),
                         baseline: zone45BaselineMin.map(Double.init),
                         higherIsBetter: true
                     )

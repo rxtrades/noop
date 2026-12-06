@@ -675,13 +675,13 @@
     <string name="l10n_mind_section_not_enough_overlapping_history_to_correlate_d36b91f9">Não existe um histórico de sobreposição suficiente para correlacionar o humor com o teu body metrics yet.</string>
     <string name="l10n_mind_section_one_check_in_per_day_picking_b103f22e">Um check-in por dia; escolher outro rosto substitui o de hoje.</string>
     <string name="l10n_mind_section_reading_your_check_ins_71a100a9">A ler os teus check-ins…</string>
-    <string name="l10n_noop_compact_glance_widget_charge_49a8cb83">COBRAR</string>
-    <string name="l10n_noop_compact_glance_widget_effort_660752e7">EFFORT</string>
+    <string name="l10n_noop_compact_glance_widget_charge_49a8cb83">CARGA</string>
+    <string name="l10n_noop_compact_glance_widget_effort_660752e7">ESFORÇO</string>
     <string name="l10n_noop_compact_glance_widget_heart_rate_410aa15c">Frequência cardíaca</string>
     <string name="l10n_noop_compact_glance_widget_rest_cbaaa181">DESCANSO</string>
     <string name="l10n_noop_compact_glance_widget_strap_battery_a6c7f09c">Bateria de pega</string>
-    <string name="l10n_noop_glance_widget_charge_49a8cb83">COBRAR</string>
-    <string name="l10n_noop_glance_widget_effort_660752e7">EFFORT</string>
+    <string name="l10n_noop_glance_widget_charge_49a8cb83">CARGA</string>
+    <string name="l10n_noop_glance_widget_effort_660752e7">ESFORÇO</string>
     <string name="l10n_noop_glance_widget_heart_rate_410aa15c">Frequência cardíaca</string>
     <string name="l10n_noop_glance_widget_rest_cbaaa181">DESCANSO</string>
     <string name="l10n_noop_glance_widget_strap_battery_a6c7f09c">Bateria de pega</string>
@@ -1971,7 +1971,7 @@
     </plurals>
     <string name="l10n_app_changelog_widgets_stop_inventing_numbers_naps_count_4f7491bb">Os widgets deixam de inventar números, as sestas contam para a dívida de sono, e os indicadores Android falam a tua língua</string>
     <string name="l10n_sleep_screen_may_be_incomplete_7230dc27">Pode estar incompleto</string>
-    <string name="l10n_sleep_screen_little_motion_was_recorded_over_f061b7e4">Foi registado pouco movimento durante a noite, por isso esta noite pode ter sido subdetetada e o total de sono pode parecer curto. Certifique-se de que a pulseira sincronizou totalmente.</string>
+    <string name="l10n_sleep_screen_little_motion_was_recorded_over_f061b7e4">Faltam dados de movimento desta noite ou estão incompletos, pelo que o período de sono detetado pode ser curto. Sincroniza o histórico da pulseira, se estiver disponível.</string>
     <string name="l10n_sleep_screen_partly_recorded_f43509ab">Registo parcial</string>
     <string name="l10n_sleep_screen_only_of_this_night_s_window_9660332a">Apenas %1$d%% da janela desta noite tem dados de fases. Os totais de fases cobrem apenas essa parte da noite.</string>
     <string name="haptics_section_title">Vibração</string>
@@ -2455,6 +2455,7 @@
     <string name="today_driver_value_percent">%1$d%%</string>
     <string name="today_driver_value_br_min">%1$s resp./min</string>
     <string name="today_driver_value_temp_deviation">%1$s °C face à referência</string>
+    <string name="today_driver_value_temp_deviation_fahrenheit">%1$s °F face à referência</string>
     <string name="today_driver_baseline_ms">referência de %1$d ms</string>
     <string name="today_driver_baseline_bpm">referência de %1$d bpm</string>
     <string name="today_driver_baseline_br_min">referência de %1$s resp./min</string>
@@ -2852,4 +2853,5 @@
     <string name="raw_diag_ecg_probe_running">Pode ainda estar a decorrer uma captura nesta pulseira. O veredicto vai para o strap log.</string>
     <string name="today_customize_live_session_availability">Aparece hoje quando as sessões em direto estão ativadas nas Definições ou existe uma sessão ativa.</string>
     <string name="l10n_app_changelog_today_your_way_heart_rate_any_5e1308b3">Hoje à sua maneira, frequência cardíaca para qualquer aplicação e italiano</string>
+    <string name="sleep_debt_from_whoop">Do WHOOP</string>
 </resources>
