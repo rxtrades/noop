@@ -66,9 +66,9 @@
 	<key>NSCameraUsageDescription</key>
 	<string>The camera is used to photograph a meal so its foods and carbs can be estimated on your device. Photos stay on your iPhone.</string>
 	<key>NSHealthShareUsageDescription</key>
-	<string>NOOP reads your own Apple Health data on-device to compute recovery, strain, and sleep. Nothing leaves your device.</string>
+	<string>NOOP reads your own Apple Health data on-device to compute recovery, strain, and sleep, and reads blood glucose to chart it after meals. Nothing leaves your device.</string>
 	<key>NSHealthUpdateUsageDescription</key>
-	<string>NOOP writes the metrics it computes from your strap back into Apple Health, on-device and only when you allow it.</string>
+	<string>NOOP writes the metrics it computes from your strap back into Apple Health, and logs meal nutrition (carbs, sugar, fiber, protein, fat, energy) when you turn that on, on-device and only when you allow it.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>NOOP records your route during an outdoor workout to show distance, pace, and a map, and keeps recording while the screen is off. The route stays on your device. Nothing leaves it.</string>
 	<key>NSMicrophoneUsageDescription</key>
