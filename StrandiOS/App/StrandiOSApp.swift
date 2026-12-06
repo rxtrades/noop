@@ -747,6 +747,9 @@ enum DemoScreens {
         case "trendview": return AnyView(NavigationStack { WhoopTrendView(metricKey: "hrv") })
         case "dashboard": return AnyView(WhoopDashboardView())
         case "coach": return AnyView(CoachView())
+        case "foodcapture": return FoodDemo.captureScreen()
+        case "foodmeal": return AnyView(MealDetailView(mealID: FoodDemo.dinnerID))
+        case "food": return AnyView(WhoopFoodTabView())
         default:         return nil
         }
     }
