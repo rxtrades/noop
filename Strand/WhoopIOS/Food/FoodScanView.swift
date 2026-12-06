@@ -19,7 +19,6 @@ struct FoodScanView: View {
 
     @State private var phase: Phase = .scanning
     @State private var items: [MealItem] = []
-    @State private var ringPulse = false
     @State private var pinsShown = false
     @State private var showAdjust = false
     @State private var saving = false
@@ -31,7 +30,7 @@ struct FoodScanView: View {
 
     var body: some View {
         GeometryReader { geo in
-            let photoHeight = geo.size.height - sheetHeight + FoodStyle.cardRadius + geo.safeAreaInsets.bottom
+            let photoHeight = geo.size.height - sheetHeight + FoodStyle.cardRadius + geo.safeAreaInsets.bottom + geo.safeAreaInsets.top
             let photoSize = CGSize(width: geo.size.width, height: max(200, photoHeight))
             ZStack(alignment: .top) {
                 Color.black.ignoresSafeArea()
@@ -73,15 +72,20 @@ struct FoodScanView: View {
 
     private func scanRing(size: CGSize) -> some View {
         let d = min(size.width, size.height) * 0.9
+        // Driven by a timeline (not a repeatForever animation) so the ring can never drift with layout.
         return ZStack {
-            ForEach(0..<2, id: \.self) { i in
-                Circle()
-                    .stroke(Color.white.opacity(0.85), lineWidth: 2)
-                    .frame(width: d, height: d)
-                    .scaleEffect(reduceMotion ? 0.7 : (ringPulse ? 1.15 : 0.15))
-                    .opacity(reduceMotion ? 0.6 : (ringPulse ? 0 : 0.9))
-                    .animation(reduceMotion ? nil : .easeOut(duration: 1.6).repeatForever(autoreverses: false).delay(Double(i) * 0.8),
-                               value: ringPulse)
+            TimelineView(.animation(minimumInterval: 1 / 60, paused: reduceMotion)) { ctx in
+                let t = ctx.date.timeIntervalSinceReferenceDate
+                ZStack {
+                    ForEach(0..<2, id: \.self) { i in
+                        let phase = reduceMotion ? 0.55 : ((t / 1.6) + Double(i) * 0.5).truncatingRemainder(dividingBy: 1)
+                        Circle()
+                            .stroke(Color.white.opacity(0.85), lineWidth: 2)
+                            .frame(width: d, height: d)
+                            .scaleEffect(0.15 + phase * 1.0)
+                            .opacity(reduceMotion ? 0.6 : 0.9 * (1 - phase))
+                    }
+                }
             }
             Text("Finding foods…")
                 .font(WhoopType.labelCaps()).tracking(WhoopType.labelTracking)
@@ -91,7 +95,6 @@ struct FoodScanView: View {
                 .environment(\.colorScheme, .dark)
         }
         .frame(width: size.width, height: size.height)
-        .onAppear { ringPulse = true }
         .accessibilityLabel("Finding foods in the photo")
     }
 

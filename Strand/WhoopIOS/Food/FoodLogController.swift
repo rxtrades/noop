@@ -56,8 +56,24 @@ final class FoodLogController: ObservableObject {
     /// Run recognition and turn the raw labels into an editable draft. Never throws to the UI: an
     /// undecodable image or a recognizer failure just yields an empty draft (the user adds items by hand).
     func draft(for imageData: Data) async -> MealDraftBuilder.Draft {
-        let raw = (try? await recognizer.recognize(imageData: imageData)) ?? []
+        let recognizer = self.recognizer
+        let raw = await Self.withTimeout(seconds: 20) {
+            (try? await recognizer.recognize(imageData: imageData)) ?? []
+        } ?? []
         return MealDraftBuilder(matcher: matcher).draft(from: raw)
+    }
+
+    /// Returns the operation's result, or nil if it takes longer than `seconds` (the scan sheet then
+    /// offers manual entry instead of spinning forever). The slow operation is left to finish detached.
+    nonisolated static func withTimeout<T: Sendable>(seconds: Double, _ op: @escaping @Sendable () async -> T) async -> T? {
+        let once = FoodOnce()
+        return await withCheckedContinuation { (cont: CheckedContinuation<T?, Never>) in
+            Task.detached { let v = await op(); if once.claim() { cont.resume(returning: v) } }
+            Task.detached {
+                try? await Task.sleep(nanoseconds: UInt64(seconds * 1_000_000_000))
+                if once.claim() { cont.resume(returning: nil) }
+            }
+        }
     }
 
     /// Persist a meal (+ its photo), refresh the day's totals in metricSeries, and mirror to Apple
@@ -110,6 +126,13 @@ final class FoodLogController: ObservableObject {
 
     /// Called when the Apple Health toggle flips ON: asks for write permission right then, never earlier.
     func requestHealthWriteAccess() async -> Bool { await healthWriter.requestAuthorization() }
+}
+
+/// First-caller-wins latch for `withTimeout`.
+private final class FoodOnce: @unchecked Sendable {
+    private let lock = NSLock()
+    private var done = false
+    func claim() -> Bool { lock.lock(); defer { lock.unlock() }; if done { return false }; done = true; return true }
 }
 
 // MARK: - Settings helpers

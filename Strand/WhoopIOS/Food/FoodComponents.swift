@@ -140,7 +140,9 @@ struct FoodPhoto: View {
             guard let url else { image = nil; return }
             image = await Task.detached(priority: .userInitiated) { () -> UIImage? in
                 guard let data = try? Data(contentsOf: url) else { return nil }
-                return UIImage(data: data)?.preparingThumbnail(of: CGSize(width: 900, height: 900))
+                guard let full = UIImage(data: data) else { return nil }
+                let side: CGFloat = 900, scale = min(1, side / max(full.size.width, full.size.height))
+                return full.preparingThumbnail(of: CGSize(width: full.size.width * scale, height: full.size.height * scale)) ?? full
             }.value
         }
     }
