@@ -45,7 +45,7 @@ struct StrandiOSApp: App {
     @Environment(\.scenePhase) private var scenePhase
     /// Appearance preference (System/Light/Dark). Default follows the OS; the Settings picker writes it.
     @AppStorage(AppearanceMode.storageKey) private var appearanceRaw = AppearanceMode.system.rawValue
-    /// Whoople home (default ON): lock the whole iOS app to dark so every tab matches the true-black home.
+    /// Whoople home (default ON): restyle shell with system light/dark (mockup 01 / 06-dusk).
     @AppStorage("noop.whoopHomeEnabled") private var whoopHomeEnabled = true
     /// Chart data-colour style (Titanium / Classic throwback). Re-colours gauges + charts.
     /// Classic data ramps (green recovery, blue strain) match the WHOOP-inspired iOS skin; macOS defaults stay titanium.

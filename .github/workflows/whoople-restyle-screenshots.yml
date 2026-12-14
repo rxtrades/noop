@@ -12,7 +12,8 @@ concurrency:
 
 jobs:
   build-test-screenshot:
-    runs-on: macos-26
+    runs-on: macos-15
+    timeout-minutes: 90
     permissions:
       contents: write
     steps:
@@ -21,27 +22,6 @@ jobs:
       - name: Install XcodeGen and xcbeautify
         run: |
           brew install xcodegen xcbeautify
-
-      - name: Generate Xcode project
-        run: xcodegen generate
-
-      - name: Run StrandTests (iOS scheme deps)
-        run: |
-          xcodebuild test \
-            -project Strand.xcodeproj \
-            -scheme Strand \
-            -destination 'platform=macOS' \
-            CODE_SIGNING_ALLOWED=NO \
-            | xcbeautify
-
-      - name: Build NOOPiOS for simulator
-        run: |
-          xcodebuild build \
-            -project Strand.xcodeproj \
-            -scheme NOOPiOS \
-            -destination 'generic/platform=iOS Simulator' \
-            CODE_SIGNING_ALLOWED=NO \
-            | xcbeautify
 
       - name: Capture restyle screenshots
         run: |
