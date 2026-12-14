@@ -27,7 +27,6 @@ struct WhoopHealthTabView: View {
                 WhoopleCreamCard { advancedLabsContent }
                 WhoopleCreamCard { stressHeroContent }
                 weeklyTrendsRow
-                Color.clear.frame(height: WhoopleRestyleChromeMetrics.scrollBottomPadding)
             }
         }
         .task { await reload() }
@@ -46,7 +45,7 @@ struct WhoopHealthTabView: View {
             let summary = WhoopleHealthRange.summarize(vitalItems.map(\.status))
             HStack(spacing: 8) {
                 Image(systemName: summary.allInRange ? "checkmark.circle.fill" : "exclamationmark.circle.fill")
-                    .foregroundStyle(summary.allInRange ? WhoopleRestylePalette.ringRecovery : WhoopleRestylePalette.heroAmber)
+                    .foregroundStyle(summary.allInRange ? WhoopleRestylePalette.accentCyan : WhoopleRestylePalette.heroAmber)
                 Text("\(summary.label.capitalized) · \(summary.detail)")
                     .font(WhoopType.caption(12))
                     .foregroundStyle(.white.opacity(0.82))
@@ -57,15 +56,18 @@ struct WhoopHealthTabView: View {
     private func vitalHeroTile(_ item: WhoopleVitals.Item) -> some View {
         let (symbol, color): (String, Color) = {
             switch item.status {
-            case .inRange: return ("checkmark.circle.fill", WhoopleRestylePalette.ringRecovery)
+            case .inRange: return ("checkmark.circle.fill", WhoopleRestylePalette.accentCyan)
             case .high, .low: return ("exclamationmark.circle.fill", WhoopleRestylePalette.heroAmber)
             case .noData: return ("minus.circle", Color.white.opacity(0.45))
             }
         }()
-        return VStack(spacing: 8) {
+        return VStack(spacing: 7) {
+            Image(systemName: item.icon)
+                .font(.system(size: 15, weight: .medium))
+                .foregroundStyle(.white.opacity(0.92))
             Text(item.title)
-                .font(.system(size: 11, weight: .semibold, design: .rounded))
-                .foregroundStyle(.white.opacity(0.78))
+                .font(.system(size: 12, weight: .semibold, design: .rounded))
+                .foregroundStyle(.white.opacity(0.8))
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
             Text(item.valueText)
@@ -74,7 +76,7 @@ struct WhoopHealthTabView: View {
                 .lineLimit(1)
                 .minimumScaleFactor(0.65)
             Image(systemName: symbol)
-                .font(.system(size: 11, weight: .semibold))
+                .font(.system(size: 10, weight: .semibold))
                 .foregroundStyle(color)
         }
         .frame(maxWidth: .infinity)

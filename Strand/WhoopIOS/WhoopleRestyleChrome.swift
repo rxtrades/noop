@@ -103,27 +103,29 @@ struct WhoopleHeroBackground: View {
             } else {
                 LinearGradient(
                     colors: [
-                        WhoopleRestylePalette.heroTeal,
                         WhoopleRestylePalette.heroTealDeep,
-                        WhoopleRestylePalette.heroAmberSoft.opacity(0.85),
+                        WhoopleRestylePalette.heroTeal,
+                        WhoopleRestylePalette.heroTealDeep.opacity(0.92),
+                        WhoopleRestylePalette.heroAmberSoft.opacity(0.55),
                     ],
                     startPoint: .topLeading,
                     endPoint: .bottomTrailing
                 )
                 LinearGradient(
                     colors: [
-                        WhoopleRestylePalette.heroAmber.opacity(0.72),
-                        WhoopleRestylePalette.heroAmberSoft.opacity(0.45),
+                        .clear,
+                        WhoopleRestylePalette.heroAmber.opacity(0.62),
+                        WhoopleRestylePalette.heroAmberSoft.opacity(0.35),
                         .clear,
                     ],
-                    startPoint: UnitPoint(x: 0.95, y: 0.0),
-                    endPoint: UnitPoint(x: 0.25, y: 0.62)
+                    startPoint: UnitPoint(x: 1.0, y: 0.05),
+                    endPoint: UnitPoint(x: 0.18, y: 0.58)
                 )
                 RadialGradient(
-                    colors: [WhoopleRestylePalette.heroAmber.opacity(0.5), .clear],
-                    center: UnitPoint(x: 0.88, y: 0.12),
-                    startRadius: 20,
-                    endRadius: 340
+                    colors: [WhoopleRestylePalette.heroTealDeep.opacity(0.55), .clear],
+                    center: UnitPoint(x: 0.08, y: 0.2),
+                    startRadius: 8,
+                    endRadius: 280
                 )
             }
         }
@@ -472,6 +474,32 @@ struct WhoopleMoveBreakStreakRow: View {
 
 // MARK: - Floating chrome (4 tabs + cyan FAB)
 
+/// Cream-tinted dock behind the floating bar so sheet content is not readable underneath at rest.
+struct WhoopleFloatingTabBarDock<Content: View>: View {
+    @Environment(\.colorScheme) private var colorScheme
+    @ViewBuilder var content: () -> Content
+
+    var body: some View {
+        VStack(spacing: 0) {
+            LinearGradient(
+                colors: [
+                    WhoopleRestylePalette.canvasBackground(colorScheme).opacity(0),
+                    WhoopleRestylePalette.canvasBackground(colorScheme).opacity(0.98),
+                ],
+                startPoint: .top,
+                endPoint: .bottom
+            )
+            .frame(height: 36)
+            content()
+        }
+        .background(
+            WhoopleRestylePalette.canvasBackground(colorScheme)
+                .opacity(0.98)
+                .ignoresSafeArea(edges: .bottom)
+        )
+    }
+}
+
 struct WhoopleFloatingChrome: View {
     @Environment(\.colorScheme) private var colorScheme
     @Binding var selectedTab: Int
@@ -628,14 +656,17 @@ struct WhoopleRestyleTabScaffold<Hero: View, Sheet: View>: View {
                     Spacer(minLength: 0)
                     WhoopleCreamSheet {
                         ScrollView {
-                            sheet()
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                                .padding(.bottom, WhoopleRestyleChromeMetrics.scrollBottomPadding)
+                            VStack(alignment: .leading, spacing: 14) {
+                                sheet()
+                                Color.clear.frame(height: WhoopleRestyleChromeMetrics.scrollBottomPadding)
+                            }
+                            .frame(maxWidth: .infinity, alignment: .leading)
                         }
                         .scrollIndicators(.hidden)
                     }
                     .frame(height: sheetHeight)
                 }
+                .padding(.bottom, tabBarInset)
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)

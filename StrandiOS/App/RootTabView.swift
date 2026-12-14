@@ -372,16 +372,18 @@ struct RootTabView: View {
                         .transition(.move(edge: .bottom).combined(with: .opacity))
                 }
                 if whoopHomeEnabled, !liftSession.isActive, !showQuickAdd {
-                    WhoopleFloatingChrome(
-                        selectedTab: $selectedTab,
-                        quickAddOpen: $showQuickAdd,
-                        onReselect: reselectTab,
-                        onPlus: {
-                            withAnimation(.spring(response: 0.38, dampingFraction: 0.82)) {
-                                showQuickAdd.toggle()
+                    WhoopleFloatingTabBarDock {
+                        WhoopleFloatingChrome(
+                            selectedTab: $selectedTab,
+                            quickAddOpen: $showQuickAdd,
+                            onReselect: reselectTab,
+                            onPlus: {
+                                withAnimation(.spring(response: 0.38, dampingFraction: 0.82)) {
+                                    showQuickAdd.toggle()
+                                }
                             }
-                        }
-                    )
+                        )
+                    }
                     .transition(.move(edge: .bottom).combined(with: .opacity))
                 }
             }

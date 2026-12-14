@@ -89,34 +89,38 @@ struct WhoopleRestyleHomeView: View {
         return (flags, "")
     }
 
-    private let insightsSheetHeight: CGFloat = 300
-    /// Clears the log-a-meal pill plus mock gap above the cream sheet.
-    private let insightsSheetLift: CGFloat = 72
+    private let sheetGapBelowLogMeal: CGFloat = 16
 
     var body: some View {
-        ZStack(alignment: .top) {
-            WhoopleHeroBackground().ignoresSafeArea()
+        GeometryReader { geo in
+            let sheetTop = geo.size.height * 0.56
+            let sheetHeight = max(250, geo.size.height - sheetTop - tabBarInset)
 
-            ScrollView {
-                VStack(alignment: .leading, spacing: 16) {
-                    topChrome
-                    greetingBlock
-                    ringsCard
-                    moveBreakCard
-                    logMealPill
-                    Spacer(minLength: insightsSheetHeight + tabBarInset + insightsSheetLift + 16)
+            ZStack(alignment: .top) {
+                WhoopleHeroBackground().ignoresSafeArea()
+
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 16) {
+                        topChrome
+                        greetingBlock
+                        ringsCard
+                        moveBreakCard
+                        logMealPill
+                        Color.clear.frame(height: sheetGapBelowLogMeal)
+                        Spacer(minLength: sheetHeight + tabBarInset)
+                    }
+                    .padding(.horizontal, 14)
+                    .padding(.top, 6)
                 }
-                .padding(.horizontal, 14)
-                .padding(.top, 6)
-            }
-            .scrollIndicators(.hidden)
+                .scrollIndicators(.hidden)
 
-            VStack(spacing: 0) {
-                Spacer(minLength: 0)
-                insightsSheet
-                    .frame(height: insightsSheetHeight)
+                VStack(spacing: 0) {
+                    Spacer(minLength: 0)
+                    insightsSheet
+                        .frame(height: sheetHeight)
+                }
+                .padding(.bottom, tabBarInset)
             }
-            .padding(.bottom, tabBarInset + insightsSheetLift)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(WhoopleRestylePalette.canvasBackground(colorScheme).ignoresSafeArea())

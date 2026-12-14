@@ -61,7 +61,6 @@ struct WhoopInsightsView: View {
                 }
                 .buttonStyle(.plain)
             }
-            Color.clear.frame(height: WhoopleRestyleChromeMetrics.scrollBottomPadding)
         }
         .task(id: repo.refreshSeq) {
             await vm.load(repo: repo)
@@ -245,15 +244,15 @@ struct WhoopWeeklyReportCard: View {
         let rec = week { $0.recovery }, slp = week { $0.totalSleepMin }, str = week { $0.strain }
         let hrv = week { $0.avgHrv }, rhr = week { $0.restingHr.map(Double.init) }
         return [
-            Line(id: "rec", title: "RECOVERY", icon: "bolt.heart.fill", tint: WhoopIOSDesign.recoveryGreen,
+            Line(id: "rec", title: "RECOVERY", icon: "bolt.heart.fill", tint: WhoopleRestylePalette.accentCyan,
                  value: rec.currentMean.map { "\(Int($0.rounded()))%" } ?? "—", delta: rec.deltaPct, higherIsBetter: true),
-            Line(id: "slp", title: "SLEEP", icon: "moon.fill", tint: WhoopIOSDesign.sleepBlue,
+            Line(id: "slp", title: "SLEEP", icon: "moon.fill", tint: WhoopleRestylePalette.accentCyan,
                  value: slp.currentMean.map { WhoopleSleepPlanner.durationLabel(minutes: $0) } ?? "—", delta: slp.deltaPct, higherIsBetter: true),
-            Line(id: "str", title: "EFFORT", icon: "flame.fill", tint: WhoopIOSDesign.strainBlue,
+            Line(id: "str", title: "EFFORT", icon: "flame.fill", tint: WhoopleRestylePalette.heroAmber,
                  value: str.currentMean.map { UnitFormatter.effortDisplay($0, scale: scale) } ?? "—", delta: str.deltaPct, higherIsBetter: true),
-            Line(id: "hrv", title: "HRV", icon: "waveform.path.ecg", tint: WhoopIOSDesign.mint,
+            Line(id: "hrv", title: "HRV", icon: "waveform.path.ecg", tint: WhoopleRestylePalette.accentCyan,
                  value: hrv.currentMean.map { "\(Int($0.rounded())) ms" } ?? "—", delta: hrv.deltaPct, higherIsBetter: true),
-            Line(id: "rhr", title: "RESTING HR", icon: "heart.fill", tint: WhoopIOSDesign.recoveryRed,
+            Line(id: "rhr", title: "RESTING HR", icon: "heart.fill", tint: WhoopleRestylePalette.heroAmberSoft,
                  value: rhr.currentMean.map { "\(Int($0.rounded())) bpm" } ?? "—", delta: rhr.deltaPct, higherIsBetter: false),
         ]
     }
@@ -300,7 +299,7 @@ struct WhoopWeeklyReportCard: View {
                 Image(systemName: d > 0 ? "arrow.up" : "arrow.down").font(.system(size: 9, weight: .bold))
                 Text("\(Int(abs(d).rounded()))%").font(WhoopType.caption(11)).monospacedDigit()
             }
-            .foregroundStyle(good ? WhoopleRestylePalette.ringRecovery : WhoopleRestylePalette.heroAmber)
+            .foregroundStyle(good ? WhoopleRestylePalette.accentCyan : WhoopleRestylePalette.heroAmber)
             .frame(width: 52, alignment: .trailing)
         } else {
             Text(l.delta == nil ? "—" : "flat")

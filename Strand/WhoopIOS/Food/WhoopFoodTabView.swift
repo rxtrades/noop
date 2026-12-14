@@ -81,8 +81,9 @@ struct WhoopFoodTabView: View {
                         }
                         .scrollIndicators(.hidden)
                     }
-                .frame(height: max(260, geo.size.height - sheetTop))
+                .frame(height: max(240, geo.size.height - sheetTop - tabBarInset))
                 }
+                .padding(.bottom, tabBarInset)
             }
         }
         .background(WhoopleRestylePalette.canvasBackground(colorScheme).ignoresSafeArea())

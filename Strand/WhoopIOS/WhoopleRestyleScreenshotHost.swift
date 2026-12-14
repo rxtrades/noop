@@ -48,13 +48,15 @@ struct WhoopleRestyleScreenshotHost<Content: View>: View {
         .background(WhoopleRestylePalette.canvasBackground(colorScheme).ignoresSafeArea())
         .safeAreaInset(edge: .bottom, spacing: 0) {
             if !quickAddOpen {
-                WhoopleFloatingChrome(
-                    selectedTab: $selectedTab,
-                    quickAddOpen: $quickAddOpen,
-                    onReselect: { _ in },
-                    onPlus: { quickAddOpen = true }
-                )
-                .onAppear { selectedTab = chromeTab }
+                WhoopleFloatingTabBarDock {
+                    WhoopleFloatingChrome(
+                        selectedTab: $selectedTab,
+                        quickAddOpen: $quickAddOpen,
+                        onReselect: { _ in },
+                        onPlus: { quickAddOpen = true }
+                    )
+                    .onAppear { selectedTab = chromeTab }
+                }
             }
         }
     }
