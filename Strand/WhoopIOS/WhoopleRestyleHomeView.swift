@@ -1,0 +1,375 @@
+#if os(iOS)
+import SwiftUI
+import StrandDesign
+import StrandAnalytics
+import FoodLog
+
+/// Whoople Home (restyle v1): grainy hero, glass rings + move streak, cream insights sheet.
+struct WhoopleRestyleHomeView: View {
+    @EnvironmentObject private var repo: Repository
+    @EnvironmentObject private var model: AppModel
+    @EnvironmentObject private var router: NavRouter
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.scrollToTopSignal) private var scrollToTopSignal
+
+    @AppStorage("noop.displayName") private var displayName = ""
+    @AppStorage(UnitPrefs.effortScaleKey) private var effortScaleRaw = EffortScale.whoop.rawValue
+
+    @ObservedObject private var food = FoodLogController.shared
+    @State private var displayDay: DailyMetric?
+    @State private var restScore: Double?
+    @State private var showSettings = false
+    @State private var captureSource: FoodCaptureSource?
+    @State private var showMoveBreak = false
+    @State private var ringAnimationToken = 0
+
+    private var effortScale: EffortScale { UnitPrefs.resolveEffortScale(effortScaleRaw) }
+    private var todayKey: String { Repository.localDayKey(Repository.logicalDay(Date())) }
+
+    private var greeting: String {
+        let h = Calendar.current.component(.hour, from: Date())
+        switch h {
+        case 5..<12: return String(localized: "Good morning,")
+        case 12..<17: return String(localized: "Good afternoon,")
+        default: return String(localized: "Good evening,")
+        }
+    }
+
+    private var firstName: String {
+        let raw = displayName.trimmingCharacters(in: .whitespacesAndNewlines)
+        if raw.isEmpty { return String(localized: "Friend") }
+        return raw.split(separator: " ").first.map(String.init) ?? raw
+    }
+
+    private var profileInitial: String {
+        let n = firstName.trimmingCharacters(in: .whitespaces)
+        guard let c = n.first else { return "W" }
+        return String(c).uppercased()
+    }
+
+    private var sleepFraction: Double {
+        let perf = restScore ?? displayDay.flatMap { AnalyticsEngine.Rest.composite(daily: $0) }
+        return (perf ?? 0) / 100
+    }
+
+    private var recoveryFraction: Double { (displayDay?.recovery ?? 0) / 100 }
+    private var strainFraction: Double { WhoopleStrain.fraction(stored: displayDay?.strain) }
+
+    private var foodToday: [Meal] { food.meals(on: Date()) }
+    private var foodTotals: Nutrients { food.totals(on: Date()) }
+    @AppStorage(FoodSettingsKeys.dailyCarbTarget) private var carbTarget: Double = 150
+
+    private var seatedMinutes: Int { WhoopleSeatedMinutes.current() }
+
+  private var moveStreakDays: (completed: [Bool], label: String) {
+        if WhoopleRestyleDemo.isActive {
+            return ([true, true, true, true, true, true, false], "6 of 7 days")
+        }
+        let cal = Calendar.current
+        let start = cal.date(byAdding: .day, value: -6, to: Date()) ?? Date()
+        let flags = (0..<7).map { _ in false }
+        _ = start // real streak wiring can use move-break log later
+        return (flags, "")
+    }
+
+    var body: some View {
+        ZStack(alignment: .top) {
+            WhoopleHeroBackground().ignoresSafeArea()
+
+            ScrollView {
+                VStack(alignment: .leading, spacing: 16) {
+                    topChrome
+                    greetingBlock
+                    ringsCard
+                    moveBreakCard
+                    logMealPill
+                    Spacer(minLength: 280)
+                }
+                .padding(.horizontal, 14)
+                .padding(.top, 6)
+            }
+            .scrollIndicators(.hidden)
+
+            VStack {
+                Spacer(minLength: 0)
+                insightsSheet
+            }
+        }
+        .background(WhoopleRestylePalette.canvasBackground(colorScheme).ignoresSafeArea())
+        .toolbar(.hidden, for: .navigationBar)
+        .task {
+            food.reload()
+            await load()
+            ringAnimationToken += 1
+        }
+        .refreshable { await repo.refresh(); await load(); ringAnimationToken += 1 }
+        .foodCapture(source: $captureSource) { _ in }
+        .sheet(isPresented: $showSettings) {
+            NavigationStack { WhoopSettingsHubView(showsClose: true, onClose: { showSettings = false }) }
+        }
+        .sheet(isPresented: $showMoveBreak) { WhoopleMoveBreakView() }
+        .onChange(of: scrollToTopSignal) { _, _ in /* at-root re-tap handled by outer shell */ }
+    }
+
+    private var topChrome: some View {
+        HStack(spacing: 12) {
+            WhoopleWordmark(size: 16)
+            Spacer()
+            Button { } label: {
+                ZStack(alignment: .topTrailing) {
+                    Image(systemName: "bell")
+                        .font(.system(size: 17, weight: .regular))
+                        .foregroundStyle(.white)
+                        .frame(width: 40, height: 40)
+                        .background(Circle().fill(WhoopleRestylePalette.glassFill))
+                    Text("2")
+                        .font(.system(size: 10, weight: .bold))
+                        .foregroundStyle(.white)
+                        .frame(width: 16, height: 16)
+                        .background(Circle().fill(Color(hex: "#B2517A")))
+                        .offset(x: 4, y: -4)
+                }
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Notifications")
+            Button { showSettings = true } label: {
+                Text(profileInitial)
+                    .font(.system(size: 16, weight: .medium))
+                    .foregroundStyle(WhoopleRestylePalette.ink)
+                    .frame(width: 40, height: 40)
+                    .background(Circle().fill(.white))
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Profile and settings")
+        }
+    }
+
+    private var greetingBlock: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text(greeting)
+                .font(.system(size: 20, weight: .light))
+                .foregroundStyle(.white.opacity(0.92))
+            Text(firstName)
+                .font(.system(size: 40, weight: .regular))
+                .tracking(-0.5)
+                .foregroundStyle(.white)
+        }
+        .padding(.top, 4)
+    }
+
+    private var ringsCard: some View {
+        WhoopleGlassCard {
+            HStack(alignment: .top, spacing: 8) {
+                NavigationLink { sleepDestination } label: {
+                    sleepRing
+                }.buttonStyle(.plain)
+                NavigationLink { recoveryDestination } label: {
+                    recoveryRing
+                }.buttonStyle(.plain)
+                NavigationLink { strainDestination } label: {
+                    strainRing
+                }.buttonStyle(.plain)
+            }
+        }
+    }
+
+    private var sleepRing: some View {
+        let perf = restScore ?? displayDay.flatMap { AnalyticsEngine.Rest.composite(daily: $0) }
+        let has = perf != nil
+        return WhoopleRestyleRingColumn(
+            label: "Sleep",
+            fraction: has ? (perf! / 100) : 0,
+            displayValue: perf ?? 0,
+            format: { has ? "\(Int($0.rounded()))" : "—" },
+            accent: WhoopleRestylePalette.ringSleep,
+            valueSuffix: has ? "%" : nil
+        )
+    }
+
+    private var recoveryRing: some View {
+        let rec = displayDay?.recovery
+        let has = rec != nil
+        return WhoopleRestyleRingColumn(
+            label: "Recovery",
+            fraction: has ? (rec! / 100) : 0,
+            displayValue: rec ?? 0,
+            format: { has ? "\(Int($0.rounded()))" : "—" },
+            accent: WhoopleRestylePalette.ringRecovery,
+            valueSuffix: has ? "%" : nil
+        )
+    }
+
+    private var strainRing: some View {
+        let strain = displayDay?.strain
+        let has = strain != nil
+        return WhoopleRestyleRingColumn(
+            label: "Strain",
+            fraction: has ? WhoopleStrain.fraction(stored: strain) : 0,
+            displayValue: strain ?? 0,
+            format: { has ? UnitFormatter.effortDisplay($0, scale: effortScale) : "—" },
+            accent: WhoopleRestylePalette.ringStrain
+        )
+    }
+
+    private var moveBreakCard: some View {
+        let streak = moveStreakDays
+        return WhoopleGlassCard {
+            VStack(alignment: .leading, spacing: 14) {
+                HStack {
+                    Text(moveBreakRangeLabel)
+                        .font(WhoopType.caption(12))
+                        .foregroundStyle(.white.opacity(0.9))
+                    Spacer()
+                    if !streak.label.isEmpty {
+                        Text(streak.label)
+                            .font(WhoopType.caption(12))
+                            .foregroundStyle(.white.opacity(0.85))
+                    }
+                }
+                WhoopleMoveBreakStreakRow(
+                    completed: streak.completed,
+                    labels: ["T", "W", "T", "F", "S", "S", "M"]
+                )
+            }
+        }
+    }
+
+    private var moveBreakRangeLabel: String {
+        let cal = Calendar.current
+        let end = Date()
+        let start = cal.date(byAdding: .day, value: -6, to: end) ?? end
+        let f = DateFormatter()
+        f.dateFormat = "MMM d"
+        return String(localized: "Move breaks, \(f.string(from: start)) to \(f.string(from: end))")
+    }
+
+    private var logMealPill: some View {
+        Button { captureSource = .camera } label: {
+            HStack(spacing: 10) {
+                Image(systemName: "camera")
+                    .font(.system(size: 15, weight: .semibold))
+                    .foregroundStyle(.white)
+                    .frame(width: 26, height: 26)
+                    .overlay(Circle().stroke(Color.white.opacity(0.85), lineWidth: 1.5))
+                Text("Log a meal")
+                    .font(.system(size: 18, weight: .regular))
+                    .foregroundStyle(.white)
+            }
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 14)
+        }
+        .buttonStyle(.plain)
+        .background(
+            Capsule(style: .continuous)
+                .fill(WhoopleRestylePalette.glassFill)
+                .overlay(Capsule().stroke(WhoopleRestylePalette.glassBorder, lineWidth: 0.8))
+        )
+    }
+
+    private var insightsSheet: some View {
+        WhoopleCreamSheet {
+            VStack(alignment: .leading, spacing: 14) {
+                Text("Today's insights")
+                    .font(WhoopType.labelCaps())
+                    .tracking(WhoopType.labelTracking)
+                    .textCase(.uppercase)
+                    .foregroundStyle(WhoopleRestylePalette.secondaryText(colorScheme))
+
+                NavigationLink { WhoopFoodTabView() } label: {
+                    WhoopleInsightCard(
+                        title: foodInsightTitle,
+                        subtitle: foodInsightBody,
+                        systemImage: "fork.knife"
+                    )
+                }
+                .buttonStyle(.plain)
+
+                Button { showMoveBreak = true } label: {
+                    WhoopleInsightCard(
+                        title: "Move",
+                        subtitle: LocalizedStringKey(
+                            "You have been seated for \(seatedMinutes) min. A short walk resets the clock."
+                        ),
+                        systemImage: "figure.walk"
+                    )
+                }
+                .buttonStyle(.plain)
+
+                legacyHomeLink
+            }
+        }
+        .frame(maxHeight: 340)
+    }
+
+    private var legacyHomeLink: some View {
+        NavigationLink {
+            WhoopHomeLegacyScrollView()
+        } label: {
+            Text("Rings, dashboards and charts")
+                .font(WhoopType.caption(13))
+                .foregroundStyle(WhoopleRestylePalette.accentCyan)
+        }
+        .padding(.top, 4)
+    }
+
+    private var foodInsightTitle: LocalizedStringKey {
+        let n = foodToday.count
+        if n == 0 { return "Food" }
+        return LocalizedStringKey("Food, \(n) \(n == 1 ? "meal" : "meals")")
+    }
+
+    private var foodInsightBody: LocalizedStringKey {
+        let carbs = Int(foodTotals.carbs.rounded())
+        let sugar = foodTotals.sugar
+        let sugarText = sugar >= 10 ? "\(Int(sugar.rounded()))" : String(format: "%.1f", sugar)
+        if carbTarget > 0 {
+            let under = carbs <= Int(carbTarget)
+            return LocalizedStringKey(
+                "Carbs \(carbs) g and sugar \(sugarText) g so far. \(under ? "Under" : "Over") your \(Int(carbTarget)) g carb target."
+            )
+        }
+        return LocalizedStringKey("Carbs \(carbs) g and sugar \(sugarText) g logged today.")
+    }
+
+    @ViewBuilder private var sleepDestination: some View { WhoopSleepDetailView() }
+
+    private var recoveryDestination: some View {
+        WhoopRecoveryDetailView(
+            recovery: displayDay?.recovery,
+            hrv: displayDay?.avgHrv,
+            rhr: displayDay?.restingHr,
+            respRate: displayDay?.respRateBpm,
+            sleepPerf: restScore ?? displayDay.flatMap { AnalyticsEngine.Rest.composite(daily: $0) },
+            hrvBaseline: repo.chargeBaselines?.hrv.baseline,
+            rhrBaseline: repo.chargeBaselines.map { Int($0.restingHR.baseline.rounded()) },
+            respBaseline: repo.chargeBaselines?.resp.baseline,
+            sleepBaseline: nil
+        )
+    }
+
+    private var strainDestination: some View {
+        WhoopStrainDetailView(strain: displayDay?.strain, steps: displayDay?.steps)
+    }
+
+    private func load() async {
+        await repo.refresh()
+        let key = todayKey
+        displayDay = repo.days.first { $0.day == key } ?? repo.today
+        if let d = displayDay {
+            restScore = AnalyticsEngine.Rest.composite(daily: d)
+        }
+        if WhoopleRestyleDemo.isActive, carbTarget <= 0 {
+            carbTarget = 150
+        }
+    }
+}
+
+/// Previous home scroll content (stress, dashboards, charts) reachable from the restyle home.
+struct WhoopHomeLegacyScrollView: View {
+    var body: some View {
+        WhoopHomeView()
+            .navigationBarTitleDisplayMode(.inline)
+    }
+}
+
+#endif

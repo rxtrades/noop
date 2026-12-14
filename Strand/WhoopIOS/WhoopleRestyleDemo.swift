@@ -1,5 +1,6 @@
 #if os(iOS) && DEBUG
 import Foundation
+import StrandAnalytics
 
 /// DEBUG screenshot harness (`-WhoopleRestyleDemo YES`). Seeds prefs for Whoople restyle mockups.
 enum WhoopleRestyleDemo {
@@ -30,6 +31,7 @@ enum WhoopleRestyleDemo {
         d.set("Ryan", forKey: "noop.displayName")
         d.set(true, forKey: "WhoopleFoodDemo")
         d.set(true, forKey: HydrationStore.enabledKey)
+        d.set(UnitSystem.imperial.rawValue, forKey: UnitPrefs.systemKey)
 
         d.set(true, forKey: "inactivity.enabled")
         d.set(60, forKey: "inactivity.thresholdMinutes")

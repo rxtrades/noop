@@ -1,10 +1,12 @@
 #if os(iOS)
 import SwiftUI
 import FoodLog
+import StrandDesign
 
 /// Food tab: log a meal, today's photo-backed meal cards, the day so far against targets, a 7-day carbs
 /// chart and a strip of recent meals.
 struct WhoopFoodTabView: View {
+    @Environment(\.colorScheme) private var colorScheme
     @EnvironmentObject private var repo: Repository
     @ObservedObject private var food = FoodLogController.shared
     @AppStorage(FoodSettingsKeys.dailyCarbTarget) private var dailyCarbTarget: Double = 0
@@ -14,34 +16,69 @@ struct WhoopFoodTabView: View {
     @State private var visible = false
 
     private var today: [Meal] { food.meals(on: Date()) }
+    private var totals: Nutrients { food.totals(on: Date()) }
     private var earlier: [Meal] {
         let cal = Calendar.current
         return Array(food.meals.filter { !cal.isDateInToday($0.date) }.prefix(10))
     }
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: WhoopIOSDesign.sectionGap) {
-                header
-                FoodLogMealCard(source: $captureSource).whoopCardAppear(index: 0, visible: visible)
-                FoodDaySoFar(totals: food.totals(on: Date()), target: dailyCarbTarget, mealCount: today.count)
-                    .whoopCardAppear(index: 1, visible: visible)
-                todaySection.whoopCardAppear(index: 2, visible: visible)
-                FoodWeekCarbsChart(meals: food.meals, target: dailyCarbTarget)
-                    .whoopCardAppear(index: 3, visible: visible)
-                if !earlier.isEmpty { recentStrip.whoopCardAppear(index: 4, visible: visible) }
-                Text("Estimates from photos and USDA FoodData Central averages. Check portions, especially for carbs.")
-                    .font(WhoopType.caption()).foregroundStyle(WhoopIOSDesign.textTertiary)
-                    .fixedSize(horizontal: false, vertical: true)
+        ZStack(alignment: .top) {
+            WhoopleHeroBackground().ignoresSafeArea()
+            ScrollView {
+                VStack(alignment: .leading, spacing: 14) {
+                    header
+                    WhoopleGlassCard {
+                        FoodDaySoFarGlass(totals: totals, target: effectiveTarget)
+                    }
+                    Spacer(minLength: 320)
+                }
+                .padding(.horizontal, 14)
+                .padding(.top, 8)
             }
-            .padding(.horizontal, WhoopIOSDesign.pageMargin)
-            .padding(.top, 8)
-            .padding(.bottom, 120)
+            .scrollIndicators(.hidden)
+
+            VStack {
+                Spacer(minLength: 0)
+                WhoopleCreamSheet {
+                    VStack(alignment: .leading, spacing: 14) {
+                        HStack {
+                            Text("Today, \(today.count) \(today.count == 1 ? "meal" : "meals")")
+                                .font(WhoopType.labelCaps()).textCase(.uppercase)
+                                .foregroundStyle(WhoopleRestylePalette.secondaryText(colorScheme))
+                            Spacer()
+                            Button { captureSource = .library } label: {
+                                Text("Add from photos")
+                                    .font(WhoopType.caption(12))
+                                    .foregroundStyle(WhoopleRestylePalette.accentCyan)
+                            }
+                            .buttonStyle(.plain)
+                        }
+                        todaySection
+                        if !earlier.isEmpty { recentStrip }
+                        Text("Estimates from photos and USDA FoodData Central averages. Check portions, especially for carbs.")
+                            .font(WhoopType.caption(11))
+                            .foregroundStyle(WhoopleRestylePalette.secondaryText(colorScheme))
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+                .frame(maxHeight: min(520, CGFloat(280 + today.count * 92)))
+            }
         }
-        .scrollIndicators(.hidden)
-        .onAppear { food.reload(); visible = true }
+        .background(WhoopleRestylePalette.canvasBackground(colorScheme).ignoresSafeArea())
+        .toolbar(.hidden, for: .navigationBar)
+        .onAppear {
+            food.reload()
+            visible = true
+            if WhoopleRestyleDemo.isActive, dailyCarbTarget <= 0 { dailyCarbTarget = 150 }
+        }
         .foodCapture(source: $captureSource) { meal in openedMeal = meal.id }
         .navigationDestination(item: $openedMeal) { MealDetailView(mealID: $0) }
+    }
+
+    private var effectiveTarget: Double {
+        if dailyCarbTarget > 0 { return dailyCarbTarget }
+        return WhoopleRestyleDemo.isActive ? 150 : 0
     }
 
     private var header: some View {
@@ -49,39 +86,50 @@ struct WhoopFoodTabView: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text("Food").font(WhoopType.title(30)).foregroundStyle(.white)
                 Text(Date.now.formatted(.dateTime.weekday(.wide).month(.abbreviated).day()))
-                    .font(WhoopType.caption(13)).foregroundStyle(WhoopIOSDesign.textSecondary)
+                    .font(WhoopType.caption(13)).foregroundStyle(.white.opacity(0.75))
             }
             Spacer()
             NavigationLink { FoodSettingsView() } label: {
-                Image(systemName: "slider.horizontal.3").font(.system(size: 16, weight: .semibold)).foregroundStyle(.white)
-                    .frame(width: 40, height: 40).background(Circle().fill(WhoopIOSDesign.cardRaised))
+                Image(systemName: "slider.horizontal.3")
+                    .font(.system(size: 16, weight: .semibold))
+                    .foregroundStyle(.white)
+                    .frame(width: 40, height: 40)
+                    .background(Circle().fill(WhoopleRestylePalette.glassFill))
             }
             .accessibilityLabel("Food settings")
         }
     }
 
     @ViewBuilder private var todaySection: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            FoodSectionHeader(title: "Today", trailing: today.isEmpty ? nil : "\(today.count) \(today.count == 1 ? "meal" : "meals")")
-            if today.isEmpty {
+        if today.isEmpty {
+            Button { captureSource = .camera } label: {
                 Text("No meals yet today. Snap your plate and the carbs and sugar add up here.")
-                    .font(WhoopType.body(14)).foregroundStyle(WhoopIOSDesign.textSecondary)
+                    .font(WhoopType.body(14))
+                    .foregroundStyle(WhoopleRestylePalette.secondaryText(colorScheme))
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .foodCard()
-            } else {
-                ForEach(today.reversed()) { meal in
-                    NavigationLink { MealDetailView(mealID: meal.id) } label: {
-                        FoodMealCard(meal: meal, photoURL: food.photoURL(for: meal), threshold: carbThreshold)
-                    }
-                    .buttonStyle(.plain)
+                    .padding(16)
+                    .background(
+                        RoundedRectangle(cornerRadius: 22, style: .continuous)
+                            .fill(Color.white.opacity(colorScheme == .dark ? 0.06 : 0.55))
+                            .overlay(RoundedRectangle(cornerRadius: 22).stroke(WhoopleRestylePalette.glassBorder.opacity(0.35), lineWidth: 0.6))
+                    )
+            }
+            .buttonStyle(.plain)
+        } else {
+            ForEach(today.reversed()) { meal in
+                NavigationLink { MealDetailView(mealID: meal.id) } label: {
+                    FoodMealRestyleRow(meal: meal, photoURL: food.photoURL(for: meal), threshold: carbThreshold)
                 }
+                .buttonStyle(.plain)
             }
         }
     }
 
     private var recentStrip: some View {
         VStack(alignment: .leading, spacing: 12) {
-            FoodSectionHeader(title: "Recent meals")
+            Text("Recent meals")
+                .font(WhoopType.labelCaps()).textCase(.uppercase)
+                .foregroundStyle(WhoopleRestylePalette.secondaryText(colorScheme))
             ScrollView(.horizontal) {
                 HStack(spacing: 12) {
                     ForEach(earlier) { meal in
@@ -94,6 +142,107 @@ struct WhoopFoodTabView: View {
             }
             .scrollIndicators(.hidden)
         }
+    }
+}
+
+/// Day-so-far summary for the glass hero card on the Food tab.
+struct FoodDaySoFarGlass: View {
+    @Environment(\.colorScheme) private var colorScheme
+    let totals: Nutrients
+    let target: Double
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack {
+                Text("Day so far")
+                    .font(WhoopType.labelCaps()).textCase(.uppercase)
+                    .foregroundStyle(.white.opacity(0.85))
+                Spacer()
+                if target > 0 {
+                    Text("Target \(Int(target)) g carbs")
+                        .font(WhoopType.caption(11))
+                        .foregroundStyle(.white.opacity(0.7))
+                }
+            }
+            HStack(alignment: .firstTextBaseline, spacing: 0) {
+                metricCol("CARBS", totals.carbs)
+                metricCol("SUGAR", totals.sugar)
+                metricCol("NET CARBS", totals.netCarbs)
+            }
+            FoodPillBar(fraction: target > 0 ? min(1, totals.carbs / target) : 0, tint: .white, height: 6, delay: 0)
+            HStack {
+                Text("Carbs \(FoodStyle.grams(totals.carbs)) of \(Int(target)) g")
+                    .font(WhoopType.caption(11)).foregroundStyle(.white.opacity(0.75))
+                Spacer()
+                Text("Sugar \(Int((totals.carbs > 0 ? totals.sugar / totals.carbs * 100 : 0).rounded()))% of carbs")
+                    .font(WhoopType.caption(11)).foregroundStyle(.white.opacity(0.65))
+            }
+        }
+    }
+
+    private func metricCol(_ title: String, _ v: Double) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(title).font(WhoopType.caption(10)).foregroundStyle(.white.opacity(0.65))
+            HStack(alignment: .firstTextBaseline, spacing: 2) {
+                Text(FoodStyle.grams(v)).font(WhoopType.metric(28)).foregroundStyle(.white)
+                Text("g").font(WhoopType.caption(12)).foregroundStyle(.white.opacity(0.7))
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+/// Horizontal meal row (mockup 03): photo, title, carbs and sugar pills on every entry.
+struct FoodMealRestyleRow: View {
+    @Environment(\.colorScheme) private var colorScheme
+    let meal: Meal
+    let photoURL: URL?
+    let threshold: Double
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 12) {
+            FoodPhoto(url: photoURL)
+                .frame(width: 72, height: 72)
+                .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+            VStack(alignment: .leading, spacing: 6) {
+                Text(meal.title)
+                    .font(WhoopType.cardTitle(15))
+                    .foregroundStyle(WhoopleRestylePalette.primaryText(colorScheme))
+                    .lineLimit(2)
+                Text("\(meal.type.title), \(meal.date.formatted(date: .omitted, time: .shortened))")
+                    .font(WhoopType.caption(11))
+                    .foregroundStyle(WhoopleRestylePalette.secondaryText(colorScheme))
+                if meal.isOverCarbThreshold(threshold) {
+                    Text("Over \(Int(threshold)) g carbs")
+                        .font(WhoopType.caption(11))
+                        .foregroundStyle(FoodStyle.flag)
+                }
+                HStack(spacing: 8) {
+                    macroPill("Carbs \(FoodStyle.grams(meal.totals.carbs)) g", WhoopleRestylePalette.heroTealDeep)
+                    macroPill("Sugar \(FoodStyle.grams(meal.totals.sugar)) g", WhoopleRestylePalette.heroAmber)
+                    if meal.totals.netCarbs != meal.totals.carbs {
+                        macroPill("Net \(FoodStyle.grams(meal.totals.netCarbs)) g", WhoopleRestylePalette.secondary)
+                    }
+                }
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(14)
+        .background(
+            RoundedRectangle(cornerRadius: 22, style: .continuous)
+                .fill(Color.white.opacity(colorScheme == .dark ? 0.06 : 0.55))
+                .overlay(RoundedRectangle(cornerRadius: 22).stroke(WhoopleRestylePalette.glassBorder.opacity(0.35), lineWidth: 0.6))
+        )
+    }
+
+    private func macroPill(_ text: String, _ fill: Color) -> some View {
+        Text(text)
+            .font(WhoopType.caption(10))
+            .foregroundStyle(colorScheme == .dark ? .white : WhoopleRestylePalette.ink)
+            .padding(.horizontal, 8)
+            .padding(.vertical, 4)
+            .background(Capsule().fill(fill.opacity(colorScheme == .dark ? 0.35 : 0.25)))
+            .lineLimit(1)
     }
 }
 

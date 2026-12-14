@@ -1,0 +1,66 @@
+name: Whoople restyle screenshots
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - whoople/restyle-v1
+
+concurrency:
+  group: whoople-restyle-screenshots-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-test-screenshot:
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Install XcodeGen and xcbeautify
+        run: |
+          brew install xcodegen xcbeautify
+
+      - name: Generate Xcode project
+        run: xcodegen generate
+
+      - name: Run StrandTests (iOS scheme deps)
+        run: |
+          xcodebuild test \
+            -project Strand.xcodeproj \
+            -scheme Strand \
+            -destination 'platform=macOS' \
+            CODE_SIGNING_ALLOWED=NO \
+            | xcbeautify
+
+      - name: Build NOOPiOS for simulator
+        run: |
+          xcodebuild build \
+            -project Strand.xcodeproj \
+            -scheme NOOPiOS \
+            -destination 'generic/platform=iOS Simulator' \
+            CODE_SIGNING_ALLOWED=NO \
+            | xcbeautify
+
+      - name: Capture restyle screenshots
+        run: |
+          chmod +x Tools/whoople-restyle-screenshot.sh
+          Tools/whoople-restyle-screenshot.sh "$GITHUB_WORKSPACE/screenshots/restyle"
+
+      - name: Upload screenshot artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: whoople-restyle-screenshots
+          path: screenshots/restyle/*.png
+
+      - name: Commit screenshots (branch only)
+        if: github.ref == 'refs/heads/whoople/restyle-v1'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add screenshots/restyle/*.png || true
+          if git diff --staged --quiet; then
+            echo "No new screenshots"
+          else
+            git commit -m "Add Whoople restyle simulator screenshots"
+            git push
+          fi

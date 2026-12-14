@@ -75,6 +75,7 @@ struct StrandiOSApp: App {
         // Same reason this lives here rather than StrandApp.swift: that file is the macOS @main and is
         // excluded from the iOS target. See DemoSyncHarness.swift.
         DemoSyncHarness.applyLaunchArgsIfNeeded()
+        WhoopleRestyleDemo.applyLaunchArguments()
         #endif
         // Debug-only canary: trips if the App Group entitlement is missing on this target before any
         // silent no-op (PendingIntents, WidgetSnapshot.publish, Live Activity) can mask the issue as
@@ -750,6 +751,18 @@ enum DemoScreens {
         case "foodcapture": return FoodDemo.captureScreen()
         case "foodmeal": return AnyView(MealDetailView(mealID: FoodDemo.dinnerID))
         case "food": return AnyView(WhoopFoodTabView())
+        case "restyle-home":
+            return AnyView(WhoopleRestyleHomeView().preferredColorScheme(.light))
+        case "restyle-home-dark":
+            return AnyView(WhoopleRestyleHomeView().preferredColorScheme(.dark))
+        case "restyle-quickadd":
+            return AnyView(WhoopleRestyleQuickAddDemoHost())
+        case "restyle-food":
+            return AnyView(WhoopFoodTabView().preferredColorScheme(.light))
+        case "restyle-hydration":
+            return AnyView(WhoopleHydrationShell().preferredColorScheme(.light))
+        case "restyle-move":
+            return AnyView(WhoopleMoveBreakView().preferredColorScheme(.light))
         default:         return nil
         }
     }
@@ -835,6 +848,26 @@ private struct WhoopStrainDetailDemoHost: View {
 private struct WhoopSleepDetailDemoHost: View {
     var body: some View {
         NavigationStack { WhoopSleepDetailView() }
+    }
+}
+
+/// DEBUG host for `--demo-screen restyle-quickadd`: home with the quick-add overlay pinned open.
+private struct WhoopleRestyleQuickAddDemoHost: View {
+    @State private var open = true
+    var body: some View {
+        ZStack {
+            WhoopleRestyleHomeView().preferredColorScheme(.light)
+            WhoopleQuickAddMenu(
+                isOpen: $open,
+                moveBreakDue: true,
+                onMoveBreak: {},
+                onLogMeal: {},
+                onLogWater: {},
+                onAskCoach: {},
+                onDismiss: { open = false }
+            )
+        }
+        .onAppear { open = true }
     }
 }
 #endif

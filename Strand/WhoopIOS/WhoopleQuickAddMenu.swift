@@ -103,28 +103,28 @@ struct WhoopleQuickAddMenu: View {
         [
             .init(
                 title: "Move break",
-                subtitle: "Stand up and walk a few minutes",
+                subtitle: "Stand up or walk for 3 minutes",
                 icon: "figure.walk",
                 badge: moveBreakDue ? "Due" : nil,
                 action: onMoveBreak
             ),
             .init(
                 title: "Log a meal",
-                subtitle: "Snap or search what you ate",
+                subtitle: "Snap your plate to see carbs and sugar",
                 icon: "fork.knife",
                 badge: nil,
                 action: onLogMeal
             ),
             .init(
                 title: "Log water",
-                subtitle: "Quick add to today's total",
+                subtitle: "Last drink and today's total in fl oz",
                 icon: "drop.fill",
                 badge: nil,
                 action: onLogWater
             ),
             .init(
                 title: "Ask Coach",
-                subtitle: "Chat about recovery, sleep, and strain",
+                subtitle: "Sleep, strain or what to eat next",
                 icon: "bubble.left.and.bubble.right.fill",
                 badge: nil,
                 action: onAskCoach

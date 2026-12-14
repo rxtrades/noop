@@ -320,6 +320,7 @@ struct WhoopleMoveBreakStreakRow: View {
 struct WhoopleFloatingChrome: View {
     @Environment(\.colorScheme) private var colorScheme
     @Binding var selectedTab: Int
+    @Binding var quickAddOpen: Bool
     var onReselect: (Int) -> Void
     var onPlus: () -> Void
 
@@ -428,10 +429,11 @@ struct WhoopleFloatingChrome: View {
                 Image(systemName: "plus")
                     .font(.system(size: 22, weight: .semibold))
                     .foregroundStyle(.white)
+                    .rotationEffect(.degrees(quickAddOpen ? 45 : 0))
             }
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("Quick add")
+        .accessibilityLabel(quickAddOpen ? "Close quick add" : "Quick add")
     }
 }
 
