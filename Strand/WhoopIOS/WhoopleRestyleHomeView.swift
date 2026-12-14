@@ -23,6 +23,8 @@ struct WhoopleRestyleHomeView: View {
     @State private var captureSource: FoodCaptureSource?
     @State private var showMoveBreak = false
     @State private var ringAnimationToken = 0
+    @State private var homeContentReady = false
+    @Environment(\.whoopleTabBarBottomInset) private var tabBarInset
 
     private var effortScale: EffortScale { UnitPrefs.resolveEffortScale(effortScaleRaw) }
     private var todayKey: String { Repository.localDayKey(Repository.logicalDay(Date())) }
@@ -88,38 +90,43 @@ struct WhoopleRestyleHomeView: View {
     }
 
     var body: some View {
-        GeometryReader { geo in
-            let sheetHeight = min(340, max(280, geo.size.height * 0.40))
-            ZStack(alignment: .top) {
-                WhoopleHeroBackground().ignoresSafeArea()
+        ZStack(alignment: .top) {
+            WhoopleHeroBackground().ignoresSafeArea()
 
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 16) {
-                        topChrome
-                        greetingBlock
-                        ringsCard
-                        moveBreakCard
-                        logMealPill
-                        Spacer(minLength: sheetHeight + 20)
-                    }
-                    .padding(.horizontal, 14)
-                    .padding(.top, 6)
+            ScrollView {
+                VStack(alignment: .leading, spacing: 16) {
+                    topChrome
+                    greetingBlock
+                    ringsCard
+                    moveBreakCard
+                    logMealPill
                 }
-                .scrollIndicators(.hidden)
-
-                VStack {
-                    Spacer(minLength: 0)
-                    insightsSheet
-                        .frame(height: sheetHeight)
-                }
+                .padding(.horizontal, 14)
+                .padding(.top, 6)
+                .padding(.bottom, 12)
             }
+            .scrollIndicators(.hidden)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            insightsSheet
         }
         .background(WhoopleRestylePalette.canvasBackground(colorScheme).ignoresSafeArea())
         .toolbar(.hidden, for: .navigationBar)
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier(homeContentReady ? "WhoopleRestyleHomeReady" : "WhoopleRestyleHomeLoading")
+        .onAppear {
+            if WhoopleRestyleDemo.isActive {
+                food.reload()
+                ringAnimationToken += 1
+                homeContentReady = true
+            }
+        }
         .task {
             food.reload()
             await load()
             ringAnimationToken += 1
+            homeContentReady = true
         }
         .refreshable { await repo.refresh(); await load(); ringAnimationToken += 1 }
         .foodCapture(source: $captureSource) { _ in }

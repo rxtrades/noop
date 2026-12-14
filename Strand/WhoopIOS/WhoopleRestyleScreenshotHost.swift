@@ -24,8 +24,10 @@ struct WhoopleRestyleScreenshotHost<Content: View>: View {
         ZStack(alignment: .bottom) {
             NavigationStack {
                 content()
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .environment(\.whoopleTabBarBottomInset, quickAddOpen ? 0 : tabBarInset)
             }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
             if quickAddOpen {
                 WhoopleQuickAddMenu(
                     isOpen: $quickAddOpen,

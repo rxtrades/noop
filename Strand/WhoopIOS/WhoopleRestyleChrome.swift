@@ -15,7 +15,7 @@ extension EnvironmentValues {
 }
 
 enum WhoopleRestyleChromeMetrics {
-    static let floatingTabBarInset: CGFloat = 92
+    static let floatingTabBarInset: CGFloat = 110
 }
 
 // MARK: - Whoople restyle v1 tokens (STYLE.md)
@@ -553,39 +553,48 @@ struct WhoopleFloatingChrome: View {
 /// Shared Whoople tab layout: grainy hero header, optional glass hero rows, scrollable cream sheet body.
 struct WhoopleRestyleTabScaffold<Hero: View, Sheet: View>: View {
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.whoopleTabBarBottomInset) private var tabBarInset
     var title: LocalizedStringKey
-    var sheetMinHeight: CGFloat = 380
+    var sheetFraction: CGFloat = 0.46
     @ViewBuilder var hero: () -> Hero
     @ViewBuilder var sheet: () -> Sheet
 
     var body: some View {
-        ZStack(alignment: .top) {
-            WhoopleHeroBackground().ignoresSafeArea()
+        GeometryReader { geo in
+            let sheetHeight = max(300, geo.size.height * sheetFraction)
+            ZStack(alignment: .top) {
+                WhoopleHeroBackground().ignoresSafeArea()
 
-            VStack(spacing: 0) {
-                Text(title)
-                    .font(WhoopType.title(28))
-                    .foregroundStyle(.white)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.horizontal, 20)
-                    .padding(.top, 8)
-                    .padding(.bottom, 12)
+                VStack(spacing: 0) {
+                    Text(title)
+                        .font(WhoopType.title(28))
+                        .foregroundStyle(.white)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.horizontal, 20)
+                        .padding(.top, 8)
+                        .padding(.bottom, 12)
 
-                hero()
-                    .padding(.horizontal, 14)
-                    .padding(.bottom, 14)
+                    hero()
+                        .padding(.horizontal, 14)
 
-                Spacer(minLength: 0)
-            }
-
-            VStack {
-                Spacer(minLength: 0)
-                WhoopleCreamSheet {
-                    sheet()
+                    Spacer(minLength: sheetHeight + tabBarInset)
                 }
-                .frame(minHeight: sheetMinHeight)
+
+                VStack {
+                    Spacer(minLength: 0)
+                    WhoopleCreamSheet {
+                        ScrollView {
+                            sheet()
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .padding(.bottom, tabBarInset + 12)
+                        }
+                        .scrollIndicators(.hidden)
+                    }
+                    .frame(height: sheetHeight)
+                }
             }
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(WhoopleRestylePalette.canvasBackground(colorScheme).ignoresSafeArea())
         .toolbar(.hidden, for: .navigationBar)
     }

@@ -5,6 +5,7 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
 OUT="${1:-$ROOT/screenshots/restyle}"
 mkdir -p "$OUT"
+MIN_WAIT_SEC="${WHOOPLE_RESTYLE_CAPTURE_WAIT:-15}"
 
 SCHEME="NOOPiOS"
 PROJECT="Strand.xcodeproj"
@@ -22,6 +23,7 @@ pick_sim() {
 
 pick_sim
 echo "Using simulator: $DEST ($UDID)"
+echo "Minimum post-launch wait: ${MIN_WAIT_SEC}s (override with WHOOPLE_RESTYLE_CAPTURE_WAIT)"
 
 if [[ ! -d "$PROJECT" ]]; then
   xcodegen generate
@@ -46,6 +48,14 @@ common_args=(
   "--demo-seed"
 )
 
+wait_for_app() {
+  local elapsed=0
+  while (( elapsed < MIN_WAIT_SEC )); do
+  sleep 1
+  elapsed=$((elapsed + 1))
+  done
+}
+
 shot() {
   local name="$1"
   local screen="$2"
@@ -56,7 +66,7 @@ shot() {
     "${common_args[@]}" \
     "--demo-screen" "$screen" \
     "$@"
-  sleep 4
+  wait_for_app
   xcrun simctl io "$UDID" screenshot "$OUT/${name}.png"
 }
 

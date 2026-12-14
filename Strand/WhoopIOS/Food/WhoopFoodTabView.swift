@@ -56,27 +56,31 @@ struct WhoopFoodTabView: View {
                 VStack {
                     Spacer(minLength: 0)
                     WhoopleCreamSheet {
-                    VStack(alignment: .leading, spacing: 14) {
-                        HStack {
-                            Text("Today, \(today.count) \(today.count == 1 ? "meal" : "meals")")
-                                .font(WhoopType.labelCaps()).textCase(.uppercase)
-                                .foregroundStyle(WhoopleRestylePalette.secondaryText(colorScheme))
-                            Spacer()
-                            Button { captureSource = .library } label: {
-                                Text("Add from photos")
-                                    .font(WhoopType.caption(12))
-                                    .foregroundStyle(WhoopleRestylePalette.accentCyan)
+                        ScrollView {
+                            VStack(alignment: .leading, spacing: 14) {
+                                HStack {
+                                    Text("Today, \(today.count) \(today.count == 1 ? "meal" : "meals")")
+                                        .font(WhoopType.labelCaps()).textCase(.uppercase)
+                                        .foregroundStyle(WhoopleRestylePalette.secondaryText(colorScheme))
+                                    Spacer()
+                                    Button { captureSource = .library } label: {
+                                        Text("Add from photos")
+                                            .font(WhoopType.caption(12))
+                                            .foregroundStyle(WhoopleRestylePalette.accentCyan)
+                                    }
+                                    .buttonStyle(.plain)
+                                }
+                                todaySection
+                                if !earlier.isEmpty { recentStrip }
+                                Text("Estimates from photos and USDA FoodData Central averages. Check portions, especially for carbs.")
+                                    .font(WhoopType.caption(11))
+                                    .foregroundStyle(WhoopleRestylePalette.secondaryText(colorScheme))
+                                    .fixedSize(horizontal: false, vertical: true)
+                                Color.clear.frame(height: tabBarInset + 12)
                             }
-                            .buttonStyle(.plain)
                         }
-                        todaySection
-                        if !earlier.isEmpty { recentStrip }
-                        Text("Estimates from photos and USDA FoodData Central averages. Check portions, especially for carbs.")
-                            .font(WhoopType.caption(11))
-                            .foregroundStyle(WhoopleRestylePalette.secondaryText(colorScheme))
-                            .fixedSize(horizontal: false, vertical: true)
+                        .scrollIndicators(.hidden)
                     }
-                }
                 .frame(height: max(260, geo.size.height - sheetTop))
                 }
             }
@@ -214,6 +218,19 @@ struct FoodDaySoFarGlass: View {
     }
 }
 
+/// Neutral meal thumbnail for Whoople restyle rows (sand tile + fork.knife).
+struct WhoopleFoodMealThumb: View {
+    var body: some View {
+        ZStack {
+            RoundedRectangle(cornerRadius: 18, style: .continuous)
+                .fill(WhoopleRestylePalette.heroAmberSoft.opacity(0.92))
+            Image(systemName: "fork.knife")
+                .font(.system(size: 24, weight: .medium))
+                .foregroundStyle(WhoopleRestylePalette.ink.opacity(0.45))
+        }
+    }
+}
+
 /// Horizontal meal row (mockup 03): photo, title, carbs and sugar pills on every entry.
 struct FoodMealRestyleRow: View {
     @Environment(\.colorScheme) private var colorScheme
@@ -223,9 +240,8 @@ struct FoodMealRestyleRow: View {
 
     var body: some View {
         HStack(alignment: .top, spacing: 12) {
-            FoodPhoto(url: photoURL)
+            WhoopleFoodMealThumb()
                 .frame(width: 88, height: 88)
-                .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
             VStack(alignment: .leading, spacing: 6) {
                 Text(meal.title)
                     .font(WhoopType.cardTitle(15))

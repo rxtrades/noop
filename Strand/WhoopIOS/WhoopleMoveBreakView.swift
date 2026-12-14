@@ -54,7 +54,7 @@ struct WhoopleMoveBreakView: View {
                                 fraction: ringFraction,
                                 displayValue: Double(seatedMinutes),
                                 format: { String(format: "%.0f", $0) },
-                                accent: WhoopleRestylePalette.heroAmber,
+                                accent: WhoopleRestylePalette.heroAmberSoft,
                                 valueSuffix: "min",
                                 diameter: 76,
                                 lineWidth: 3
@@ -115,11 +115,12 @@ struct WhoopleMoveBreakView: View {
                                 remindAfterCard
                                 activeHoursCard
                             }
-                            Color.clear.frame(height: tabBarInset + 8)
+                            Color.clear.frame(height: tabBarInset + 24)
                         }
                     }
                     .padding(.top, 22)
                 }
+                .padding(.bottom, tabBarInset)
             }
         }
         .toolbar(.hidden, for: .navigationBar)

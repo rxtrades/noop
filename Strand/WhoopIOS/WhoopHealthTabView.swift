@@ -6,7 +6,6 @@ import WhoopStore
 /// Whoople Health tab: restyle chrome with vitals in glass hero, labs and trends on cream.
 struct WhoopHealthTabView: View {
     @Environment(\.colorScheme) private var colorScheme
-    @Environment(\.whoopleTabBarBottomInset) private var tabBarInset
     @EnvironmentObject private var repo: Repository
     @EnvironmentObject private var model: AppModel
 
@@ -19,20 +18,16 @@ struct WhoopHealthTabView: View {
     }
 
     var body: some View {
-        WhoopleRestyleTabScaffold(title: "Health", sheetMinHeight: 380) {
+        WhoopleRestyleTabScaffold(title: "Health", sheetFraction: 0.42) {
             WhoopleGlassCard {
                 healthMonitorHero
             }
         } sheet: {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 14) {
-                    WhoopleCreamCard { advancedLabsContent }
-                    WhoopleCreamCard { stressHeroContent }
-                    weeklyTrendsRow
-                    Color.clear.frame(height: tabBarInset + 8)
-                }
+            VStack(alignment: .leading, spacing: 14) {
+                WhoopleCreamCard { advancedLabsContent }
+                WhoopleCreamCard { stressHeroContent }
+                weeklyTrendsRow
             }
-            .scrollIndicators(.hidden)
         }
         .task { await reload() }
         .onChange(of: repo.refreshSeq) { _, _ in Task { await reload() } }

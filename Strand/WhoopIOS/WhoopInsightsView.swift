@@ -8,7 +8,6 @@ import WhoopStore
 /// effects NOOP already computes, shown only once a behaviour has at least 5 "yes" and 5 "no" days.
 struct WhoopInsightsView: View {
     @Environment(\.colorScheme) private var colorScheme
-    @Environment(\.whoopleTabBarBottomInset) private var tabBarInset
     @EnvironmentObject private var repo: Repository
     @StateObject private var vm = InsightsHubViewModel()
     @State private var outcome: InsightsHubViewModel.Outcome = .recovery
@@ -18,7 +17,7 @@ struct WhoopInsightsView: View {
     private var today: String { Repository.localDayKey(Repository.logicalDay(Date())) }
 
     var body: some View {
-        WhoopleRestyleTabScaffold(title: "Insights", sheetMinHeight: 420) {
+        WhoopleRestyleTabScaffold(title: "Insights", sheetFraction: 0.48) {
             WhoopleGlassCard {
                 VStack(alignment: .leading, spacing: 8) {
                     Text("What moves you")
@@ -31,22 +30,18 @@ struct WhoopInsightsView: View {
                 }
             }
         } sheet: {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 14) {
-                    WhoopWeeklyReportCard()
-                    moversSection
-                    NavigationLink { WeeklyDigestView() } label: {
-                        linkRow("Full week in review", "Monday-to-Sunday digest", "calendar")
-                    }
-                    .buttonStyle(.plain)
-                    NavigationLink { WhoopWeeklyTrendsView() } label: {
-                        linkRow("Trends", "Week, month and year vs previous", "chart.line.uptrend.xyaxis")
-                    }
-                    .buttonStyle(.plain)
-                    Color.clear.frame(height: tabBarInset + 8)
+            VStack(alignment: .leading, spacing: 14) {
+                WhoopWeeklyReportCard()
+                moversSection
+                NavigationLink { WeeklyDigestView() } label: {
+                    linkRow("Full week in review", "Monday-to-Sunday digest", "calendar")
                 }
+                .buttonStyle(.plain)
+                NavigationLink { WhoopWeeklyTrendsView() } label: {
+                    linkRow("Trends", "Week, month and year vs previous", "chart.line.uptrend.xyaxis")
+                }
+                .buttonStyle(.plain)
             }
-            .scrollIndicators(.hidden)
         }
         .task(id: repo.refreshSeq) {
             await vm.load(repo: repo)

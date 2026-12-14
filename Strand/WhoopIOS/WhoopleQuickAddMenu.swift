@@ -2,7 +2,7 @@
 import SwiftUI
 import StrandDesign
 
-/// Full-screen quick-add overlay (mockup 02): blurred hero, staggered glass rows, coach entry at bottom.
+/// Full-screen quick-add overlay (mockup 02): blur over the live home screen, staggered glass rows.
 struct WhoopleQuickAddMenu: View {
     @Environment(\.colorScheme) private var colorScheme
     @Binding var isOpen: Bool
@@ -31,9 +31,10 @@ struct WhoopleQuickAddMenu: View {
 
     var body: some View {
         ZStack {
-            WhoopleHeroBackground()
+            Rectangle()
+                .fill(.ultraThinMaterial)
+                .overlay(Color.black.opacity(colorScheme == .dark ? 0.28 : 0.12))
                 .ignoresSafeArea()
-                .overlay(Color.black.opacity(colorScheme == .dark ? 0.35 : 0.1).ignoresSafeArea())
                 .onTapGesture { close() }
 
             VStack(spacing: 0) {
@@ -59,7 +60,7 @@ struct WhoopleQuickAddMenu: View {
                     }
                 }
                 .padding(.horizontal, 20)
-                .padding(.bottom, 12)
+                .padding(.bottom, 8)
 
                 bottomCoachBar
             }
@@ -158,7 +159,7 @@ struct WhoopleQuickAddMenu: View {
     }
 
     private var bottomCoachBar: some View {
-        VStack(spacing: 0) {
+        VStack(spacing: 10) {
             HStack {
                 Button(action: onAskCoach) {
                     HStack(spacing: 8) {
@@ -167,37 +168,41 @@ struct WhoopleQuickAddMenu: View {
                         Text("Past chats with Coach")
                             .font(WhoopType.caption(12))
                     }
-                    .foregroundStyle(WhoopleRestylePalette.secondaryText(colorScheme))
+                    .foregroundStyle(WhoopleRestylePalette.primaryText(colorScheme))
                 }
                 .buttonStyle(.plain)
                 Spacer()
             }
-            .padding(.horizontal, 24)
-            .padding(.bottom, 12)
+            .padding(.horizontal, 4)
 
-            HStack(spacing: 10) {
-                TextField("Ask Coach anything", text: $coachDraft)
-                    .font(WhoopType.body(15))
-                    .foregroundStyle(WhoopleRestylePalette.primaryText(colorScheme))
-                    .focused($coachFocused)
-                    .submitLabel(.send)
-                    .onSubmit { submitCoach() }
-                Button(action: submitCoach) {
-                    Image(systemName: "arrow.up.circle.fill")
-                        .font(.system(size: 26))
-                        .foregroundStyle(WhoopleRestylePalette.ink.opacity(0.35))
+            HStack(alignment: .center, spacing: 14) {
+                HStack(spacing: 10) {
+                    TextField("Ask Coach anything", text: $coachDraft)
+                        .font(WhoopType.body(15))
+                        .foregroundStyle(WhoopleRestylePalette.primaryText(colorScheme))
+                        .focused($coachFocused)
+                        .submitLabel(.send)
+                        .onSubmit { submitCoach() }
+                    Button(action: submitCoach) {
+                        Image(systemName: "arrow.up.circle.fill")
+                            .font(.system(size: 26))
+                            .foregroundStyle(WhoopleRestylePalette.ink.opacity(0.35))
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(coachDraft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                 }
-                .buttonStyle(.plain)
-                .disabled(coachDraft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                .padding(.horizontal, 16)
+                .padding(.vertical, 14)
+                .background(
+                    Capsule(style: .continuous)
+                        .fill(colorScheme == .dark ? Color.white.opacity(0.08) : Color.white.opacity(0.88))
+                )
+
+                WhoopleQuickAddFAB(action: close)
             }
             .padding(.horizontal, 16)
-            .padding(.vertical, 14)
-            .background(
-                Capsule(style: .continuous)
-                    .fill(colorScheme == .dark ? Color.white.opacity(0.08) : Color.white.opacity(0.88))
-            )
-            .padding(.horizontal, 16)
-            .padding(.bottom, 14)
+            .padding(.bottom, 10)
+            .padding(.top, 6)
             .background(
                 WhoopleRestylePalette.sheetBackground(colorScheme)
                     .ignoresSafeArea(edges: .bottom)
@@ -217,6 +222,42 @@ struct WhoopleQuickAddMenu: View {
         rowsVisible = false
         isOpen = false
         onDismiss()
+    }
+}
+
+/// Cyan + position control: shows an X while quick-add is open (mockup 02).
+struct WhoopleQuickAddFAB: View {
+    var action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            ZStack {
+                Circle()
+                    .fill(
+                        RadialGradient(
+                            colors: [
+                                WhoopleRestylePalette.accentCyan.opacity(0.55),
+                                WhoopleRestylePalette.accentCyan.opacity(0.12),
+                                .clear,
+                            ],
+                            center: .center,
+                            startRadius: 4,
+                            endRadius: 30
+                        )
+                    )
+                    .frame(width: 56, height: 56)
+                Circle()
+                    .fill(WhoopleRestylePalette.accentCyan)
+                    .frame(width: 48, height: 48)
+                    .shadow(color: WhoopleRestylePalette.accentCyan.opacity(0.55), radius: 12, y: 4)
+                Image(systemName: "plus")
+                    .font(.system(size: 22, weight: .semibold))
+                    .foregroundStyle(.white)
+                    .rotationEffect(.degrees(45))
+            }
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Close quick add")
     }
 }
 

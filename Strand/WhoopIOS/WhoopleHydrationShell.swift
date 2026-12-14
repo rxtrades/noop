@@ -88,7 +88,7 @@ struct WhoopleHydrationShell: View {
                         VStack(alignment: .leading, spacing: 22) {
                             sevenDayBars
                             todayLogList
-                            Color.clear.frame(height: tabBarInset + 8)
+                            Color.clear.frame(height: tabBarInset + 24)
                         }
                     }
                     .padding(.top, 24)
