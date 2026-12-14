@@ -17,6 +17,17 @@ struct WhoopFoodTabView: View {
 
     private var today: [Meal] { food.meals(on: Date()) }
     private var totals: Nutrients { food.totals(on: Date()) }
+
+    private var heroTotals: Nutrients {
+        guard WhoopleRestyleDemo.isActive else { return totals }
+        return Nutrients(
+            carbs: WhoopleRestyleDemo.demoCarbsG,
+            sugar: WhoopleRestyleDemo.demoSugarG,
+            fiber: WhoopleRestyleDemo.demoFiberG,
+            protein: totals.protein,
+            fat: totals.fat
+        )
+    }
     private var earlier: [Meal] {
         let cal = Calendar.current
         return Array(food.meals.filter { !cal.isDateInToday($0.date) }.prefix(10))
@@ -29,7 +40,7 @@ struct WhoopFoodTabView: View {
                 VStack(alignment: .leading, spacing: 14) {
                     header
                     WhoopleGlassCard {
-                        FoodDaySoFarGlass(totals: totals, target: effectiveTarget)
+                        FoodDaySoFarGlass(totals: heroTotals, target: effectiveTarget)
                     }
                     Spacer(minLength: 320)
                 }
@@ -94,7 +105,7 @@ struct WhoopFoodTabView: View {
                     .font(.system(size: 16, weight: .semibold))
                     .foregroundStyle(.white)
                     .frame(width: 40, height: 40)
-                    .background(Circle().fill(WhoopleRestylePalette.glassFill))
+                    .background(Circle().fill(WhoopleRestylePalette.glassFill(colorScheme)))
             }
             .accessibilityLabel("Food settings")
         }
@@ -111,7 +122,7 @@ struct WhoopFoodTabView: View {
                     .background(
                         RoundedRectangle(cornerRadius: 22, style: .continuous)
                             .fill(Color.white.opacity(colorScheme == .dark ? 0.06 : 0.55))
-                            .overlay(RoundedRectangle(cornerRadius: 22).stroke(WhoopleRestylePalette.glassBorder.opacity(0.35), lineWidth: 0.6))
+                            .overlay(RoundedRectangle(cornerRadius: 22).stroke(WhoopleRestylePalette.glassBorder(colorScheme).opacity(0.35), lineWidth: 0.6))
                     )
             }
             .buttonStyle(.plain)
@@ -170,9 +181,13 @@ struct FoodDaySoFarGlass: View {
                 metricCol("NET CARBS", totals.netCarbs)
             }
             FoodPillBar(fraction: target > 0 ? min(1, totals.carbs / target) : 0, tint: .white, height: 6, delay: 0)
-            HStack {
-                Text("Carbs \(FoodStyle.grams(totals.carbs)) of \(Int(target)) g")
-                    .font(WhoopType.caption(11)).foregroundStyle(.white.opacity(0.75))
+            HStack(alignment: .top) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Carbs \(FoodStyle.grams(totals.carbs)) of \(Int(target)) g")
+                        .font(WhoopType.caption(11)).foregroundStyle(.white.opacity(0.75))
+                    Text("Fiber \(FoodStyle.grams(totals.fiber)) g")
+                        .font(WhoopType.caption(11)).foregroundStyle(.white.opacity(0.7))
+                }
                 Spacer()
                 Text("Sugar \(Int((totals.carbs > 0 ? totals.sugar / totals.carbs * 100 : 0).rounded()))% of carbs")
                     .font(WhoopType.caption(11)).foregroundStyle(.white.opacity(0.65))
@@ -202,13 +217,14 @@ struct FoodMealRestyleRow: View {
     var body: some View {
         HStack(alignment: .top, spacing: 12) {
             FoodPhoto(url: photoURL)
-                .frame(width: 72, height: 72)
-                .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                .frame(width: 88, height: 88)
+                .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
             VStack(alignment: .leading, spacing: 6) {
                 Text(meal.title)
                     .font(WhoopType.cardTitle(15))
                     .foregroundStyle(WhoopleRestylePalette.primaryText(colorScheme))
                     .lineLimit(2)
+                    .fixedSize(horizontal: false, vertical: true)
                 Text("\(meal.type.title), \(meal.date.formatted(date: .omitted, time: .shortened))")
                     .font(WhoopType.caption(11))
                     .foregroundStyle(WhoopleRestylePalette.secondaryText(colorScheme))
@@ -218,11 +234,8 @@ struct FoodMealRestyleRow: View {
                         .foregroundStyle(FoodStyle.flag)
                 }
                 HStack(spacing: 8) {
-                    macroPill("Carbs \(FoodStyle.grams(meal.totals.carbs)) g", WhoopleRestylePalette.heroTealDeep)
-                    macroPill("Sugar \(FoodStyle.grams(meal.totals.sugar)) g", WhoopleRestylePalette.heroAmber)
-                    if meal.totals.netCarbs != meal.totals.carbs {
-                        macroPill("Net \(FoodStyle.grams(meal.totals.netCarbs)) g", WhoopleRestylePalette.secondary)
-                    }
+                    macroPill("Carbs \(FoodStyle.grams(meal.totals.carbs)) g", WhoopleRestylePalette.ink, lightText: false)
+                    macroPill("Sugar \(FoodStyle.grams(meal.totals.sugar)) g", WhoopleRestylePalette.heroAmber, lightText: true)
                 }
             }
             Spacer(minLength: 0)
@@ -231,17 +244,17 @@ struct FoodMealRestyleRow: View {
         .background(
             RoundedRectangle(cornerRadius: 22, style: .continuous)
                 .fill(Color.white.opacity(colorScheme == .dark ? 0.06 : 0.55))
-                .overlay(RoundedRectangle(cornerRadius: 22).stroke(WhoopleRestylePalette.glassBorder.opacity(0.35), lineWidth: 0.6))
+                .overlay(RoundedRectangle(cornerRadius: 22).stroke(WhoopleRestylePalette.glassBorder(colorScheme).opacity(0.35), lineWidth: 0.6))
         )
     }
 
-    private func macroPill(_ text: String, _ fill: Color) -> some View {
+    private func macroPill(_ text: String, _ fill: Color, lightText: Bool) -> some View {
         Text(text)
             .font(WhoopType.caption(10))
-            .foregroundStyle(colorScheme == .dark ? .white : WhoopleRestylePalette.ink)
-            .padding(.horizontal, 8)
-            .padding(.vertical, 4)
-            .background(Capsule().fill(fill.opacity(colorScheme == .dark ? 0.35 : 0.25)))
+            .foregroundStyle(lightText ? WhoopleRestylePalette.ink : .white)
+            .padding(.horizontal, 10)
+            .padding(.vertical, 5)
+            .background(Capsule().fill(fill.opacity(lightText ? 0.85 : 1)))
             .lineLimit(1)
     }
 }

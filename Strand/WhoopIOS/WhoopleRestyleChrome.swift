@@ -24,8 +24,13 @@ enum WhoopleRestylePalette {
     static let ringRecovery = Color(hex: "#B8F2CB")
     static let ringStrain = Color(hex: "#86D7FF")
 
-    static let glassFill = Color.white.opacity(0.13)
-    static let glassBorder = Color.white.opacity(0.22)
+    static func glassFill(_ scheme: ColorScheme) -> Color {
+        scheme == .dark ? Color.white.opacity(0.13) : Color.white.opacity(0.38)
+    }
+
+    static func glassBorder(_ scheme: ColorScheme) -> Color {
+        scheme == .dark ? Color.white.opacity(0.22) : Color.white.opacity(0.55)
+    }
     static let glassRadius: CGFloat = 25
 
     static let sheetTopRadius: CGFloat = 34
@@ -69,10 +74,14 @@ struct WhoopleHeroBackground: View {
                     endPoint: .bottomTrailing
                 )
                 RadialGradient(
-                    colors: [WhoopleRestylePalette.heroAmber.opacity(0.35), .clear],
-                    center: .topTrailing,
-                    startRadius: 20,
-                    endRadius: 340
+                    colors: [
+                        Color(hex: "#FF8A65").opacity(0.55),
+                        WhoopleRestylePalette.heroAmber.opacity(0.35),
+                        .clear,
+                    ],
+                    center: UnitPoint(x: 0.92, y: 0.08),
+                    startRadius: 8,
+                    endRadius: 380
                 )
             } else {
                 LinearGradient(
@@ -132,6 +141,7 @@ private struct WhoopleGrainRNG {
 // MARK: - Glass + cream sheet
 
 struct WhoopleGlassCard<Content: View>: View {
+    @Environment(\.colorScheme) private var colorScheme
     @ViewBuilder var content: () -> Content
     var cornerRadius: CGFloat = WhoopleRestylePalette.glassRadius
 
@@ -143,11 +153,11 @@ struct WhoopleGlassCard<Content: View>: View {
                     .fill(.ultraThinMaterial)
                     .background(
                         RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-                            .fill(WhoopleRestylePalette.glassFill)
+                            .fill(WhoopleRestylePalette.glassFill(colorScheme))
                     )
                     .overlay(
                         RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-                            .stroke(WhoopleRestylePalette.glassBorder, lineWidth: 0.8)
+                            .stroke(WhoopleRestylePalette.glassBorder(colorScheme), lineWidth: 0.8)
                     )
             }
     }
@@ -184,41 +194,110 @@ struct WhoopleInsightCard: View {
     var trailing: String?
 
     var body: some View {
-        HStack(alignment: .center, spacing: 14) {
-            Image(systemName: systemImage)
-                .font(.system(size: 18, weight: .semibold))
-                .foregroundStyle(WhoopleRestylePalette.accentCyan)
-                .frame(width: 40, height: 40)
-                .background(
-                    Circle()
-                        .fill(WhoopleRestylePalette.accentCyan.opacity(colorScheme == .dark ? 0.18 : 0.12))
-                )
-            VStack(alignment: .leading, spacing: 3) {
-                Text(title)
-                    .font(WhoopType.cardTitle(16))
-                    .foregroundStyle(WhoopleRestylePalette.primaryText(colorScheme))
-                if let subtitle {
-                    Text(subtitle)
-                        .font(WhoopType.caption(12))
+        WhoopleCreamCard {
+            HStack(alignment: .center, spacing: 14) {
+                Image(systemName: systemImage)
+                    .font(.system(size: 17, weight: .medium))
+                    .foregroundStyle(WhoopleRestylePalette.ink.opacity(0.75))
+                    .frame(width: 40, height: 40)
+                    .background(Circle().fill(Color.black.opacity(0.06)))
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(title)
+                        .font(WhoopType.cardTitle(16))
+                        .foregroundStyle(WhoopleRestylePalette.primaryText(colorScheme))
+                    if let subtitle {
+                        Text(subtitle)
+                            .font(WhoopType.caption(12))
+                            .foregroundStyle(WhoopleRestylePalette.secondaryText(colorScheme))
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+                Spacer(minLength: 8)
+                if let trailing {
+                    Text(trailing)
+                        .font(WhoopType.labelCaps(11))
+                        .textCase(.uppercase)
                         .foregroundStyle(WhoopleRestylePalette.secondaryText(colorScheme))
                 }
-            }
-            Spacer(minLength: 8)
-            if let trailing {
-                Text(trailing)
-                    .font(WhoopType.labelCaps(11))
-                    .textCase(.uppercase)
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 11, weight: .bold))
                     .foregroundStyle(WhoopleRestylePalette.secondaryText(colorScheme))
             }
-            Image(systemName: "chevron.right")
-                .font(.system(size: 11, weight: .bold))
-                .foregroundStyle(WhoopleRestylePalette.secondaryText(colorScheme))
         }
-        .padding(.vertical, 12)
     }
 }
 
 // MARK: - Rings + streak row
+
+/// Thin pastel arcs for restyle home (mockup 01).
+struct WhoopleRestyleMetricRing: View {
+    @Environment(\.colorScheme) private var colorScheme
+    var fraction: Double
+    var displayValue: Double
+    var format: (Double) -> String
+    var accent: Color
+    var valueSuffix: String?
+    var diameter: CGFloat = 88
+    var lineWidth: CGFloat = 3.5
+    var animationToken: Int = 0
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var animatedFraction: Double = 0
+    @State private var shownValue: Double = 0
+
+    private var track: Color {
+        colorScheme == .dark ? Color.white.opacity(0.14) : Color.white.opacity(0.52)
+    }
+
+    private var centerInk: Color {
+        colorScheme == .dark ? .white : WhoopleRestylePalette.ink
+    }
+
+    private var targetFraction: Double { min(max(fraction, 0), 1) }
+
+    var body: some View {
+        ZStack {
+            Circle()
+                .stroke(track, style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))
+            Circle()
+                .trim(from: 0, to: max(0.001, animatedFraction))
+                .stroke(accent, style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))
+                .rotationEffect(.degrees(-90))
+            HStack(alignment: .firstTextBaseline, spacing: 1) {
+                Text(format(shownValue))
+                    .font(WhoopType.ringValue(28))
+                    .foregroundStyle(centerInk)
+                    .monospacedDigit()
+                    .minimumScaleFactor(0.5)
+                    .lineLimit(1)
+                if let valueSuffix {
+                    Text(valueSuffix)
+                        .font(WhoopType.ringValue(15))
+                        .foregroundStyle(centerInk)
+                }
+            }
+        }
+        .frame(width: diameter, height: diameter)
+        .onAppear { animateToTarget() }
+        .onChange(of: animationToken) { _, _ in animateToTarget() }
+        .onChange(of: targetFraction) { _, _ in animateToTarget() }
+        .onChange(of: displayValue) { _, _ in animateToTarget() }
+    }
+
+    private func animateToTarget() {
+        if reduceMotion {
+            animatedFraction = targetFraction
+            shownValue = displayValue
+            return
+        }
+        animatedFraction = 0
+        shownValue = 0
+        withAnimation(WhoopIOSDesign.ringFill) {
+            animatedFraction = targetFraction
+            shownValue = displayValue
+        }
+    }
+}
 
 struct WhoopleRestyleRingColumn: View {
     @Environment(\.colorScheme) private var colorScheme
@@ -228,18 +307,18 @@ struct WhoopleRestyleRingColumn: View {
     var format: (Double) -> String
     var accent: Color
     var valueSuffix: String?
+    var animationToken: Int = 0
 
     var body: some View {
         VStack(spacing: 10) {
-            WhoopMetricRing(
+            WhoopleRestyleMetricRing(
                 fraction: fraction,
                 displayValue: displayValue,
                 format: format,
                 accent: accent,
-                size: .home,
-                valueSuffix: valueSuffix
+                valueSuffix: valueSuffix,
+                animationToken: animationToken
             )
-            .environment(\.colorScheme, colorScheme)
             Text(label)
                 .font(WhoopType.labelCaps())
                 .tracking(WhoopType.labelTracking)
@@ -293,16 +372,30 @@ struct WhoopleMoveBreakStreakRow: View {
             ForEach(0..<min(7, completed.count), id: \.self) { idx in
                 VStack(spacing: 6) {
                     ZStack {
-                        Circle()
-                            .stroke(WhoopleRestylePalette.secondaryText(colorScheme).opacity(0.35), lineWidth: 1.5)
-                            .frame(width: 32, height: 32)
-                        if completed[idx] {
+                        if colorScheme == .dark {
                             Circle()
-                                .fill(WhoopleRestylePalette.accentCyan)
+                                .stroke(WhoopleRestylePalette.secondaryText(colorScheme).opacity(0.35), lineWidth: 1.5)
                                 .frame(width: 32, height: 32)
-                            Image(systemName: "checkmark")
-                                .font(.system(size: 13, weight: .bold))
-                                .foregroundStyle(.white)
+                            if completed[idx] {
+                                Circle()
+                                    .fill(WhoopleRestylePalette.accentCyan)
+                                    .frame(width: 32, height: 32)
+                                Image(systemName: "checkmark")
+                                    .font(.system(size: 13, weight: .bold))
+                                    .foregroundStyle(.white)
+                            }
+                        } else {
+                            Circle()
+                                .stroke(Color.white.opacity(0.85), lineWidth: 1.5)
+                                .frame(width: 32, height: 32)
+                            if completed[idx] {
+                                Circle()
+                                    .fill(Color.white.opacity(0.22))
+                                    .frame(width: 32, height: 32)
+                                Image(systemName: "checkmark")
+                                    .font(.system(size: 12, weight: .semibold))
+                                    .foregroundStyle(.white)
+                            }
                         }
                     }
                     Text(labels[idx])
@@ -354,7 +447,7 @@ struct WhoopleFloatingChrome: View {
                     .fill(WhoopleRestylePalette.tabCapsuleFill(colorScheme))
                     .overlay(
                         Capsule(style: .continuous)
-                            .stroke(WhoopleRestylePalette.glassBorder.opacity(0.5), lineWidth: 0.6)
+                            .stroke(WhoopleRestylePalette.glassBorder(colorScheme).opacity(0.5), lineWidth: 0.6)
                     )
             }
 
@@ -494,7 +587,7 @@ struct WhoopleCreamCard<Content: View>: View {
                     .fill(Color.white.opacity(colorScheme == .dark ? 0.07 : 0.58))
                     .overlay(
                         RoundedRectangle(cornerRadius: 22, style: .continuous)
-                            .stroke(WhoopleRestylePalette.glassBorder.opacity(colorScheme == .dark ? 0.35 : 0.45), lineWidth: 0.6)
+                            .stroke(WhoopleRestylePalette.glassBorder(colorScheme).opacity(colorScheme == .dark ? 0.35 : 0.45), lineWidth: 0.6)
                     )
             )
     }

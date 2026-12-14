@@ -252,7 +252,7 @@ struct StrandiOSApp: App {
                 // v5 L3: the shared stress check-in nudge surface, so the Breathe screen's passive
                 // card observes the SAME instance the central detector (AppModel.evaluateStress) posts to.
                 .environment(\.stressNudgeCenter, model.stressNudgeCenter)
-                .preferredColorScheme(whoopHomeEnabled ? .dark : AppearanceMode.resolve(appearanceRaw).colorScheme)
+                .preferredColorScheme(AppearanceMode.resolve(appearanceRaw).colorScheme)
                 // Belt-and-suspenders: UIKit windows stay dark whenever Whoople chrome is on, so sheets,
                 // alerts and UIKit-backed lists cannot fall back to the phone's light appearance.
                 .onAppear { Self.applyWhoopleInterfaceStyle(whoopHomeEnabled) }
@@ -509,8 +509,10 @@ private struct iOSRootView: View {
         // seeded simulator build can be screenshotted deterministically for verification + marketing.
         // No-op in Release (whole branch is #if DEBUG) and when the arg is absent.
         if let demo = DemoScreens.requested {
-            // Inherit the app appearance (set via the Theme picker, or `-theme.appearance light|dark`
-            // in the launch arguments) so demo/marketing shots can be taken in either scheme.
+            // Inherit appearance via `theme.appearance` / `WhoopleRestyleDemo` launch args.
+            if DemoScreens.isWhoopleRestyleCapture {
+                return demo
+            }
             return AnyView(
                 NavigationStack {
                     demo
@@ -620,6 +622,12 @@ private struct iOSRootView: View {
 /// DEBUG-only screenshot harness. Maps `--demo-screen <name>` to a single screen so a seeded
 /// simulator build can be captured deterministically (verification + marketing). Stripped from Release.
 enum DemoScreens {
+    static var isWhoopleRestyleCapture: Bool {
+        let args = CommandLine.arguments
+        guard let i = args.firstIndex(of: "--demo-screen"), i + 1 < args.count else { return false }
+        return args[i + 1].lowercased().hasPrefix("restyle-")
+    }
+
     /// The screen named by `--demo-screen <name>`, or nil if the arg is absent/unknown.
     static var requested: AnyView? {
         let args = CommandLine.arguments
@@ -745,21 +753,23 @@ enum DemoScreens {
         case "foodmeal": return AnyView(MealDetailView(mealID: FoodDemo.dinnerID))
         case "food": return AnyView(WhoopFoodTabView())
         case "restyle-home":
-            return AnyView(WhoopleRestyleHomeView().preferredColorScheme(.light))
+            return AnyView(WhoopleRestyleScreenshotHost(chromeTab: 0) { WhoopleRestyleHomeView() })
         case "restyle-home-dark":
-            return AnyView(WhoopleRestyleHomeView().preferredColorScheme(.dark))
+            return AnyView(WhoopleRestyleScreenshotHost(chromeTab: 0) { WhoopleRestyleHomeView() })
         case "restyle-quickadd":
-            return AnyView(WhoopleRestyleQuickAddDemoHost())
+            return AnyView(
+                WhoopleRestyleScreenshotHost(chromeTab: 0, quickAddOpen: true) { WhoopleRestyleHomeView() }
+            )
         case "restyle-food":
-            return AnyView(WhoopFoodTabView().preferredColorScheme(.light))
+            return AnyView(WhoopleRestyleScreenshotHost(chromeTab: 5) { WhoopFoodTabView() })
         case "restyle-hydration":
-            return AnyView(WhoopleHydrationShell().preferredColorScheme(.light))
+            return AnyView(WhoopleRestyleScreenshotHost(chromeTab: 1) { WhoopleHydrationShell() })
         case "restyle-move":
-            return AnyView(WhoopleMoveBreakView().preferredColorScheme(.light))
+            return AnyView(WhoopleRestyleScreenshotHost(chromeTab: 1) { WhoopleMoveBreakView() })
         case "restyle-health":
-            return AnyView(WhoopHealthTabView().preferredColorScheme(.light))
+            return AnyView(WhoopleRestyleScreenshotHost(chromeTab: 1) { WhoopHealthTabView() })
         case "restyle-insights":
-            return AnyView(WhoopInsightsView().preferredColorScheme(.light))
+            return AnyView(WhoopleRestyleScreenshotHost(chromeTab: 2) { WhoopInsightsView() })
         default:         return nil
         }
     }
@@ -848,25 +858,6 @@ private struct WhoopSleepDetailDemoHost: View {
     }
 }
 
-/// DEBUG host for `--demo-screen restyle-quickadd`: home with the quick-add overlay pinned open.
-private struct WhoopleRestyleQuickAddDemoHost: View {
-    @State private var open = true
-    var body: some View {
-        ZStack {
-            WhoopleRestyleHomeView().preferredColorScheme(.light)
-            WhoopleQuickAddMenu(
-                isOpen: $open,
-                moveBreakDue: true,
-                onMoveBreak: {},
-                onLogMeal: {},
-                onLogWater: {},
-                onAskCoach: {},
-                onDismiss: { open = false }
-            )
-        }
-        .onAppear { open = true }
-    }
-}
 #endif
 
 private struct OuraOnboardingDemoHost: View {

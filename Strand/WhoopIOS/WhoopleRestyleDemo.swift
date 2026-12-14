@@ -1,6 +1,7 @@
 #if os(iOS) && DEBUG
 import Foundation
 import StrandAnalytics
+import StrandDesign
 
 /// DEBUG screenshot harness (`-WhoopleRestyleDemo YES`). Seeds prefs for Whoople restyle mockups.
 enum WhoopleRestyleDemo {
@@ -12,6 +13,17 @@ enum WhoopleRestyleDemo {
     static let demoTotalFlOz = 72
     static let demoGoalFlOz = 130
 
+    /// Home rings (mockup 01 / 06).
+    static let ringSleepPct = 83.0
+    static let ringRecoveryPct = 67.0
+    static let ringStrainDisplay = 17.3
+
+    /// Food hero summary (mockup 03).
+    static let demoCarbsG = 123.0
+    static let demoSugarG = 16.2
+    static let demoFiberG = 19.4
+    static let demoNetCarbsG = 103.0
+
     /// Parse launch arguments and seed demo state. Call once from `StrandiOSApp.init` (DEBUG).
     static func applyLaunchArguments() {
         let args = ProcessInfo.processInfo.arguments
@@ -20,21 +32,43 @@ enum WhoopleRestyleDemo {
            args[idx + 1].uppercased() == "YES" {
             UserDefaults.standard.set(true, forKey: flagKey)
         }
+        applyAppearanceArguments()
         guard isActive else { return }
         seed()
+    }
+
+    private static func applyAppearanceArguments() {
+        let args = ProcessInfo.processInfo.arguments
+        if let idx = args.firstIndex(of: "-WhoopleRestyleAppearance"), idx + 1 < args.count {
+            let raw = args[idx + 1].lowercased()
+            switch raw {
+            case "light": UserDefaults.standard.set(AppearanceMode.light.rawValue, forKey: AppearanceMode.storageKey)
+            case "dark": UserDefaults.standard.set(AppearanceMode.dark.rawValue, forKey: AppearanceMode.storageKey)
+            default: break
+            }
+            return
+        }
+        if let idx = args.firstIndex(of: "--demo-screen"), idx + 1 < args.count,
+           args[idx + 1].lowercased() == "restyle-home-dark" {
+            UserDefaults.standard.set(AppearanceMode.dark.rawValue, forKey: AppearanceMode.storageKey)
+        }
     }
 
     /// UserDefaults + opt-in toggles for simulator captures. Hydration totals are surfaced by
     /// `WhoopleHydrationShell` when `isActive` until the user logs real drinks.
     static func seed() {
         let d = UserDefaults.standard
+        if d.string(forKey: AppearanceMode.storageKey) == nil {
+            d.set(AppearanceMode.light.rawValue, forKey: AppearanceMode.storageKey)
+        }
         d.set("Ryan", forKey: "noop.displayName")
         d.set(true, forKey: "WhoopleFoodDemo")
         d.set(true, forKey: HydrationStore.enabledKey)
         d.set(UnitSystem.imperial.rawValue, forKey: UnitPrefs.systemKey)
+        d.set(EffortScale.whoop.rawValue, forKey: UnitPrefs.effortScaleKey)
 
         d.set(true, forKey: "inactivity.enabled")
-        d.set(60, forKey: "inactivity.thresholdMinutes")
+        d.set(45, forKey: "inactivity.thresholdMinutes")
         d.set(true, forKey: "inactivity.activeHoursEnabled")
         d.set(9 * 60, forKey: "inactivity.activeStartMinutes")
         d.set(21 * 60, forKey: "inactivity.activeEndMinutes")
@@ -54,6 +88,13 @@ enum WhoopleRestyleDemo {
     static var isActive: Bool { false }
     static let demoTotalFlOz = 0
     static let demoGoalFlOz = 0
+    static let ringSleepPct = 0.0
+    static let ringRecoveryPct = 0.0
+    static let ringStrainDisplay = 0.0
+    static let demoCarbsG = 0.0
+    static let demoSugarG = 0.0
+    static let demoFiberG = 0.0
+    static let demoNetCarbsG = 0.0
     static func applyLaunchArguments() {}
 }
 #endif

@@ -44,25 +44,35 @@ struct WhoopleHydrationShell: View {
 
             ScrollView {
                 VStack(spacing: 0) {
-                    Text("Hydration")
-                        .font(WhoopType.cardTitle(20))
-                        .foregroundStyle(WhoopleRestylePalette.primaryText(colorScheme))
-                        .frame(maxWidth: .infinity)
-                        .padding(.top, 12)
-                        .padding(.bottom, 16)
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text("Hydration")
+                            .font(WhoopType.title(30))
+                            .foregroundStyle(.white)
+                        Text("Your fluid intake today, on this iPhone only.")
+                            .font(WhoopType.body(14))
+                            .foregroundStyle(.white.opacity(0.82))
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, 20)
+                    .padding(.top, 8)
+                    .padding(.bottom, 16)
 
                     WhoopleGlassCard {
                         VStack(spacing: 12) {
-                            WhoopMetricRing(
+                            WhoopleRestyleMetricRing(
                                 fraction: ringFraction,
                                 displayValue: displayValue,
                                 format: displayFormat,
-                                accent: WhoopleRestylePalette.accentCyan,
-                                size: .home,
-                                valueSuffix: displaySuffix
+                                accent: WhoopleRestylePalette.ringStrain,
+                                valueSuffix: displaySuffix,
+                                diameter: 100,
+                                lineWidth: 3.5
                             )
                             Text("of \(HydrationGoal.formatTotal(ml: Double(goalML), system: volumeSystem))")
                                 .font(WhoopType.caption(12))
+                                .foregroundStyle(WhoopleRestylePalette.secondaryText(colorScheme))
+                            Text("\(Int((fraction * 100).rounded()))% of today's goal")
+                                .font(WhoopType.caption(11))
                                 .foregroundStyle(WhoopleRestylePalette.secondaryText(colorScheme))
                         }
                         .frame(maxWidth: .infinity)
@@ -121,15 +131,19 @@ struct WhoopleHydrationShell: View {
                 Button {
                     Task { await add(ml: chip.ml) }
                 } label: {
-                    Text(chip.title)
-                        .font(WhoopType.caption(12))
-                        .foregroundStyle(WhoopleRestylePalette.primaryText(colorScheme))
-                        .padding(.horizontal, 14)
-                        .padding(.vertical, 10)
-                        .background(
-                            Capsule(style: .continuous)
-                                .fill(colorScheme == .dark ? Color.white.opacity(0.1) : Color.white.opacity(0.65))
-                        )
+                    HStack(spacing: 6) {
+                        Image(systemName: "drop")
+                            .font(.system(size: 12, weight: .medium))
+                        Text(chip.title)
+                            .font(WhoopType.caption(12))
+                    }
+                    .foregroundStyle(WhoopleRestylePalette.primaryText(colorScheme))
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 10)
+                    .background(
+                        Capsule(style: .continuous)
+                            .fill(colorScheme == .dark ? Color.white.opacity(0.1) : Color.white.opacity(0.72))
+                    )
                 }
                 .buttonStyle(.plain)
             }
@@ -243,6 +257,37 @@ struct WhoopleHydrationShell: View {
         totalML = await repo.hydrationTotal(day: Repository.localDayKey(Date()))
         history = await repo.hydrationHistory(days: 7)
         entries = repo.hydrationEntries()
+        if WhoopleRestyleDemo.isActive {
+            if history.isEmpty { history = Self.demoHistory() }
+            if entries.isEmpty { entries = Self.demoEntries() }
+        }
+    }
+
+    private static func demoHistory() -> [(day: String, value: Double)] {
+        let cal = Calendar.current
+        return (0..<7).reversed().map { offset in
+            let d = cal.date(byAdding: .day, value: -offset, to: Date()) ?? Date()
+            let key = Repository.localDayKey(d)
+            let ml = offset == 0
+                ? Double(HydrationGoal.millilitres(fromFluidOunces: Double(WhoopleRestyleDemo.demoTotalFlOz)))
+                : Double(1200 + offset * 80)
+            return (key, ml)
+        }
+    }
+
+    private static func demoEntries() -> [HydrationEntry] {
+        let cal = Calendar.current
+        let now = Date()
+        func at(_ h: Int, _ m: Int) -> Date {
+            cal.date(bySettingHour: h, minute: m, second: 0, of: now) ?? now
+        }
+        let oz = HydrationGoal.millilitres(fromFluidOunces: 1)
+        return [
+            HydrationEntry(amountMl: 12 * oz, loggedAt: at(8, 10)),
+            HydrationEntry(amountMl: 8 * oz, loggedAt: at(10, 30)),
+            HydrationEntry(amountMl: 16 * oz, loggedAt: at(12, 45)),
+            HydrationEntry(amountMl: 8 * oz, loggedAt: at(15, 5)),
+        ]
     }
 }
 

@@ -22,7 +22,7 @@ enum WhoopleSeatedMinutes {
     }
 }
 
-/// Move-break screen (mockup 05): seated ring hero, actions, cream-sheet timeline + settings.
+/// Move-break screen (mockup 05): seated ring hero, actions inside glass, cream-sheet timeline.
 struct WhoopleMoveBreakView: View {
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.dismiss) private var dismiss
@@ -35,12 +35,6 @@ struct WhoopleMoveBreakView: View {
     private var threshold: Int { max(inactivity.thresholdMinutes, 1) }
     private var ringFraction: Double { min(1, Double(seatedMinutes) / Double(threshold)) }
 
-    private var activeHoursLabel: String {
-        let start = Self.clockLabel(minutes: inactivity.activeStartMinutes)
-        let end = Self.clockLabel(minutes: inactivity.activeEndMinutes)
-        return "\(start) to \(end)"
-    }
-
     var body: some View {
         ZStack(alignment: .top) {
             WhoopleHeroBackground()
@@ -51,234 +45,208 @@ struct WhoopleMoveBreakView: View {
                     header
                         .padding(.horizontal, 20)
                         .padding(.top, 8)
-                        .padding(.bottom, 20)
+                        .padding(.bottom, 16)
 
                     WhoopleGlassCard {
-                        VStack(spacing: 18) {
-                            Text("Seated")
-                                .font(WhoopType.labelCaps())
-                                .textCase(.uppercase)
-                                .foregroundStyle(WhoopleRestylePalette.secondaryText(colorScheme))
-                            WhoopMetricRing(
+                        HStack(alignment: .center, spacing: 16) {
+                            WhoopleRestyleMetricRing(
                                 fraction: ringFraction,
                                 displayValue: Double(seatedMinutes),
                                 format: { String(format: "%.0f", $0) },
-                                accent: WhoopleRestylePalette.accentCyan,
-                                size: .detail,
-                                valueSuffix: "m"
+                                accent: WhoopleRestylePalette.heroAmber,
+                                valueSuffix: "min",
+                                diameter: 76,
+                                lineWidth: 3
                             )
-                            Text("You've been still for \(seatedMinutes) min")
-                                .font(WhoopType.body(15))
-                                .foregroundStyle(WhoopleRestylePalette.primaryText(colorScheme))
-                                .multilineTextAlignment(.center)
+                            VStack(alignment: .leading, spacing: 6) {
+                                Text("SEATED NOW")
+                                    .font(WhoopType.labelCaps(10))
+                                    .tracking(WhoopType.labelTracking)
+                                    .textCase(.uppercase)
+                                    .foregroundStyle(WhoopleRestylePalette.secondaryText(colorScheme))
+                                Text("Time for a move break")
+                                    .font(WhoopType.cardTitle(20))
+                                    .foregroundStyle(WhoopleRestylePalette.primaryText(colorScheme))
+                                    .fixedSize(horizontal: false, vertical: true)
+                                Text("Reminder after \(threshold) min.")
+                                    .font(WhoopType.caption(12))
+                                    .foregroundStyle(WhoopleRestylePalette.secondaryText(colorScheme))
+                            }
+                            Spacer(minLength: 0)
                         }
-                        .frame(maxWidth: .infinity)
+
+                        HStack(spacing: 10) {
+                            Button { onStartWalk?() } label: {
+                                HStack(spacing: 6) {
+                                    Image(systemName: "figure.walk")
+                                        .font(.system(size: 14, weight: .semibold))
+                                    Text("Start 3 min walk")
+                                        .font(WhoopType.cardTitle(15))
+                                }
+                                .frame(maxWidth: .infinity)
+                                .padding(.vertical, 14)
+                                .background(Capsule(style: .continuous).fill(Color.white))
+                                .foregroundStyle(WhoopleRestylePalette.ink)
+                            }
+                            .buttonStyle(.plain)
+
+                            Button { onSnooze?() } label: {
+                                Text("Snooze 10 min")
+                                    .font(WhoopType.cardTitle(15))
+                                    .frame(maxWidth: .infinity)
+                                    .padding(.vertical, 14)
+                                    .background(
+                                        Capsule(style: .continuous)
+                                            .stroke(WhoopleRestylePalette.glassBorder(colorScheme), lineWidth: 1)
+                                    )
+                                    .foregroundStyle(WhoopleRestylePalette.primaryText(colorScheme))
+                            }
+                            .buttonStyle(.plain)
+                        }
+                        .padding(.top, 14)
                     }
                     .padding(.horizontal, 20)
-
-                    HStack(spacing: 12) {
-                        Button {
-                            onStartWalk?()
-                        } label: {
-                            Text("Start 3 min walk")
-                                .font(WhoopType.cardTitle(16))
-                                .frame(maxWidth: .infinity)
-                                .padding(.vertical, 16)
-                                .background(
-                                    RoundedRectangle(cornerRadius: 18, style: .continuous)
-                                        .fill(WhoopleRestylePalette.accentCyan)
-                                )
-                                .foregroundStyle(.white)
-                        }
-                        .buttonStyle(.plain)
-
-                        Button {
-                            onSnooze?()
-                        } label: {
-                            Text("Snooze")
-                                .font(WhoopType.cardTitle(16))
-                                .frame(maxWidth: .infinity)
-                                .padding(.vertical, 16)
-                                .background(
-                                    RoundedRectangle(cornerRadius: 18, style: .continuous)
-                                        .stroke(WhoopleRestylePalette.glassBorder, lineWidth: 1)
-                                )
-                                .foregroundStyle(WhoopleRestylePalette.primaryText(colorScheme))
-                        }
-                        .buttonStyle(.plain)
-                    }
-                    .padding(.horizontal, 20)
-                    .padding(.top, 16)
 
                     WhoopleCreamSheet {
-                        VStack(alignment: .leading, spacing: 20) {
+                        VStack(alignment: .leading, spacing: 18) {
                             moveBreakTimeline
-                            settingsCard
-                            activeHoursCard
+                            HStack(spacing: 12) {
+                                remindAfterCard
+                                activeHoursCard
+                            }
                         }
                     }
-                    .padding(.top, 28)
+                    .padding(.top, 22)
                 }
             }
         }
-        .navigationBarHidden(true)
+        .toolbar(.hidden, for: .navigationBar)
     }
 
     private var header: some View {
-        HStack {
-            Button { dismiss() } label: {
-                Image(systemName: "chevron.left")
-                    .font(.system(size: 16, weight: .semibold))
-                    .foregroundStyle(WhoopleRestylePalette.primaryText(colorScheme))
-                    .frame(width: 40, height: 40)
+        VStack(alignment: .leading, spacing: 6) {
+            HStack {
+                Button { dismiss() } label: {
+                    Image(systemName: "chevron.left")
+                        .font(.system(size: 16, weight: .semibold))
+                        .foregroundStyle(.white)
+                        .frame(width: 40, height: 40)
+                        .background(Circle().fill(Color.black.opacity(0.2)))
+                }
+                .buttonStyle(.plain)
+                Spacer()
             }
-            .buttonStyle(.plain)
-            Spacer()
-            Text("Move break")
-                .font(WhoopType.cardTitle(17))
-                .foregroundStyle(WhoopleRestylePalette.primaryText(colorScheme))
-            Spacer()
-            Color.clear.frame(width: 40, height: 40)
+            Text("Move")
+                .font(WhoopType.title(32))
+                .foregroundStyle(.white)
+            Text("Stand up before the seated clock runs out.")
+                .font(WhoopType.body(14))
+                .foregroundStyle(.white.opacity(0.82))
         }
     }
 
     private var moveBreakTimeline: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text("Today's move breaks")
-                .font(WhoopType.labelCaps())
-                .textCase(.uppercase)
-                .foregroundStyle(WhoopleRestylePalette.secondaryText(colorScheme))
-            Text("4 of 5 taken")
-                .font(WhoopType.cardTitle(20))
-                .foregroundStyle(WhoopleRestylePalette.primaryText(colorScheme))
-            WhoopleMoveBreakStreakRow(
-                completed: WhoopleRestyleDemo.isActive
-                    ? [true, true, true, true, true, false, false]
-                    : Array(repeating: false, count: 7)
-            )
-            VStack(spacing: 0) {
-                timelineRow(time: "9:42 AM", title: "3 min walk", done: true)
-                Divider().opacity(0.25)
-                timelineRow(time: "11:15 AM", title: "3 min walk", done: true)
-                Divider().opacity(0.25)
-                timelineRow(time: "1:05 PM", title: "3 min walk", done: true)
-                Divider().opacity(0.25)
-                timelineRow(time: "3:30 PM", title: "3 min walk", done: true)
-                Divider().opacity(0.25)
-                timelineRow(time: "Next", title: "Due soon", done: false)
+        VStack(alignment: .leading, spacing: 10) {
+            HStack {
+                Text("Today's move breaks")
+                    .font(WhoopType.labelCaps())
+                    .textCase(.uppercase)
+                    .foregroundStyle(WhoopleRestylePalette.secondaryText(colorScheme))
+                Spacer()
+                Text("4 of 5 taken")
+                    .font(WhoopType.cardTitle(16))
+                    .foregroundStyle(WhoopleRestylePalette.accentCyan)
             }
-            .padding(.top, 4)
+            VStack(spacing: 0) {
+                timelineRow(time: "9:15 AM", title: "3 min walk", style: .done)
+                divider
+                timelineRow(time: "11:40 AM", title: "3 min walk", style: .done)
+                divider
+                timelineRow(time: "1:20 PM", title: "3 min walk", style: .done)
+                divider
+                timelineRow(time: "3:05 PM", title: "3 min walk", style: .done)
+                divider
+                timelineRow(time: "2:10 PM", title: "Skipped", style: .skipped)
+                divider
+                timelineRow(time: "Now", title: "Due now", style: .due)
+            }
         }
     }
 
-    private func timelineRow(time: String, title: String, done: Bool) -> some View {
-        HStack(spacing: 12) {
-            Image(systemName: done ? "checkmark.circle.fill" : "circle")
-                .foregroundStyle(done ? WhoopleRestylePalette.accentCyan : WhoopleRestylePalette.secondaryText(colorScheme))
+    private var divider: some View {
+        Rectangle().fill(WhoopleRestylePalette.secondaryText(colorScheme).opacity(0.15)).frame(height: 1)
+    }
+
+    private enum RowStyle { case done, skipped, due, upcoming }
+
+    private func timelineRow(time: String, title: String, style: RowStyle) -> some View {
+        HStack(alignment: .top, spacing: 12) {
+            timelineIcon(style)
             VStack(alignment: .leading, spacing: 2) {
-                Text(title)
-                    .font(WhoopType.body(15))
-                    .foregroundStyle(WhoopleRestylePalette.primaryText(colorScheme))
                 Text(time)
                     .font(WhoopType.caption(11))
                     .foregroundStyle(WhoopleRestylePalette.secondaryText(colorScheme))
+                Text(title)
+                    .font(WhoopType.body(15))
+                    .foregroundStyle(rowTitleColor(style))
             }
             Spacer()
         }
         .padding(.vertical, 10)
     }
 
-    private var settingsCard: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text("Remind after")
-                .font(WhoopType.labelCaps())
-                .textCase(.uppercase)
-                .foregroundStyle(WhoopleRestylePalette.secondaryText(colorScheme))
-            Picker("Remind after", selection: $inactivity.thresholdMinutes) {
-                ForEach(SedentaryDetector.sensitivityPresetsMinutes, id: \.self) { m in
-                    Text("\(m) min").tag(m)
-                }
-            }
-            .pickerStyle(.segmented)
+    private func rowTitleColor(_ style: RowStyle) -> Color {
+        switch style {
+        case .due: return WhoopleRestylePalette.heroAmber
+        case .skipped: return WhoopleRestylePalette.secondaryText(colorScheme)
+        default: return WhoopleRestylePalette.primaryText(colorScheme)
         }
-        .padding(16)
-        .background(
-            RoundedRectangle(cornerRadius: 18, style: .continuous)
-                .fill(colorScheme == .dark ? Color.white.opacity(0.06) : Color.black.opacity(0.04))
-        )
     }
 
-    private var activeHoursCard: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Toggle(isOn: $inactivity.activeHoursEnabled) {
-                Text("Active hours")
+    @ViewBuilder private func timelineIcon(_ style: RowStyle) -> some View {
+        switch style {
+        case .done:
+            ZStack {
+                Circle().fill(WhoopleRestylePalette.ink.opacity(0.85)).frame(width: 22, height: 22)
+                Image(systemName: "checkmark").font(.system(size: 11, weight: .bold)).foregroundStyle(.white)
+            }
+        case .skipped:
+            Circle().stroke(WhoopleRestylePalette.secondaryText(colorScheme).opacity(0.4), lineWidth: 1.5)
+                .frame(width: 22, height: 22)
+        case .due:
+            Circle().stroke(WhoopleRestylePalette.heroAmber, lineWidth: 2).frame(width: 22, height: 22)
+        case .upcoming:
+            Circle().stroke(WhoopleRestylePalette.secondaryText(colorScheme).opacity(0.35), lineWidth: 1.5)
+                .frame(width: 22, height: 22)
+        }
+    }
+
+    private var remindAfterCard: some View {
+        WhoopleCreamCard {
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Remind after")
+                    .font(WhoopType.labelCaps(10))
+                    .textCase(.uppercase)
+                    .foregroundStyle(WhoopleRestylePalette.secondaryText(colorScheme))
+                Text("\(threshold) min seated")
                     .font(WhoopType.cardTitle(16))
                     .foregroundStyle(WhoopleRestylePalette.primaryText(colorScheme))
             }
-            .tint(WhoopleRestylePalette.accentCyan)
-            if inactivity.activeHoursEnabled {
-                HStack {
-                    DatePicker(
-                        "Start",
-                        selection: activeStartBinding,
-                        displayedComponents: .hourAndMinute
-                    )
-                    .labelsHidden()
-                    Text("to")
-                        .font(WhoopType.body(14))
-                        .foregroundStyle(WhoopleRestylePalette.secondaryText(colorScheme))
-                    DatePicker(
-                        "End",
-                        selection: activeEndBinding,
-                        displayedComponents: .hourAndMinute
-                    )
-                    .labelsHidden()
-                }
-                Text(activeHoursLabel)
-                    .font(WhoopType.caption(12))
+        }
+    }
+
+    private var activeHoursCard: some View {
+        WhoopleCreamCard {
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Active hours")
+                    .font(WhoopType.labelCaps(10))
+                    .textCase(.uppercase)
                     .foregroundStyle(WhoopleRestylePalette.secondaryText(colorScheme))
+                Text("9 AM to 9 PM")
+                    .font(WhoopType.cardTitle(16))
+                    .foregroundStyle(WhoopleRestylePalette.primaryText(colorScheme))
             }
         }
-        .padding(16)
-        .background(
-            RoundedRectangle(cornerRadius: 18, style: .continuous)
-                .fill(colorScheme == .dark ? Color.white.opacity(0.06) : Color.black.opacity(0.04))
-        )
-    }
-
-    private var activeStartBinding: Binding<Date> {
-        Binding(
-            get: { Self.date(fromMinutes: inactivity.activeStartMinutes) },
-            set: { inactivity.activeStartMinutes = Self.minutes(from: $0) }
-        )
-    }
-
-    private var activeEndBinding: Binding<Date> {
-        Binding(
-            get: { Self.date(fromMinutes: inactivity.activeEndMinutes) },
-            set: { inactivity.activeEndMinutes = Self.minutes(from: $0) }
-        )
-    }
-
-    private static func date(fromMinutes minutes: Int) -> Date {
-        let cal = Calendar.current
-        let h = minutes / 60
-        let m = minutes % 60
-        return cal.date(bySettingHour: h, minute: m, second: 0, of: Date()) ?? Date()
-    }
-
-    private static func minutes(from date: Date) -> Int {
-        let c = Calendar.current.dateComponents([.hour, .minute], from: date)
-        return (c.hour ?? 0) * 60 + (c.minute ?? 0)
-    }
-
-    private static func clockLabel(minutes: Int) -> String {
-        let h24 = minutes / 60
-        let m = minutes % 60
-        let h12 = ((h24 + 11) % 12) + 1
-        let suffix = h24 < 12 ? "AM" : "PM"
-        if m == 0 { return "\(h12) \(suffix)" }
-        return "\(h12):\(String(format: "%02d", m)) \(suffix)"
     }
 }
 

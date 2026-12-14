@@ -60,13 +60,19 @@ shot() {
   xcrun simctl io "$UDID" screenshot "$OUT/${name}.png"
 }
 
-shot "01-home-light" "restyle-home"
-shot "02-quick-add" "restyle-quickadd"
-shot "03-food" "restyle-food"
-shot "04-hydration" "restyle-hydration"
-shot "05-move" "restyle-move"
-shot "06-home-dusk" "restyle-home-dark"
-shot "07-health" "restyle-health"
-shot "08-insights" "restyle-insights"
+xcrun simctl ui "$UDID" appearance light
+
+shot "01-home-light" "restyle-home" "-WhoopleRestyleAppearance" "light"
+shot "02-quick-add" "restyle-quickadd" "-WhoopleRestyleAppearance" "light"
+shot "03-food" "restyle-food" "-WhoopleRestyleAppearance" "light"
+shot "04-hydration" "restyle-hydration" "-WhoopleRestyleAppearance" "light"
+shot "05-move" "restyle-move" "-WhoopleRestyleAppearance" "light"
+
+xcrun simctl ui "$UDID" appearance dark
+shot "06-home-dusk" "restyle-home-dark" "-WhoopleRestyleAppearance" "dark"
+
+xcrun simctl ui "$UDID" appearance light
+shot "07-health" "restyle-health" "-WhoopleRestyleAppearance" "light"
+shot "08-insights" "restyle-insights" "-WhoopleRestyleAppearance" "light"
 
 echo "Screenshots in $OUT"

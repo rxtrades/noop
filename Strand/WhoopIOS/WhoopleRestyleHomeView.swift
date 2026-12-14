@@ -48,13 +48,27 @@ struct WhoopleRestyleHomeView: View {
         return String(c).uppercased()
     }
 
-    private var sleepFraction: Double {
-        let perf = restScore ?? displayDay.flatMap { AnalyticsEngine.Rest.composite(daily: $0) }
-        return (perf ?? 0) / 100
+    private var resolvedSleepPerf: Double? {
+        if let p = restScore ?? displayDay.flatMap({ AnalyticsEngine.Rest.composite(daily: $0) }) { return p }
+        return WhoopleRestyleDemo.isActive ? WhoopleRestyleDemo.ringSleepPct : nil
     }
 
-    private var recoveryFraction: Double { (displayDay?.recovery ?? 0) / 100 }
-    private var strainFraction: Double { WhoopleStrain.fraction(stored: displayDay?.strain) }
+    private var resolvedRecovery: Double? {
+        if let r = displayDay?.recovery { return r }
+        return WhoopleRestyleDemo.isActive ? WhoopleRestyleDemo.ringRecoveryPct : nil
+    }
+
+    private var resolvedStrainStored: Double? {
+        if let s = displayDay?.strain { return s }
+        return WhoopleRestyleDemo.isActive ? WhoopleRestyleDemo.ringStrainDisplay : nil
+    }
+
+    private func strainRingFraction(for value: Double) -> Double {
+        if displayDay?.strain != nil {
+            return WhoopleStrain.fraction(stored: value)
+        }
+        return WhoopleStrain.fraction(whoopScale: value)
+    }
 
     private var foodToday: [Meal] { food.meals(on: Date()) }
     private var foodTotals: Nutrients { food.totals(on: Date()) }
@@ -74,26 +88,30 @@ struct WhoopleRestyleHomeView: View {
     }
 
     var body: some View {
-        ZStack(alignment: .top) {
-            WhoopleHeroBackground().ignoresSafeArea()
+        GeometryReader { geo in
+            let sheetHeight = min(360, geo.size.height * 0.44)
+            ZStack(alignment: .top) {
+                WhoopleHeroBackground().ignoresSafeArea()
 
-            ScrollView {
-                VStack(alignment: .leading, spacing: 16) {
-                    topChrome
-                    greetingBlock
-                    ringsCard
-                    moveBreakCard
-                    logMealPill
-                    Spacer(minLength: 280)
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 16) {
+                        topChrome
+                        greetingBlock
+                        ringsCard
+                        moveBreakCard
+                        logMealPill
+                        Spacer(minLength: sheetHeight + 20)
+                    }
+                    .padding(.horizontal, 14)
+                    .padding(.top, 6)
                 }
-                .padding(.horizontal, 14)
-                .padding(.top, 6)
-            }
-            .scrollIndicators(.hidden)
+                .scrollIndicators(.hidden)
 
-            VStack {
-                Spacer(minLength: 0)
-                insightsSheet
+                VStack {
+                    Spacer(minLength: 0)
+                    insightsSheet
+                        .frame(height: sheetHeight)
+                }
             }
         }
         .background(WhoopleRestylePalette.canvasBackground(colorScheme).ignoresSafeArea())
@@ -122,7 +140,7 @@ struct WhoopleRestyleHomeView: View {
                         .font(.system(size: 17, weight: .regular))
                         .foregroundStyle(.white)
                         .frame(width: 40, height: 40)
-                        .background(Circle().fill(WhoopleRestylePalette.glassFill))
+                        .background(Circle().fill(WhoopleRestylePalette.glassFill(colorScheme)))
                     Text("2")
                         .font(.system(size: 10, weight: .bold))
                         .foregroundStyle(.white)
@@ -174,28 +192,32 @@ struct WhoopleRestyleHomeView: View {
         }
     }
 
-    private var sleepRing: some View {
-        let perf = restScore ?? displayDay.flatMap { AnalyticsEngine.Rest.composite(daily: $0) }
-        let has = perf != nil
-        return WhoopleRestyleRingColumn(
-            label: "Sleep",
-            fraction: has ? (perf! / 100) : 0,
-            displayValue: perf ?? 0,
-            format: { has ? "\(Int($0.rounded()))" : "—" },
-            accent: WhoopleRestylePalette.ringSleep,
-            valueSuffix: has ? "%" : nil
-        )
+    @ViewBuilder private var sleepRing: some View {
+        if let perf = resolvedSleepPerf {
+            WhoopleRestyleRingColumn(
+                label: "Sleep",
+                fraction: perf / 100,
+                displayValue: perf,
+                format: ringPercentText,
+                accent: WhoopleRestylePalette.ringSleep,
+                valueSuffix: "%",
+                animationToken: ringAnimationToken
+            )
+        } else {
+            emptyMetricRing(label: "Sleep", accent: WhoopleRestylePalette.ringSleep)
+        }
     }
 
     @ViewBuilder private var recoveryRing: some View {
-        if let rec = displayDay?.recovery {
+        if let rec = resolvedRecovery {
             WhoopleRestyleRingColumn(
                 label: "Recovery",
                 fraction: rec / 100,
                 displayValue: rec,
                 format: ringPercentText,
                 accent: WhoopleRestylePalette.ringRecovery,
-                valueSuffix: "%"
+                valueSuffix: "%",
+                animationToken: ringAnimationToken
             )
         } else {
             emptyMetricRing(label: "Recovery", accent: WhoopleRestylePalette.ringRecovery)
@@ -203,17 +225,25 @@ struct WhoopleRestyleHomeView: View {
     }
 
     @ViewBuilder private var strainRing: some View {
-        if let strain = displayDay?.strain {
+        if let strain = resolvedStrainStored {
             WhoopleRestyleRingColumn(
                 label: "Strain",
-                fraction: WhoopleStrain.fraction(stored: strain),
+                fraction: strainRingFraction(for: strain),
                 displayValue: strain,
-                format: strainDisplayText,
-                accent: WhoopleRestylePalette.ringStrain
+                format: strainRingFormat,
+                accent: WhoopleRestylePalette.ringStrain,
+                animationToken: ringAnimationToken
             )
         } else {
             emptyMetricRing(label: "Strain", accent: WhoopleRestylePalette.ringStrain)
         }
+    }
+
+    private func strainRingFormat(_ value: Double) -> String {
+        if displayDay?.strain == nil, WhoopleRestyleDemo.isActive {
+            return String(format: "%.1f", value)
+        }
+        return strainDisplayText(value)
     }
 
     private func emptyMetricRing(label: LocalizedStringKey, accent: Color) -> some View {
@@ -285,8 +315,8 @@ struct WhoopleRestyleHomeView: View {
         .buttonStyle(.plain)
         .background(
             Capsule(style: .continuous)
-                .fill(WhoopleRestylePalette.glassFill)
-                .overlay(Capsule().stroke(WhoopleRestylePalette.glassBorder, lineWidth: 0.8))
+                .fill(WhoopleRestylePalette.glassFill(colorScheme))
+                .overlay(Capsule().stroke(WhoopleRestylePalette.glassBorder(colorScheme), lineWidth: 0.8))
         )
     }
 
@@ -319,10 +349,11 @@ struct WhoopleRestyleHomeView: View {
                 }
                 .buttonStyle(.plain)
 
-                legacyHomeLink
+                if !WhoopleRestyleDemo.isActive {
+                    legacyHomeLink
+                }
             }
         }
-        .frame(maxHeight: 340)
     }
 
     private var legacyHomeLink: some View {
@@ -337,14 +368,14 @@ struct WhoopleRestyleHomeView: View {
     }
 
     private var foodInsightTitle: LocalizedStringKey {
-        let n = foodToday.count
+        let n = WhoopleRestyleDemo.isActive ? max(foodToday.count, 3) : foodToday.count
         if n == 0 { return "Food" }
         return LocalizedStringKey("Food, \(n) \(n == 1 ? "meal" : "meals")")
     }
 
     private var foodInsightBody: LocalizedStringKey {
-        let carbs = Int(foodTotals.carbs.rounded())
-        let sugar = foodTotals.sugar
+        let carbs = Int((WhoopleRestyleDemo.isActive ? WhoopleRestyleDemo.demoCarbsG : foodTotals.carbs).rounded())
+        let sugar = WhoopleRestyleDemo.isActive ? WhoopleRestyleDemo.demoSugarG : foodTotals.sugar
         let sugarText = sugar >= 10 ? "\(Int(sugar.rounded()))" : String(format: "%.1f", sugar)
         if carbTarget > 0 {
             let under = carbs <= Int(carbTarget)

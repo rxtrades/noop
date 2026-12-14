@@ -42,10 +42,10 @@ enum FoodDemo {
                                   item("peas", 80, 0.66, 0.30)].compactMap { $0 })
         let breakfast = Meal(id: breakfastID, date: today(8, 5), type: .breakfast,
                              items: [item("oatmeal", 40), item("blueberries", 75), item("coffee", 240)].compactMap { $0 })
-        let lunch = Meal(id: lunchID, date: cal.date(byAdding: .day, value: -1, to: today(12, 40))!, type: .lunch,
+        let lunch = Meal(id: lunchID, date: today(12, 40), type: .lunch,
                          items: [item("chicken_breast", 120), item("white_rice", 150), item("broccoli", 80)].compactMap { $0 })
+        _ = try? store.save(breakfast, photoJPEG: photoData)
         _ = try? store.save(lunch, photoJPEG: photoData)
-        _ = try? store.save(breakfast)
         _ = try? store.save(dinner, photoJPEG: photoData)
     }
 
