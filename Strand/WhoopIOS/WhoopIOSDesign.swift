@@ -141,7 +141,7 @@ struct WhoopleMark: View {
                 .baselineOffset(-size * 0.1)
         }
         .foregroundStyle(.white)
-        .frame(width: 23, height: size, alignment: .bottomLeading)
+        .frame(width: 24, height: size, alignment: .bottomLeading)
         .accessibilityLabel("Whoople")
     }
 }

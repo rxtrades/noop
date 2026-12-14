@@ -74,10 +74,10 @@ struct WhoopFoodTabView: View {
                                     .font(WhoopType.caption(11))
                                     .foregroundStyle(WhoopleRestylePalette.secondaryText(colorScheme))
                                     .fixedSize(horizontal: false, vertical: true)
-                                Color.clear.frame(height: WhoopleRestyleChromeMetrics.scrollBottomPadding)
                             }
                         }
                         .scrollIndicators(.hidden)
+                        .whoopleScrollTabBarClearance()
                     }
                 .frame(height: max(240, geo.size.height - sheetTop))
                 }

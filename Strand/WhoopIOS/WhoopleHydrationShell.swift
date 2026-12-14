@@ -6,7 +6,6 @@ import StrandAnalytics
 /// Whoople restyle hydration (mockup 04): hero ring in glass, fl oz quick-add, cream-sheet history + log.
 struct WhoopleHydrationShell: View {
     @Environment(\.colorScheme) private var colorScheme
-    @Environment(\.whoopleTabBarBottomInset) private var tabBarInset
     @EnvironmentObject private var repo: Repository
     @EnvironmentObject private var profile: ProfileStore
 
@@ -88,12 +87,12 @@ struct WhoopleHydrationShell: View {
                         VStack(alignment: .leading, spacing: 22) {
                             sevenDayBars
                             todayLogList
-                            Color.clear.frame(height: tabBarInset + 24)
                         }
                     }
                     .padding(.top, 24)
                 }
             }
+            .whoopleScrollTabBarClearance()
         }
         .background(WhoopleRestylePalette.canvasBackground(colorScheme).ignoresSafeArea())
         .task(id: reloadTick) { await reload() }

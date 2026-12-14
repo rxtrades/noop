@@ -90,7 +90,7 @@ struct WhoopleRestyleHomeView: View {
         return (flags, "")
     }
 
-    private let sheetGapBelowLogMeal: CGFloat = 16
+    private let sheetGapBelowLogMeal: CGFloat = 12
 
     var body: some View {
         VStack(spacing: sheetGapBelowLogMeal) {
@@ -126,7 +126,7 @@ struct WhoopleRestyleHomeView: View {
     }
 
     private var heroColumn: some View {
-        VStack(alignment: .leading, spacing: 16) {
+        VStack(alignment: .leading, spacing: 11) {
             topChrome
             greetingBlock
             ringsCard
@@ -134,7 +134,7 @@ struct WhoopleRestyleHomeView: View {
             logMealPill
         }
         .padding(.horizontal, 14)
-        .padding(.top, 6)
+        .padding(.top, 4)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background {
             WhoopleHeroBackground()
@@ -284,7 +284,7 @@ struct WhoopleRestyleHomeView: View {
     private var moveBreakCard: some View {
         let streak = moveStreakDays
         return WhoopleGlassCard {
-            VStack(alignment: .leading, spacing: 14) {
+            VStack(alignment: .leading, spacing: 10) {
                 HStack {
                     Text(moveBreakRangeLabel)
                         .font(WhoopType.caption(12))
@@ -338,9 +338,9 @@ struct WhoopleRestyleHomeView: View {
     }
 
     private var insightsSheet: some View {
-        WhoopleCreamSheet {
+        WhoopleCreamSheet(topPadding: 12) {
             ScrollView {
-                VStack(alignment: .leading, spacing: 14) {
+                VStack(alignment: .leading, spacing: 12) {
                     Text("Today's insights")
                         .font(WhoopType.labelCaps())
                         .tracking(WhoopType.labelTracking)
@@ -371,11 +371,11 @@ struct WhoopleRestyleHomeView: View {
                         legacyHomeLink
                     }
 
-                    Color.clear.frame(height: WhoopleRestyleChromeMetrics.scrollBottomPadding)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
             .scrollIndicators(.hidden)
+            .whoopleScrollTabBarClearance()
         }
     }
 

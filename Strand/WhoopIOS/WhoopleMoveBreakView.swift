@@ -25,7 +25,6 @@ enum WhoopleSeatedMinutes {
 /// Move-break screen (mockup 05): seated ring hero, actions inside glass, cream-sheet timeline.
 struct WhoopleMoveBreakView: View {
     @Environment(\.colorScheme) private var colorScheme
-    @Environment(\.whoopleTabBarBottomInset) private var tabBarInset
     @Environment(\.dismiss) private var dismiss
     @StateObject private var inactivity = InactivityPrefs()
 
@@ -115,13 +114,12 @@ struct WhoopleMoveBreakView: View {
                                 remindAfterCard
                                 activeHoursCard
                             }
-                            Color.clear.frame(height: WhoopleRestyleChromeMetrics.scrollBottomPadding)
                         }
                     }
                     .padding(.top, 22)
                 }
-                .padding(.bottom, WhoopleRestyleChromeMetrics.scrollBottomPadding)
             }
+            .whoopleScrollTabBarClearance()
         }
         .toolbar(.hidden, for: .navigationBar)
     }

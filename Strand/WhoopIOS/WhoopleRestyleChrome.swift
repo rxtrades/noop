@@ -15,8 +15,20 @@ extension EnvironmentValues {
 }
 
 enum WhoopleRestyleChromeMetrics {
-    static let floatingTabBarInset: CGFloat = 124
-    static var scrollBottomPadding: CGFloat { floatingTabBarInset + 32 }
+    /// Full-width fade behind the floating tab bar (matches `.safeAreaInset` chrome zone height).
+    static let tabBarFadeHeight: CGFloat = 100
+    static let floatingChromeRowHeight: CGFloat = 72
+    /// Small tail margin inside scroll views (bar zone is reserved by the tab shell inset).
+    static let scrollContentTailMargin: CGFloat = 16
+    static var floatingTabBarInset: CGFloat { tabBarFadeHeight }
+    static var scrollBottomPadding: CGFloat { scrollContentTailMargin }
+}
+
+extension View {
+    /// Keeps the last scroll row above the floating tab bar with a little breathing room.
+    func whoopleScrollTabBarClearance() -> some View {
+        contentMargins(.bottom, WhoopleRestyleChromeMetrics.scrollContentTailMargin, for: .scrollContent)
+    }
 }
 
 // MARK: - Whoople restyle v1 tokens (STYLE.md)
@@ -124,8 +136,29 @@ struct WhoopleHeroBackground: View {
                 )
             }
         }
-        .blur(radius: colorScheme == .dark ? 28 : 11)
-        .overlay { WhoopleGrainOverlay().blendMode(.overlay) }
+        .blur(radius: colorScheme == .dark ? 28 : 6)
+        .overlay {
+            if colorScheme == .dark {
+                WhoopleGrainOverlay().blendMode(.overlay)
+            } else {
+                WhoopleGrainOverlay(opacity: 0.05).blendMode(.overlay)
+            }
+        }
+        .overlay(alignment: .topLeading) {
+            if colorScheme == .light {
+                LinearGradient(
+                    colors: [
+                        WhoopleRestylePalette.heroTealDeep,
+                        WhoopleRestylePalette.heroTealDeep.opacity(0.92),
+                        WhoopleRestylePalette.heroTealDeep.opacity(0.35),
+                        .clear,
+                    ],
+                    startPoint: UnitPoint(x: 0, y: 0.12),
+                    endPoint: UnitPoint(x: 0.78, y: 0.62)
+                )
+                .allowsHitTesting(false)
+            }
+        }
         .clipped()
     }
 }
@@ -136,7 +169,7 @@ struct WhoopleGrainOverlay: View {
 
     private var resolvedOpacity: Double {
         if let opacity { return opacity }
-        return colorScheme == .dark ? 0.14 : 0.09
+        return colorScheme == .dark ? 0.14 : 0.05
     }
 
     var body: some View {
@@ -199,12 +232,13 @@ struct WhoopleGlassCard<Content: View>: View {
 
 struct WhoopleCreamSheet<Content: View>: View {
     @Environment(\.colorScheme) private var colorScheme
+    var topPadding: CGFloat = 20
     @ViewBuilder var content: () -> Content
 
     var body: some View {
         content()
             .padding(.horizontal, 20)
-            .padding(.top, 20)
+            .padding(.top, topPadding)
             .padding(.bottom, 28)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background {
@@ -476,22 +510,35 @@ struct WhoopleMoveBreakStreakRow: View {
 
 // MARK: - Floating chrome (4 tabs + cyan FAB)
 
-/// Soft fade above the floating bar so scrolled content is less readable without a solid dock band.
-struct WhoopleFloatingTabBarEdgeFade: View {
+/// Full-width cream/dusk fade behind the floating tab bar (no solid dock band).
+struct WhoopleTabBarZoneBackdrop: View {
     @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
         LinearGradient(
             colors: [
                 WhoopleRestylePalette.canvasBackground(colorScheme).opacity(0),
-                WhoopleRestylePalette.canvasBackground(colorScheme).opacity(0.82),
+                WhoopleRestylePalette.canvasBackground(colorScheme).opacity(1),
             ],
             startPoint: .top,
             endPoint: .bottom
         )
-        .frame(height: 44)
-        .frame(maxWidth: .infinity)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
         .allowsHitTesting(false)
+    }
+}
+
+/// Bottom safe-area inset: backdrop fade + floating chrome on material.
+struct WhoopleFloatingTabBarInset<Chrome: View>: View {
+    @ViewBuilder var chrome: () -> Chrome
+
+    var body: some View {
+        ZStack(alignment: .bottom) {
+            WhoopleTabBarZoneBackdrop()
+            chrome()
+        }
+        .frame(height: WhoopleRestyleChromeMetrics.tabBarFadeHeight)
+        .frame(maxWidth: .infinity)
     }
 }
 
@@ -529,7 +576,11 @@ struct WhoopleFloatingChrome: View {
             .padding(.vertical, 8)
             .background {
                 Capsule(style: .continuous)
-                    .fill(WhoopleRestylePalette.tabCapsuleFill(colorScheme))
+                    .fill(.ultraThinMaterial)
+                    .background(
+                        Capsule(style: .continuous)
+                            .fill(WhoopleRestylePalette.tabCapsuleFill(colorScheme).opacity(0.45))
+                    )
                     .overlay(
                         Capsule(style: .continuous)
                             .stroke(WhoopleRestylePalette.glassBorder(colorScheme).opacity(0.5), lineWidth: 0.6)
@@ -653,11 +704,11 @@ struct WhoopleRestyleTabScaffold<Hero: View, Sheet: View>: View {
                         ScrollView {
                             VStack(alignment: .leading, spacing: 14) {
                                 sheet()
-                                Color.clear.frame(height: WhoopleRestyleChromeMetrics.scrollBottomPadding)
                             }
                             .frame(maxWidth: .infinity, alignment: .leading)
                         }
                         .scrollIndicators(.hidden)
+                        .whoopleScrollTabBarClearance()
                     }
                     .frame(height: sheetHeight)
                 }
