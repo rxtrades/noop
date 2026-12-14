@@ -95,6 +95,7 @@ enum WhoopleRestylePalette {
     /// Mock light hero glass over sand (~rgb 214,187,146 / 218,191,150).
     static let heroGlassWarmSand = Color(hex: "#DABF96")
     static let heroGlassWarmSandSoft = Color(hex: "#D6BB92")
+    static let heroGlassWarmSandLight = Color(hex: "#E2CBA4")
 
     static let sheetDark = Color(hex: "#17161F")
     static let duskPurple = Color(hex: "#1E182C")
@@ -275,7 +276,10 @@ private struct WhoopleClearGlassModifier<S: InsettableShape>: ViewModifier {
             content
                 .background {
                     if heroEdgeHighlight, colorScheme == .light {
-                        shape.fill(WhoopleRestylePalette.heroGlassWarmSandSoft.opacity(0.38))
+                        ZStack {
+                            shape.fill(WhoopleRestylePalette.heroGlassWarmSandSoft.opacity(0.55))
+                            shape.fill(WhoopleRestylePalette.heroGlassWarmSandLight.opacity(0.14))
+                        }
                     }
                 }
                 .glassEffect(glass, in: shape)
@@ -289,10 +293,13 @@ private struct WhoopleClearGlassModifier<S: InsettableShape>: ViewModifier {
                 if heroEdgeHighlight {
                     if colorScheme == .light {
                         shape
-                            .fill(.ultraThinMaterial.opacity(0.18))
-                            .background(
-                                shape.fill(WhoopleRestylePalette.heroGlassWarmSandSoft.opacity(0.42))
-                            )
+                            .fill(.ultraThinMaterial.opacity(0.12))
+                            .background {
+                                ZStack {
+                                    shape.fill(WhoopleRestylePalette.heroGlassWarmSandSoft.opacity(0.55))
+                                    shape.fill(WhoopleRestylePalette.heroGlassWarmSandLight.opacity(0.14))
+                                }
+                            }
                             .overlay(shape.stroke(Color.white.opacity(0.55), lineWidth: 0.5))
                     } else {
                         shape
@@ -312,7 +319,7 @@ private struct WhoopleClearGlassModifier<S: InsettableShape>: ViewModifier {
     @available(iOS 26.0, *)
     private func whoopleClearGlassStyle(interactive: Bool, legibilityTint: Bool, heroEdgeHighlight: Bool) -> Glass {
         if heroEdgeHighlight, colorScheme == .light {
-            let warm = Glass.clear.tint(WhoopleRestylePalette.heroGlassWarmSand.opacity(0.6))
+            let warm = Glass.clear.tint(WhoopleRestylePalette.heroGlassWarmSand.opacity(0.45))
             return interactive ? warm.interactive() : warm
         }
         if legibilityTint {
@@ -384,8 +391,8 @@ struct WhoopleQuickAddBackdrop: View {
             WhoopleUIKitHeavyBlur(style: .systemUltraThinMaterialDark)
             RadialGradient(
                 colors: [
-                    Color(hex: "#8A7B5F").opacity(0.63),
-                    Color(hex: "#8A7B5F").opacity(0.15),
+                    Color(hex: "#A08E6C").opacity(0.9),
+                    Color(hex: "#8A7B5F").opacity(0.32),
                     .clear,
                 ],
                 center: UnitPoint(x: 0.9, y: 0.1),
