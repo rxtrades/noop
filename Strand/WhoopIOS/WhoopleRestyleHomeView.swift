@@ -89,6 +89,8 @@ struct WhoopleRestyleHomeView: View {
         return (flags, "")
     }
 
+    private let insightsSheetHeight: CGFloat = 330
+
     var body: some View {
         ZStack(alignment: .top) {
             WhoopleHeroBackground().ignoresSafeArea()
@@ -100,17 +102,20 @@ struct WhoopleRestyleHomeView: View {
                     ringsCard
                     moveBreakCard
                     logMealPill
+                    Spacer(minLength: insightsSheetHeight + tabBarInset + 16)
                 }
                 .padding(.horizontal, 14)
                 .padding(.top, 6)
-                .padding(.bottom, 12)
             }
             .scrollIndicators(.hidden)
+
+            VStack(spacing: 0) {
+                Spacer(minLength: 0)
+                insightsSheet
+                    .frame(height: insightsSheetHeight)
+            }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .safeAreaInset(edge: .bottom, spacing: 0) {
-            insightsSheet
-        }
         .background(WhoopleRestylePalette.canvasBackground(colorScheme).ignoresSafeArea())
         .toolbar(.hidden, for: .navigationBar)
         .accessibilityElement(children: .contain)

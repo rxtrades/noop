@@ -511,7 +511,10 @@ private struct iOSRootView: View {
         if let demo = DemoScreens.requested {
             // Inherit appearance via `theme.appearance` / `WhoopleRestyleDemo` launch args.
             if DemoScreens.isWhoopleRestyleCapture {
-                return demo
+                return AnyView(
+                    demo
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                )
             }
             return AnyView(
                 NavigationStack {

@@ -15,7 +15,7 @@ extension EnvironmentValues {
 }
 
 enum WhoopleRestyleChromeMetrics {
-    static let floatingTabBarInset: CGFloat = 110
+    static let floatingTabBarInset: CGFloat = 124
 }
 
 // MARK: - Whoople restyle v1 tokens (STYLE.md)

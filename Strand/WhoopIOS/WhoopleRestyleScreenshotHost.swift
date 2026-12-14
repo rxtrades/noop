@@ -28,6 +28,8 @@ struct WhoopleRestyleScreenshotHost<Content: View>: View {
                     .environment(\.whoopleTabBarBottomInset, quickAddOpen ? 0 : tabBarInset)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .toolbar(.hidden, for: .navigationBar)
+            .toolbarBackground(.hidden, for: .navigationBar)
             if quickAddOpen {
                 WhoopleQuickAddMenu(
                     isOpen: $quickAddOpen,
@@ -42,6 +44,8 @@ struct WhoopleRestyleScreenshotHost<Content: View>: View {
                 .zIndex(20)
             }
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(WhoopleRestylePalette.canvasBackground(colorScheme).ignoresSafeArea())
         .safeAreaInset(edge: .bottom, spacing: 0) {
             if !quickAddOpen {
                 WhoopleFloatingChrome(
