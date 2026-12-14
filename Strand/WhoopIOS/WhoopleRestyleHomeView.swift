@@ -24,8 +24,6 @@ struct WhoopleRestyleHomeView: View {
     @State private var showMoveBreak = false
     @State private var ringAnimationToken = 0
     @State private var homeContentReady = false
-    @Environment(\.whoopleTabBarBottomInset) private var tabBarInset
-
     private var effortScale: EffortScale { UnitPrefs.resolveEffortScale(effortScaleRaw) }
     private var todayKey: String { Repository.localDayKey(Repository.logicalDay(Date())) }
 
@@ -51,25 +49,28 @@ struct WhoopleRestyleHomeView: View {
     }
 
     private var resolvedSleepPerf: Double? {
+        if WhoopleRestyleDemo.isActive { return WhoopleRestyleDemo.ringSleepPct }
         if let p = restScore ?? displayDay.flatMap({ AnalyticsEngine.Rest.composite(daily: $0) }) { return p }
-        return WhoopleRestyleDemo.isActive ? WhoopleRestyleDemo.ringSleepPct : nil
+        return nil
     }
 
     private var resolvedRecovery: Double? {
+        if WhoopleRestyleDemo.isActive { return WhoopleRestyleDemo.ringRecoveryPct }
         if let r = displayDay?.recovery { return r }
-        return WhoopleRestyleDemo.isActive ? WhoopleRestyleDemo.ringRecoveryPct : nil
+        return nil
     }
 
     private var resolvedStrainStored: Double? {
+        if WhoopleRestyleDemo.isActive { return WhoopleRestyleDemo.ringStrainDisplay }
         if let s = displayDay?.strain { return s }
-        return WhoopleRestyleDemo.isActive ? WhoopleRestyleDemo.ringStrainDisplay : nil
+        return nil
     }
 
     private func strainRingFraction(for value: Double) -> Double {
-        if displayDay?.strain != nil {
-            return WhoopleStrain.fraction(stored: value)
+        if WhoopleRestyleDemo.isActive || displayDay?.strain == nil {
+            return WhoopleStrain.fraction(whoopScale: value)
         }
-        return WhoopleStrain.fraction(whoopScale: value)
+        return WhoopleStrain.fraction(stored: value)
     }
 
     private var foodToday: [Meal] { food.meals(on: Date()) }
@@ -92,35 +93,10 @@ struct WhoopleRestyleHomeView: View {
     private let sheetGapBelowLogMeal: CGFloat = 16
 
     var body: some View {
-        GeometryReader { geo in
-            let sheetTop = geo.size.height * 0.56
-            let sheetHeight = max(250, geo.size.height - sheetTop - tabBarInset)
-
-            ZStack(alignment: .top) {
-                WhoopleHeroBackground().ignoresSafeArea()
-
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 16) {
-                        topChrome
-                        greetingBlock
-                        ringsCard
-                        moveBreakCard
-                        logMealPill
-                        Color.clear.frame(height: sheetGapBelowLogMeal)
-                        Spacer(minLength: sheetHeight + tabBarInset)
-                    }
-                    .padding(.horizontal, 14)
-                    .padding(.top, 6)
-                }
-                .scrollIndicators(.hidden)
-
-                VStack(spacing: 0) {
-                    Spacer(minLength: 0)
-                    insightsSheet
-                        .frame(height: sheetHeight)
-                }
-                .padding(.bottom, tabBarInset)
-            }
+        VStack(spacing: sheetGapBelowLogMeal) {
+            heroColumn
+            insightsSheet
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(WhoopleRestylePalette.canvasBackground(colorScheme).ignoresSafeArea())
@@ -147,6 +123,23 @@ struct WhoopleRestyleHomeView: View {
         }
         .sheet(isPresented: $showMoveBreak) { WhoopleMoveBreakView() }
         .onChange(of: scrollToTopSignal) { _, _ in /* at-root re-tap handled by outer shell */ }
+    }
+
+    private var heroColumn: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            topChrome
+            greetingBlock
+            ringsCard
+            moveBreakCard
+            logMealPill
+        }
+        .padding(.horizontal, 14)
+        .padding(.top, 6)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background {
+            WhoopleHeroBackground()
+                .ignoresSafeArea(edges: .top)
+        }
     }
 
     private var topChrome: some View {
@@ -346,37 +339,43 @@ struct WhoopleRestyleHomeView: View {
 
     private var insightsSheet: some View {
         WhoopleCreamSheet {
-            VStack(alignment: .leading, spacing: 14) {
-                Text("Today's insights")
-                    .font(WhoopType.labelCaps())
-                    .tracking(WhoopType.labelTracking)
-                    .textCase(.uppercase)
-                    .foregroundStyle(WhoopleRestylePalette.secondaryText(colorScheme))
+            ScrollView {
+                VStack(alignment: .leading, spacing: 14) {
+                    Text("Today's insights")
+                        .font(WhoopType.labelCaps())
+                        .tracking(WhoopType.labelTracking)
+                        .textCase(.uppercase)
+                        .foregroundStyle(WhoopleRestylePalette.secondaryText(colorScheme))
 
-                NavigationLink { WhoopFoodTabView() } label: {
-                    WhoopleInsightCard(
-                        title: foodInsightTitle,
-                        subtitle: foodInsightBody,
-                        systemImage: "fork.knife"
-                    )
-                }
-                .buttonStyle(.plain)
+                    NavigationLink { WhoopFoodTabView() } label: {
+                        WhoopleInsightCard(
+                            title: foodInsightTitle,
+                            subtitle: foodInsightBody,
+                            systemImage: "fork.knife"
+                        )
+                    }
+                    .buttonStyle(.plain)
 
-                Button { showMoveBreak = true } label: {
-                    WhoopleInsightCard(
-                        title: "Move",
-                        subtitle: LocalizedStringKey(
-                            "You have been seated for \(seatedMinutes) min. A short walk resets the clock."
-                        ),
-                        systemImage: "figure.walk"
-                    )
-                }
-                .buttonStyle(.plain)
+                    Button { showMoveBreak = true } label: {
+                        WhoopleInsightCard(
+                            title: "Move",
+                            subtitle: LocalizedStringKey(
+                                "You have been seated for \(seatedMinutes) min. A short walk resets the clock."
+                            ),
+                            systemImage: "figure.walk"
+                        )
+                    }
+                    .buttonStyle(.plain)
 
-                if !WhoopleRestyleDemo.isActive {
-                    legacyHomeLink
+                    if !WhoopleRestyleDemo.isActive {
+                        legacyHomeLink
+                    }
+
+                    Color.clear.frame(height: WhoopleRestyleChromeMetrics.scrollBottomPadding)
                 }
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
+            .scrollIndicators(.hidden)
         }
     }
 

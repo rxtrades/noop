@@ -28,7 +28,8 @@ enum WhoopleRestylePalette {
     static let accentCyan = Color(hex: "#1590DB")
 
     static let heroTeal = Color(hex: "#3D9B8F")
-    static let heroTealDeep = Color(hex: "#2A7A72")
+    /// Mock light hero left (~rgb 51, 109, 111).
+    static let heroTealDeep = Color(hex: "#336D6F")
     static let heroAmber = Color(hex: "#E8B86D")
     static let heroAmberSoft = Color(hex: "#F0D4A0")
 
@@ -104,39 +105,39 @@ struct WhoopleHeroBackground: View {
                 LinearGradient(
                     colors: [
                         WhoopleRestylePalette.heroTealDeep,
+                        WhoopleRestylePalette.heroTealDeep,
                         WhoopleRestylePalette.heroTeal,
-                        WhoopleRestylePalette.heroTealDeep.opacity(0.92),
-                        WhoopleRestylePalette.heroAmberSoft.opacity(0.55),
+                        WhoopleRestylePalette.heroTeal.opacity(0.88),
                     ],
-                    startPoint: .topLeading,
-                    endPoint: .bottomTrailing
+                    startPoint: UnitPoint(x: 0, y: 0.25),
+                    endPoint: UnitPoint(x: 0.42, y: 0.55)
                 )
                 LinearGradient(
                     colors: [
                         .clear,
-                        WhoopleRestylePalette.heroAmber.opacity(0.62),
-                        WhoopleRestylePalette.heroAmberSoft.opacity(0.35),
+                        WhoopleRestylePalette.heroAmber.opacity(0.58),
+                        WhoopleRestylePalette.heroAmberSoft.opacity(0.42),
                         .clear,
                     ],
-                    startPoint: UnitPoint(x: 1.0, y: 0.05),
-                    endPoint: UnitPoint(x: 0.18, y: 0.58)
-                )
-                RadialGradient(
-                    colors: [WhoopleRestylePalette.heroTealDeep.opacity(0.55), .clear],
-                    center: UnitPoint(x: 0.08, y: 0.2),
-                    startRadius: 8,
-                    endRadius: 280
+                    startPoint: UnitPoint(x: 1.0, y: 0.02),
+                    endPoint: UnitPoint(x: 0.32, y: 0.52)
                 )
             }
         }
-        .blur(radius: 28)
+        .blur(radius: colorScheme == .dark ? 28 : 11)
         .overlay { WhoopleGrainOverlay().blendMode(.overlay) }
         .clipped()
     }
 }
 
 struct WhoopleGrainOverlay: View {
-    var opacity: Double = 0.14
+    @Environment(\.colorScheme) private var colorScheme
+    var opacity: Double?
+
+    private var resolvedOpacity: Double {
+        if let opacity { return opacity }
+        return colorScheme == .dark ? 0.14 : 0.09
+    }
 
     var body: some View {
         Canvas { context, size in
@@ -474,29 +475,22 @@ struct WhoopleMoveBreakStreakRow: View {
 
 // MARK: - Floating chrome (4 tabs + cyan FAB)
 
-/// Cream-tinted dock behind the floating bar so sheet content is not readable underneath at rest.
-struct WhoopleFloatingTabBarDock<Content: View>: View {
+/// Soft fade above the floating bar so scrolled content is less readable without a solid dock band.
+struct WhoopleFloatingTabBarEdgeFade: View {
     @Environment(\.colorScheme) private var colorScheme
-    @ViewBuilder var content: () -> Content
 
     var body: some View {
-        VStack(spacing: 0) {
-            LinearGradient(
-                colors: [
-                    WhoopleRestylePalette.canvasBackground(colorScheme).opacity(0),
-                    WhoopleRestylePalette.canvasBackground(colorScheme).opacity(0.98),
-                ],
-                startPoint: .top,
-                endPoint: .bottom
-            )
-            .frame(height: 36)
-            content()
-        }
-        .background(
-            WhoopleRestylePalette.canvasBackground(colorScheme)
-                .opacity(0.98)
-                .ignoresSafeArea(edges: .bottom)
+        LinearGradient(
+            colors: [
+                WhoopleRestylePalette.canvasBackground(colorScheme).opacity(0),
+                WhoopleRestylePalette.canvasBackground(colorScheme).opacity(0.82),
+            ],
+            startPoint: .top,
+            endPoint: .bottom
         )
+        .frame(height: 44)
+        .frame(maxWidth: .infinity)
+        .allowsHitTesting(false)
     }
 }
 
@@ -666,7 +660,6 @@ struct WhoopleRestyleTabScaffold<Hero: View, Sheet: View>: View {
                     }
                     .frame(height: sheetHeight)
                 }
-                .padding(.bottom, tabBarInset)
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)

@@ -33,8 +33,6 @@ struct WhoopFoodTabView: View {
         return Array(food.meals.filter { !cal.isDateInToday($0.date) }.prefix(10))
     }
 
-    @Environment(\.whoopleTabBarBottomInset) private var tabBarInset
-
     var body: some View {
         GeometryReader { geo in
             let sheetTop = geo.size.height * 0.48
@@ -81,9 +79,8 @@ struct WhoopFoodTabView: View {
                         }
                         .scrollIndicators(.hidden)
                     }
-                .frame(height: max(240, geo.size.height - sheetTop - tabBarInset))
+                .frame(height: max(240, geo.size.height - sheetTop))
                 }
-                .padding(.bottom, tabBarInset)
             }
         }
         .background(WhoopleRestylePalette.canvasBackground(colorScheme).ignoresSafeArea())

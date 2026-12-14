@@ -135,13 +135,13 @@ struct WhoopleMark: View {
     var body: some View {
         HStack(alignment: .lastTextBaseline, spacing: 0) {
             Text("w")
-                .font(.system(size: size * 0.88, weight: .regular, design: .rounded))
+                .font(.system(size: size * 0.9, weight: .bold, design: .rounded))
             Text(".")
-                .font(.system(size: size * 0.58, weight: .regular, design: .rounded))
+                .font(.system(size: size * 0.56, weight: .bold, design: .rounded))
                 .baselineOffset(-size * 0.1)
         }
         .foregroundStyle(.white)
-        .frame(width: max(22, size * 0.78), height: size, alignment: .bottomLeading)
+        .frame(width: 23, height: size, alignment: .bottomLeading)
         .accessibilityLabel("Whoople")
     }
 }

@@ -372,7 +372,8 @@ struct RootTabView: View {
                         .transition(.move(edge: .bottom).combined(with: .opacity))
                 }
                 if whoopHomeEnabled, !liftSession.isActive, !showQuickAdd {
-                    WhoopleFloatingTabBarDock {
+                    VStack(spacing: 0) {
+                        WhoopleFloatingTabBarEdgeFade()
                         WhoopleFloatingChrome(
                             selectedTab: $selectedTab,
                             quickAddOpen: $showQuickAdd,

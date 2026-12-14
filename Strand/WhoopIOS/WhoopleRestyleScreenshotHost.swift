@@ -48,7 +48,8 @@ struct WhoopleRestyleScreenshotHost<Content: View>: View {
         .background(WhoopleRestylePalette.canvasBackground(colorScheme).ignoresSafeArea())
         .safeAreaInset(edge: .bottom, spacing: 0) {
             if !quickAddOpen {
-                WhoopleFloatingTabBarDock {
+                VStack(spacing: 0) {
+                    WhoopleFloatingTabBarEdgeFade()
                     WhoopleFloatingChrome(
                         selectedTab: $selectedTab,
                         quickAddOpen: $quickAddOpen,
