@@ -140,7 +140,8 @@ struct WhoopleGrainOverlay: View {
     }
 
     var body: some View {
-        Canvas { context, size in
+        let grainOpacity = resolvedOpacity
+        return Canvas { context, size in
             var rng = WhoopleGrainRNG(seed: 0xFACEFEED)
             let step: CGFloat = 3
             var y: CGFloat = 0
@@ -150,7 +151,7 @@ struct WhoopleGrainOverlay: View {
                     let n = rng.nextUnit()
                     let shade = 0.35 + n * 0.65
                     let rect = CGRect(x: x, y: y, width: step, height: step)
-                    context.fill(Path(rect), with: .color(Color.white.opacity(shade * opacity)))
+                    context.fill(Path(rect), with: .color(Color.white.opacity(shade * grainOpacity)))
                     x += step
                 }
                 y += step
