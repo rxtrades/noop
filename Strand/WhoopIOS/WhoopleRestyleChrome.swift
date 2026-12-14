@@ -1,5 +1,6 @@
 #if os(iOS)
 import SwiftUI
+import UIKit
 import StrandDesign
 
 /// Extra bottom padding for scroll content above the floating tab bar.
@@ -25,18 +26,27 @@ enum WhoopleRestyleChromeMetrics {
 }
 
 extension View {
-    /// Keeps the last scroll row above the floating tab bar with a little breathing room.
+    /// Small tail margin when the tab shell already reserves the fade zone (Home insights).
     func whoopleScrollTabBarClearance() -> some View {
         contentMargins(.bottom, WhoopleRestyleChromeMetrics.scrollContentTailMargin, for: .scrollContent)
     }
 
-    /// For cream sheets that extend under the bar: reserve the fade zone plus tail margin.
+    /// Cream sheets that extend under the bar: bar fade height + 16pt tail.
     func whoopleScrollTabBarOverlayClearance() -> some View {
         contentMargins(
             .bottom,
             WhoopleRestyleChromeMetrics.tabBarFadeHeight + WhoopleRestyleChromeMetrics.scrollContentTailMargin,
             for: .scrollContent
         )
+    }
+
+    /// Draws the cream/dusk fade above scroll content, below the glass tab bar.
+    func whoopleTabBarContentVeil() -> some View {
+        overlay(alignment: .bottom) {
+            WhoopleTabBarZoneBackdrop()
+                .frame(height: WhoopleRestyleChromeMetrics.tabBarFadeHeight)
+                .allowsHitTesting(false)
+        }
     }
 }
 
@@ -221,17 +231,33 @@ private struct WhoopleClearGlassModifier<S: InsettableShape>: ViewModifier {
     let shape: S
     var interactive: Bool
     var legibilityTint: Bool
+    var heroEdgeHighlight: Bool
 
     func body(content: Content) -> some View {
         if #available(iOS 26.0, *) {
-            let glass = whoopleClearGlassStyle(interactive: interactive, legibilityTint: legibilityTint)
-            content.glassEffect(glass, in: shape)
+            let glass = whoopleClearGlassStyle(
+                interactive: interactive,
+                legibilityTint: legibilityTint && !heroEdgeHighlight
+            )
+            content
+                .glassEffect(glass, in: shape)
+                .overlay {
+                    if heroEdgeHighlight {
+                        shape.stroke(Color.white.opacity(0.55), lineWidth: 0.5)
+                    }
+                }
         } else {
             content.background {
-                shape
-                    .fill(.ultraThinMaterial)
-                    .background(shape.fill(WhoopleRestylePalette.glassFill(colorScheme)))
-                    .overlay(shape.stroke(WhoopleRestylePalette.glassBorder(colorScheme), lineWidth: 0.8))
+                if heroEdgeHighlight {
+                    shape
+                        .fill(.ultraThinMaterial.opacity(0.35))
+                        .overlay(shape.stroke(Color.white.opacity(0.55), lineWidth: 0.5))
+                } else {
+                    shape
+                        .fill(.ultraThinMaterial)
+                        .background(shape.fill(WhoopleRestylePalette.glassFill(colorScheme)))
+                        .overlay(shape.stroke(WhoopleRestylePalette.glassBorder(colorScheme), lineWidth: 0.8))
+                }
             }
         }
     }
@@ -251,23 +277,44 @@ extension View {
     func whoopleClearGlass<S: InsettableShape>(
         in shape: S,
         interactive: Bool = false,
-        legibilityTint: Bool = true
+        legibilityTint: Bool = true,
+        heroEdgeHighlight: Bool = false
     ) -> some View {
-        modifier(WhoopleClearGlassModifier(shape: shape, interactive: interactive, legibilityTint: legibilityTint))
+        modifier(WhoopleClearGlassModifier(
+            shape: shape,
+            interactive: interactive,
+            legibilityTint: legibilityTint,
+            heroEdgeHighlight: heroEdgeHighlight
+        ))
     }
 
-    func whoopleClearGlassCapsule(interactive: Bool = false, legibilityTint: Bool = true) -> some View {
-        whoopleClearGlass(in: Capsule(style: .continuous), interactive: interactive, legibilityTint: legibilityTint)
+    func whoopleClearGlassCapsule(
+        interactive: Bool = false,
+        legibilityTint: Bool = true,
+        heroEdgeHighlight: Bool = false
+    ) -> some View {
+        whoopleClearGlass(
+            in: Capsule(style: .continuous),
+            interactive: interactive,
+            legibilityTint: legibilityTint,
+            heroEdgeHighlight: heroEdgeHighlight
+        )
     }
 
     func whoopleClearGlassCircle(interactive: Bool = false, legibilityTint: Bool = true) -> some View {
         whoopleClearGlass(in: Circle(), interactive: interactive, legibilityTint: legibilityTint)
     }
 
-    func whoopleClearGlassCard(cornerRadius: CGFloat = WhoopleRestylePalette.glassRadius, interactive: Bool = false) -> some View {
+    func whoopleClearGlassCard(
+        cornerRadius: CGFloat = WhoopleRestylePalette.glassRadius,
+        interactive: Bool = false,
+        heroEdgeHighlight: Bool = false
+    ) -> some View {
         whoopleClearGlass(
             in: RoundedRectangle(cornerRadius: cornerRadius, style: .continuous),
-            interactive: interactive
+            interactive: interactive,
+            legibilityTint: !heroEdgeHighlight,
+            heroEdgeHighlight: heroEdgeHighlight
         )
     }
 
@@ -277,27 +324,62 @@ extension View {
     }
 }
 
+// MARK: - Quick-add backdrop
+
+/// Blurs and dims content behind the quick-add sheet (heavy material + ~0.28–0.35 scrim).
+struct WhoopleQuickAddBackdrop: View {
+    @Environment(\.colorScheme) private var colorScheme
+
+    var body: some View {
+        ZStack {
+            WhoopleUIKitHeavyBlur(dark: colorScheme == .dark)
+            Color.black.opacity(colorScheme == .dark ? 0.35 : 0.28)
+        }
+    }
+}
+
+private struct WhoopleUIKitHeavyBlur: UIViewRepresentable {
+    var dark: Bool
+
+    func makeUIView(context: Context) -> UIVisualEffectView {
+        let style: UIBlurEffect.Style = dark ? .systemThickMaterialDark : .systemThickMaterialLight
+        return UIVisualEffectView(effect: UIBlurEffect(style: style))
+    }
+
+    func updateUIView(_ uiView: UIVisualEffectView, context: Context) {
+        let style: UIBlurEffect.Style = dark ? .systemThickMaterialDark : .systemThickMaterialLight
+        uiView.effect = UIBlurEffect(style: style)
+    }
+}
+
 // MARK: - Glass + cream sheet
 
 struct WhoopleGlassCard<Content: View>: View {
     var cornerRadius: CGFloat
     var interactive: Bool
+    var heroEdgeHighlight: Bool
     @ViewBuilder var content: () -> Content
 
     init(
         cornerRadius: CGFloat = WhoopleRestylePalette.glassRadius,
         interactive: Bool = false,
+        heroEdgeHighlight: Bool = false,
         @ViewBuilder content: @escaping () -> Content
     ) {
         self.cornerRadius = cornerRadius
         self.interactive = interactive
+        self.heroEdgeHighlight = heroEdgeHighlight
         self.content = content
     }
 
     var body: some View {
         content()
             .padding(16)
-            .whoopleClearGlassCard(cornerRadius: cornerRadius, interactive: interactive)
+            .whoopleClearGlassCard(
+                cornerRadius: cornerRadius,
+                interactive: interactive,
+                heroEdgeHighlight: heroEdgeHighlight
+            )
     }
 }
 
@@ -715,25 +797,25 @@ struct WhoopleFloatingChrome: View {
                     .fill(
                         RadialGradient(
                             colors: [
-                                WhoopleRestylePalette.accentCyan.opacity(glowPulse ? 0.65 : 0.45),
-                                WhoopleRestylePalette.accentCyan.opacity(0.12),
+                                WhoopleRestylePalette.accentCyan.opacity(glowPulse ? 0.5 : 0.35),
+                                WhoopleRestylePalette.accentCyan.opacity(0.08),
                                 .clear,
                             ],
                             center: .center,
                             startRadius: 4,
-                            endRadius: glowPulse ? 36 : 28
+                            endRadius: glowPulse ? 40 : 32
                         )
                     )
-                    .frame(width: 56, height: 56)
+                    .frame(width: 64, height: 64)
                 Circle()
                     .fill(WhoopleRestylePalette.accentCyan)
-                    .frame(width: 48, height: 48)
-                    .shadow(color: WhoopleRestylePalette.accentCyan.opacity(0.55), radius: 12, y: 4)
+                    .frame(width: 56, height: 56)
                 Image(systemName: "plus")
-                    .font(.system(size: 22, weight: .semibold))
+                    .font(.system(size: 24, weight: .semibold))
                     .foregroundStyle(.white)
                     .rotationEffect(.degrees(quickAddOpen ? 45 : 0))
             }
+            .frame(width: 56, height: 56)
         }
         .buttonStyle(.plain)
         .whoopleClearGlassCircle(interactive: true, legibilityTint: false)
@@ -783,7 +865,7 @@ struct WhoopleRestyleTabScaffold<Hero: View, Sheet: View>: View {
                             .frame(maxWidth: .infinity, alignment: .leading)
                         }
                         .scrollIndicators(.hidden)
-                        .whoopleScrollTabBarClearance()
+                        .whoopleScrollTabBarOverlayClearance()
                     }
                     .frame(height: sheetHeight)
                 }
@@ -791,6 +873,7 @@ struct WhoopleRestyleTabScaffold<Hero: View, Sheet: View>: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(WhoopleRestylePalette.canvasBackground(colorScheme).ignoresSafeArea())
+        .whoopleTabBarContentVeil()
         .toolbar(.hidden, for: .navigationBar)
     }
 }

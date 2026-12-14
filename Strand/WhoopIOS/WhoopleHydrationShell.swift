@@ -55,6 +55,7 @@ struct WhoopleHydrationShell: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(WhoopleRestylePalette.canvasBackground(colorScheme).ignoresSafeArea())
+        .whoopleTabBarContentVeil()
         .task(id: reloadTick) { await reload() }
         .onChange(of: fraction) { _, f in
             withAnimation(WhoopIOSDesign.ringFill) { ringFraction = f }
@@ -163,40 +164,42 @@ struct WhoopleHydrationShell: View {
     }
 
     private var sevenDayBars: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text("Last 7 days")
-                .font(WhoopType.labelCaps())
-                .textCase(.uppercase)
-                .foregroundStyle(WhoopleRestylePalette.secondaryText(colorScheme))
-            if history.isEmpty {
-                Text("No history yet.")
-                    .font(WhoopType.caption(12))
+        WhoopleCreamCard {
+            VStack(alignment: .leading, spacing: 12) {
+                Text("Last 7 days")
+                    .font(WhoopType.labelCaps())
+                    .textCase(.uppercase)
                     .foregroundStyle(WhoopleRestylePalette.secondaryText(colorScheme))
-            } else {
-                let ceiling = max(Double(max(goalML, 1)), history.map(\.value).max() ?? 0, 1)
-                let lastIndex = history.count - 1
-                HStack(alignment: .bottom, spacing: 10) {
-                    ForEach(Array(history.enumerated()), id: \.element.day) { idx, bar in
-                        VStack(spacing: 6) {
-                            ZStack(alignment: .bottom) {
-                                RoundedRectangle(cornerRadius: 6, style: .continuous)
-                                    .fill(WhoopleRestylePalette.secondaryText(colorScheme).opacity(0.15))
-                                    .frame(height: 88)
-                                let frac = min(1.0, max(0.0, bar.value / ceiling))
-                                let displayFrac = max(0.14, frac)
-                                RoundedRectangle(cornerRadius: 6, style: .continuous)
-                                    .fill(
-                                        idx == lastIndex
-                                            ? WhoopleRestylePalette.accentCyan
-                                            : WhoopleRestylePalette.heroAmberSoft.opacity(0.92)
-                                    )
-                                    .frame(height: max(10, 88 * CGFloat(displayFrac)))
+                if history.isEmpty {
+                    Text("No history yet.")
+                        .font(WhoopType.caption(12))
+                        .foregroundStyle(WhoopleRestylePalette.secondaryText(colorScheme))
+                } else {
+                    let ceiling = max(Double(max(goalML, 1)), history.map(\.value).max() ?? 0, 1)
+                    let lastIndex = history.count - 1
+                    HStack(alignment: .bottom, spacing: 10) {
+                        ForEach(Array(history.enumerated()), id: \.element.day) { idx, bar in
+                            VStack(spacing: 6) {
+                                ZStack(alignment: .bottom) {
+                                    RoundedRectangle(cornerRadius: 6, style: .continuous)
+                                        .fill(WhoopleRestylePalette.secondaryText(colorScheme).opacity(0.15))
+                                        .frame(height: 88)
+                                    let frac = min(1.0, max(0.0, bar.value / ceiling))
+                                    let displayFrac = max(0.14, frac)
+                                    RoundedRectangle(cornerRadius: 6, style: .continuous)
+                                        .fill(
+                                            idx == lastIndex
+                                                ? WhoopleRestylePalette.accentCyan
+                                                : WhoopleRestylePalette.heroAmberSoft.opacity(0.92)
+                                        )
+                                        .frame(height: max(10, 88 * CGFloat(displayFrac)))
+                                }
+                                Text(weekdayInitial(bar.day))
+                                    .font(WhoopType.caption(10))
+                                    .foregroundStyle(WhoopleRestylePalette.secondaryText(colorScheme))
                             }
-                            Text(weekdayInitial(bar.day))
-                                .font(WhoopType.caption(10))
-                                .foregroundStyle(WhoopleRestylePalette.secondaryText(colorScheme))
+                            .frame(maxWidth: .infinity)
                         }
-                        .frame(maxWidth: .infinity)
                     }
                 }
             }

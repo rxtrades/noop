@@ -31,8 +31,7 @@ struct WhoopleQuickAddMenu: View {
 
     var body: some View {
         ZStack {
-            Rectangle()
-                .fill(Color.black.opacity(colorScheme == .dark ? 0.32 : 0.14))
+            WhoopleQuickAddBackdrop()
                 .ignoresSafeArea()
                 .onTapGesture { close() }
 
@@ -229,28 +228,14 @@ struct WhoopleQuickAddFAB: View {
         Button(action: action) {
             ZStack {
                 Circle()
-                    .fill(
-                        RadialGradient(
-                            colors: [
-                                WhoopleRestylePalette.accentCyan.opacity(0.55),
-                                WhoopleRestylePalette.accentCyan.opacity(0.12),
-                                .clear,
-                            ],
-                            center: .center,
-                            startRadius: 4,
-                            endRadius: 30
-                        )
-                    )
-                    .frame(width: 56, height: 56)
-                Circle()
                     .fill(WhoopleRestylePalette.accentCyan)
-                    .frame(width: 48, height: 48)
-                    .shadow(color: WhoopleRestylePalette.accentCyan.opacity(0.55), radius: 12, y: 4)
+                    .frame(width: 56, height: 56)
                 Image(systemName: "plus")
-                    .font(.system(size: 22, weight: .semibold))
+                    .font(.system(size: 24, weight: .semibold))
                     .foregroundStyle(.white)
                     .rotationEffect(.degrees(45))
             }
+            .frame(width: 56, height: 56)
         }
         .buttonStyle(.plain)
         .whoopleClearGlassCircle(interactive: true, legibilityTint: false)

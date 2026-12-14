@@ -56,6 +56,7 @@ struct WhoopleMoveBreakView: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(WhoopleRestylePalette.canvasBackground(colorScheme).ignoresSafeArea())
+        .whoopleTabBarContentVeil()
         .toolbar(.hidden, for: .navigationBar)
     }
 

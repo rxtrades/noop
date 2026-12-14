@@ -190,7 +190,7 @@ struct WhoopleRestyleHomeView: View {
     }
 
     private var ringsCard: some View {
-        WhoopleGlassCard {
+        WhoopleGlassCard(heroEdgeHighlight: true) {
             HStack(alignment: .top, spacing: 8) {
                 NavigationLink { sleepDestination } label: {
                     sleepRing
@@ -284,7 +284,7 @@ struct WhoopleRestyleHomeView: View {
 
     private var moveBreakCard: some View {
         let streak = moveStreakDays
-        return WhoopleGlassCard {
+        return WhoopleGlassCard(heroEdgeHighlight: true) {
             VStack(alignment: .leading, spacing: 10) {
                 HStack {
                     Text(moveBreakRangeLabel)
@@ -333,7 +333,7 @@ struct WhoopleRestyleHomeView: View {
             .padding(.vertical, 14)
         }
         .buttonStyle(.plain)
-        .whoopleClearGlassCapsule(interactive: true)
+        .whoopleClearGlassCapsule(interactive: true, legibilityTint: false, heroEdgeHighlight: true)
     }
 
     private var insightsSheet: some View {
