@@ -64,15 +64,14 @@ struct WhoopleQuickAddMenu: View {
     }
 
     private func quickAddRow(_ row: Row) -> some View {
-        WhoopleQuickAddDarkGlassCard(interactive: true) {
-            Button {
-                row.action()
-                close()
-            } label: {
-                rowContent(row)
-            }
-            .buttonStyle(.plain)
+        Button {
+            row.action()
+            close()
+        } label: {
+            rowContent(row)
         }
+        .buttonStyle(.plain)
+        .whoopleQuickAddDarkGlassCard(interactive: true)
     }
 
     @ViewBuilder private func rowContent(_ row: Row) -> some View {
