@@ -8,11 +8,11 @@ on:
 
 concurrency:
   group: whoople-restyle-screenshots-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   build-test-screenshot:
-    runs-on: macos-15
+    runs-on: macos-latest
     timeout-minutes: 90
     permissions:
       contents: write
