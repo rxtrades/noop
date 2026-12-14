@@ -164,8 +164,8 @@ struct WhoopleMark: View {
     var size: CGFloat = 15.5
 
     private var markWidth: CGFloat { size * (22.5 / 15.5) }
-    private var strokeWidth: CGFloat { max(1.1, size * 0.09) }
-    private var dot: CGFloat { max(1.8, size * 0.13) }
+    private var strokeWidth: CGFloat { max(1.25, size * 0.115) }
+    private var dot: CGFloat { max(2.1, size * 0.17) }
 
     var body: some View {
         ZStack(alignment: .topTrailing) {

@@ -18,7 +18,7 @@ struct WhoopHealthTabView: View {
     }
 
     var body: some View {
-        WhoopleRestyleTabScaffold(title: "Health", sheetFraction: 0.42) {
+        WhoopleRestyleTabScaffold(title: "Health", sheetFraction: 0.42, strongTabBarMask: true) {
             WhoopleGlassCard {
                 healthMonitorHero
             }

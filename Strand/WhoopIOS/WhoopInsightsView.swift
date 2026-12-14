@@ -30,7 +30,11 @@ struct WhoopInsightsView: View {
     }
 
     var body: some View {
-        WhoopleRestyleTabScaffold(title: "Insights", sheetFraction: heroMoverLine == nil ? 0.54 : 0.48) {
+        WhoopleRestyleTabScaffold(
+            title: "Insights",
+            sheetFraction: heroMoverLine == nil ? 0.54 : 0.48,
+            strongTabBarMask: true
+        ) {
             if let line = heroMoverLine {
                 WhoopleGlassCard {
                     VStack(alignment: .leading, spacing: 10) {

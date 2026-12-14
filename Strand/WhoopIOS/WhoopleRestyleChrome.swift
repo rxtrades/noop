@@ -42,10 +42,28 @@ extension View {
         )
     }
 
+    /// Health / Insights: reserve full inset zone so rows sit above the glass pill.
+    func whoopleScrollTabBarStrongOverlayClearance() -> some View {
+        contentMargins(
+            .bottom,
+            WhoopleRestyleChromeMetrics.tabBarFadeHeight + WhoopleRestyleChromeMetrics.scrollContentTailMargin,
+            for: .scrollContent
+        )
+    }
+
     /// Draws the cream/dusk fade above scroll content, below the glass tab bar.
     func whoopleTabBarContentVeil() -> some View {
         overlay(alignment: .bottom) {
             WhoopleTabBarZoneBackdrop()
+                .frame(height: WhoopleRestyleChromeMetrics.tabBarFadeHeight)
+                .allowsHitTesting(false)
+        }
+    }
+
+    /// Opaque mask for Health / Insights (clears content behind clear glass tab bar).
+    func whoopleTabBarStrongContentVeil() -> some View {
+        overlay(alignment: .bottom) {
+            WhoopleTabBarZoneBackdropStrong()
                 .frame(height: WhoopleRestyleChromeMetrics.tabBarFadeHeight)
                 .allowsHitTesting(false)
         }
@@ -74,6 +92,9 @@ enum WhoopleRestylePalette {
     static let heroTealDeep = Color(hex: "#336D6F")
     static let heroAmber = Color(hex: "#E8B86D")
     static let heroAmberSoft = Color(hex: "#F0D4A0")
+    /// Mock light hero glass over sand (~rgb 214,187,146 / 218,191,150).
+    static let heroGlassWarmSand = Color(hex: "#DABF96")
+    static let heroGlassWarmSandSoft = Color(hex: "#D6BB92")
 
     static let sheetDark = Color(hex: "#17161F")
     static let duskPurple = Color(hex: "#1E182C")
@@ -248,7 +269,8 @@ private struct WhoopleClearGlassModifier<S: InsettableShape>: ViewModifier {
         if #available(iOS 26.0, *) {
             let glass = whoopleClearGlassStyle(
                 interactive: interactive,
-                legibilityTint: legibilityTint && !heroEdgeHighlight
+                legibilityTint: legibilityTint && !heroEdgeHighlight,
+                heroEdgeHighlight: heroEdgeHighlight
             )
             content
                 .glassEffect(glass, in: shape)
@@ -260,9 +282,18 @@ private struct WhoopleClearGlassModifier<S: InsettableShape>: ViewModifier {
         } else {
             content.background {
                 if heroEdgeHighlight {
-                    shape
-                        .fill(.ultraThinMaterial.opacity(0.35))
-                        .overlay(shape.stroke(Color.white.opacity(0.55), lineWidth: 0.5))
+                    if colorScheme == .light {
+                        shape
+                            .fill(.ultraThinMaterial.opacity(0.22))
+                            .background(
+                                shape.fill(WhoopleRestylePalette.heroGlassWarmSandSoft.opacity(0.2))
+                            )
+                            .overlay(shape.stroke(Color.white.opacity(0.55), lineWidth: 0.5))
+                    } else {
+                        shape
+                            .fill(.ultraThinMaterial.opacity(0.35))
+                            .overlay(shape.stroke(Color.white.opacity(0.55), lineWidth: 0.5))
+                    }
                 } else {
                     shape
                         .fill(.ultraThinMaterial)
@@ -274,7 +305,11 @@ private struct WhoopleClearGlassModifier<S: InsettableShape>: ViewModifier {
     }
 
     @available(iOS 26.0, *)
-    private func whoopleClearGlassStyle(interactive: Bool, legibilityTint: Bool) -> Glass {
+    private func whoopleClearGlassStyle(interactive: Bool, legibilityTint: Bool, heroEdgeHighlight: Bool) -> Glass {
+        if heroEdgeHighlight, colorScheme == .light {
+            let warm = Glass.clear.tint(WhoopleRestylePalette.heroGlassWarmSand.opacity(0.24))
+            return interactive ? warm.interactive() : warm
+        }
         if legibilityTint {
             return interactive
                 ? Glass.clear.tint(.white.opacity(0.05)).interactive()
@@ -342,7 +377,17 @@ struct WhoopleQuickAddBackdrop: View {
     var body: some View {
         ZStack {
             WhoopleUIKitHeavyBlur(style: .systemUltraThinMaterialDark)
-            Color.black.opacity(0.18)
+            RadialGradient(
+                colors: [
+                    Color(hex: "#8A7B5F").opacity(0.42),
+                    Color(hex: "#8A7B5F").opacity(0.1),
+                    .clear,
+                ],
+                center: UnitPoint(x: 0.9, y: 0.1),
+                startRadius: 12,
+                endRadius: 340
+            )
+            Color.black.opacity(0.14)
         }
     }
 }
@@ -732,6 +777,30 @@ struct WhoopleTabBarZoneBackdrop: View {
     }
 }
 
+/// Pass-12-style mask for tabs where scroll content sits behind the clear tab bar.
+struct WhoopleTabBarZoneBackdropStrong: View {
+    @Environment(\.colorScheme) private var colorScheme
+
+    var body: some View {
+        let canvas = WhoopleRestylePalette.canvasBackground(colorScheme)
+        ZStack(alignment: .bottom) {
+            LinearGradient(
+                colors: [
+                    canvas.opacity(0.5),
+                    canvas.opacity(0.94),
+                    canvas,
+                ],
+                startPoint: .top,
+                endPoint: .bottom
+            )
+            canvas
+                .frame(height: WhoopleRestyleChromeMetrics.floatingChromeRowHeight + 14)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .allowsHitTesting(false)
+    }
+}
+
 /// Short fade on scroll views so rows stay readable only under the glass pill.
 struct WhoopleTabBarScrollFadeStrip: View {
     @Environment(\.colorScheme) private var colorScheme
@@ -891,6 +960,8 @@ struct WhoopleRestyleTabScaffold<Hero: View, Sheet: View>: View {
     @Environment(\.whoopleTabBarBottomInset) private var tabBarInset
     var title: LocalizedStringKey
     var sheetFraction: CGFloat = 0.46
+    /// When true, uses a stronger bottom mask (Health and Insights only).
+    var strongTabBarMask: Bool = false
     @ViewBuilder var hero: () -> Hero
     @ViewBuilder var sheet: () -> Sheet
 
@@ -925,7 +996,7 @@ struct WhoopleRestyleTabScaffold<Hero: View, Sheet: View>: View {
                             .frame(maxWidth: .infinity, alignment: .leading)
                         }
                         .scrollIndicators(.hidden)
-                        .whoopleScrollTabBarOverlayClearance()
+                        .modifier(WhoopleTabScaffoldScrollClearance(strong: strongTabBarMask))
                     }
                     .frame(height: sheetHeight)
                 }
@@ -933,8 +1004,30 @@ struct WhoopleRestyleTabScaffold<Hero: View, Sheet: View>: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(WhoopleRestylePalette.canvasBackground(colorScheme).ignoresSafeArea())
-        .whoopleTabBarContentVeil()
+        .modifier(WhoopleTabScaffoldBarVeil(strong: strongTabBarMask))
         .toolbar(.hidden, for: .navigationBar)
+    }
+}
+
+private struct WhoopleTabScaffoldScrollClearance: ViewModifier {
+    var strong: Bool
+    func body(content: Content) -> some View {
+        if strong {
+            content.whoopleScrollTabBarStrongOverlayClearance()
+        } else {
+            content.whoopleScrollTabBarOverlayClearance()
+        }
+    }
+}
+
+private struct WhoopleTabScaffoldBarVeil: ViewModifier {
+    var strong: Bool
+    func body(content: Content) -> some View {
+        if strong {
+            content.whoopleTabBarStrongContentVeil()
+        } else {
+            content.whoopleTabBarContentVeil()
+        }
     }
 }
 
