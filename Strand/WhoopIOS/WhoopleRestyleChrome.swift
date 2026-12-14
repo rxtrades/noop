@@ -273,6 +273,11 @@ private struct WhoopleClearGlassModifier<S: InsettableShape>: ViewModifier {
                 heroEdgeHighlight: heroEdgeHighlight
             )
             content
+                .background {
+                    if heroEdgeHighlight, colorScheme == .light {
+                        shape.fill(WhoopleRestylePalette.heroGlassWarmSandSoft.opacity(0.38))
+                    }
+                }
                 .glassEffect(glass, in: shape)
                 .overlay {
                     if heroEdgeHighlight {
@@ -284,9 +289,9 @@ private struct WhoopleClearGlassModifier<S: InsettableShape>: ViewModifier {
                 if heroEdgeHighlight {
                     if colorScheme == .light {
                         shape
-                            .fill(.ultraThinMaterial.opacity(0.22))
+                            .fill(.ultraThinMaterial.opacity(0.18))
                             .background(
-                                shape.fill(WhoopleRestylePalette.heroGlassWarmSandSoft.opacity(0.2))
+                                shape.fill(WhoopleRestylePalette.heroGlassWarmSandSoft.opacity(0.42))
                             )
                             .overlay(shape.stroke(Color.white.opacity(0.55), lineWidth: 0.5))
                     } else {
@@ -307,7 +312,7 @@ private struct WhoopleClearGlassModifier<S: InsettableShape>: ViewModifier {
     @available(iOS 26.0, *)
     private func whoopleClearGlassStyle(interactive: Bool, legibilityTint: Bool, heroEdgeHighlight: Bool) -> Glass {
         if heroEdgeHighlight, colorScheme == .light {
-            let warm = Glass.clear.tint(WhoopleRestylePalette.heroGlassWarmSand.opacity(0.24))
+            let warm = Glass.clear.tint(WhoopleRestylePalette.heroGlassWarmSand.opacity(0.6))
             return interactive ? warm.interactive() : warm
         }
         if legibilityTint {
@@ -379,13 +384,13 @@ struct WhoopleQuickAddBackdrop: View {
             WhoopleUIKitHeavyBlur(style: .systemUltraThinMaterialDark)
             RadialGradient(
                 colors: [
-                    Color(hex: "#8A7B5F").opacity(0.42),
-                    Color(hex: "#8A7B5F").opacity(0.1),
+                    Color(hex: "#8A7B5F").opacity(0.63),
+                    Color(hex: "#8A7B5F").opacity(0.15),
                     .clear,
                 ],
                 center: UnitPoint(x: 0.9, y: 0.1),
-                startRadius: 12,
-                endRadius: 340
+                startRadius: 18,
+                endRadius: 510
             )
             Color.black.opacity(0.14)
         }
