@@ -11,7 +11,27 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  build-test-screenshot:
+  # Fast gate on every push: restyle assets + harness present (no macOS runner).
+  verify-restyle-assets:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Restyle screenshot set and harness
+        run: |
+          set -euo pipefail
+          for f in 01-home-light 02-quick-add 03-food 04-hydration 05-move 06-home-dusk 07-health 08-insights; do
+            test -s "screenshots/restyle/${f}.png"
+          done
+          test -s screenshots/restyle/meal-placeholder.jpg
+          test -s Strand/WhoopIOS/Resources/WhoopleMealPlaceholder.jpg
+          test -f Tools/whoople-restyle-screenshot.sh
+          bash -n Tools/whoople-restyle-screenshot.sh
+
+  # macOS capture is manual/dispatch-only on forks: queued mac jobs often cancel with runner_id 0.
+  capture-simulator-screenshots:
+    needs: verify-restyle-assets
+    if: github.event_name == 'workflow_dispatch'
     runs-on: macos-latest
     timeout-minutes: 90
     permissions:

@@ -1,6 +1,6 @@
 # Whoople restyle simulator screenshots
 
-Captured on macOS CI via `Tools/whoople-restyle-screenshot.sh` (workflow `whoople-restyle-screenshots.yml`). When CI is green, these PNGs are replaced by the workflow commit step with real simulator captures.
+Captured on macOS via `Tools/whoople-restyle-screenshot.sh`. Pushes to `whoople/restyle-v1` run the workflow’s **verify** job (assets present). Real simulator captures run on **workflow_dispatch** (“Whoople restyle screenshots”), which may commit updated PNGs.
 
 Files:
 
