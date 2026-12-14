@@ -2,6 +2,22 @@
 import SwiftUI
 import StrandDesign
 
+/// Extra bottom padding for scroll content above the floating tab bar.
+private struct WhoopleTabBarBottomInsetKey: EnvironmentKey {
+    static let defaultValue: CGFloat = 0
+}
+
+extension EnvironmentValues {
+    var whoopleTabBarBottomInset: CGFloat {
+        get { self[WhoopleTabBarBottomInsetKey.self] }
+        set { self[WhoopleTabBarBottomInsetKey.self] = newValue }
+    }
+}
+
+enum WhoopleRestyleChromeMetrics {
+    static let floatingTabBarInset: CGFloat = 92
+}
+
 // MARK: - Whoople restyle v1 tokens (STYLE.md)
 
 enum WhoopleRestylePalette {
@@ -198,9 +214,13 @@ struct WhoopleInsightCard: View {
             HStack(alignment: .center, spacing: 14) {
                 Image(systemName: systemImage)
                     .font(.system(size: 17, weight: .medium))
-                    .foregroundStyle(WhoopleRestylePalette.ink.opacity(0.75))
-                    .frame(width: 40, height: 40)
-                    .background(Circle().fill(Color.black.opacity(0.06)))
+                    .foregroundStyle(colorScheme == .dark ? .white.opacity(0.9) : WhoopleRestylePalette.ink.opacity(0.75))
+                    .frame(width: 44, height: 44)
+                    .background(
+                        Circle().fill(
+                            colorScheme == .dark ? Color.white.opacity(0.12) : Color.black.opacity(0.06)
+                        )
+                    )
                 VStack(alignment: .leading, spacing: 3) {
                     Text(title)
                         .font(WhoopType.cardTitle(16))
@@ -285,16 +305,14 @@ struct WhoopleRestyleMetricRing: View {
     }
 
     private func animateToTarget() {
-        if reduceMotion {
+        shownValue = displayValue
+        if reduceMotion || WhoopleRestyleDemo.isActive {
             animatedFraction = targetFraction
-            shownValue = displayValue
             return
         }
         animatedFraction = 0
-        shownValue = 0
         withAnimation(WhoopIOSDesign.ringFill) {
             animatedFraction = targetFraction
-            shownValue = displayValue
         }
     }
 }
@@ -427,8 +445,8 @@ struct WhoopleFloatingChrome: View {
     private let items: [Item] = [
         .init(id: 0, tag: 0, title: "Home", icon: "house"),
         .init(id: 1, tag: 5, title: "Food", icon: "fork.knife"),
-        .init(id: 2, tag: 1, title: "Health", icon: "heart.text.square"),
-        .init(id: 3, tag: 2, title: "Insights", icon: "sparkles.rectangle.stack"),
+        .init(id: 2, tag: 1, title: "Health", icon: "heart"),
+        .init(id: 3, tag: 2, title: "Insights", icon: "chart.bar"),
     ]
 
     @State private var glowPulse = false
@@ -471,8 +489,8 @@ struct WhoopleFloatingChrome: View {
         } label: {
             VStack(spacing: 3) {
                 Image(systemName: item.icon)
-                    .font(.system(size: 17, weight: .regular))
-                    .symbolVariant(selected ? .fill : .none)
+                    .font(.system(size: 18, weight: .regular))
+                    .symbolRenderingMode(.monochrome)
                 Text(item.title)
                     .font(WhoopType.tab())
                     .lineLimit(1)

@@ -6,6 +6,7 @@ import StrandAnalytics
 /// Whoople restyle hydration (mockup 04): hero ring in glass, fl oz quick-add, cream-sheet history + log.
 struct WhoopleHydrationShell: View {
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.whoopleTabBarBottomInset) private var tabBarInset
     @EnvironmentObject private var repo: Repository
     @EnvironmentObject private var profile: ProfileStore
 
@@ -87,12 +88,14 @@ struct WhoopleHydrationShell: View {
                         VStack(alignment: .leading, spacing: 22) {
                             sevenDayBars
                             todayLogList
+                            Color.clear.frame(height: tabBarInset + 8)
                         }
                     }
                     .padding(.top, 24)
                 }
             }
         }
+        .background(WhoopleRestylePalette.canvasBackground(colorScheme).ignoresSafeArea())
         .task(id: reloadTick) { await reload() }
         .onChange(of: fraction) { _, f in
             withAnimation(WhoopIOSDesign.ringFill) { ringFraction = f }
@@ -131,14 +134,16 @@ struct WhoopleHydrationShell: View {
                 Button {
                     Task { await add(ml: chip.ml) }
                 } label: {
-                    HStack(spacing: 6) {
+                    HStack(spacing: 5) {
                         Image(systemName: "drop")
-                            .font(.system(size: 12, weight: .medium))
+                            .font(.system(size: 11, weight: .medium))
                         Text(chip.title)
-                            .font(WhoopType.caption(12))
+                            .font(WhoopType.caption(11))
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.8)
                     }
                     .foregroundStyle(WhoopleRestylePalette.primaryText(colorScheme))
-                    .padding(.horizontal, 14)
+                    .padding(.horizontal, 10)
                     .padding(.vertical, 10)
                     .background(
                         Capsule(style: .continuous)
@@ -171,15 +176,14 @@ struct WhoopleHydrationShell: View {
                                     .fill(WhoopleRestylePalette.secondaryText(colorScheme).opacity(0.15))
                                     .frame(height: 88)
                                 let frac = min(1.0, max(0.0, bar.value / ceiling))
-                                if frac > 0 {
-                                    RoundedRectangle(cornerRadius: 6, style: .continuous)
-                                        .fill(
-                                            idx == lastIndex
-                                                ? WhoopleRestylePalette.accentCyan
-                                                : WhoopleRestylePalette.accentCyan.opacity(0.45)
-                                        )
-                                        .frame(height: max(3, 88 * CGFloat(frac)))
-                                }
+                                let displayFrac = max(0.14, frac)
+                                RoundedRectangle(cornerRadius: 6, style: .continuous)
+                                    .fill(
+                                        idx == lastIndex
+                                            ? WhoopleRestylePalette.accentCyan
+                                            : WhoopleRestylePalette.heroAmberSoft.opacity(0.92)
+                                    )
+                                    .frame(height: max(10, 88 * CGFloat(displayFrac)))
                             }
                             Text(weekdayInitial(bar.day))
                                 .font(WhoopType.caption(10))

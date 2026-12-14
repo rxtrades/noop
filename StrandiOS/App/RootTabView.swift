@@ -371,7 +371,7 @@ struct RootTabView: View {
                         .padding(.bottom, 8)
                         .transition(.move(edge: .bottom).combined(with: .opacity))
                 }
-                if whoopHomeEnabled, !liftSession.isActive {
+                if whoopHomeEnabled, !liftSession.isActive, !showQuickAdd {
                     WhoopleFloatingChrome(
                         selectedTab: $selectedTab,
                         quickAddOpen: $showQuickAdd,
@@ -590,6 +590,10 @@ struct RootTabView: View {
         // TabRoute values, registered here ONCE per stack (a double registration double-pushes, #38).
         NavigationStack(path: path) {
             view
+                .environment(
+                    \.whoopleTabBarBottomInset,
+                    whoopHomeEnabled ? WhoopleRestyleChromeMetrics.floatingTabBarInset : 0
+                )
                 .background {
                     if whoopHomeEnabled { WhoopleTabStackBackground() }
                     else { StrandPalette.surfaceBase.ignoresSafeArea() }

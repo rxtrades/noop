@@ -44,13 +44,23 @@ enum WhoopleRestyleDemo {
             switch raw {
             case "light": UserDefaults.standard.set(AppearanceMode.light.rawValue, forKey: AppearanceMode.storageKey)
             case "dark": UserDefaults.standard.set(AppearanceMode.dark.rawValue, forKey: AppearanceMode.storageKey)
+            case "system": UserDefaults.standard.set(AppearanceMode.system.rawValue, forKey: AppearanceMode.storageKey)
             default: break
             }
             return
         }
-        if let idx = args.firstIndex(of: "--demo-screen"), idx + 1 < args.count,
-           args[idx + 1].lowercased() == "restyle-home-dark" {
-            UserDefaults.standard.set(AppearanceMode.dark.rawValue, forKey: AppearanceMode.storageKey)
+        if let idx = args.firstIndex(of: "--demo-screen"), idx + 1 < args.count {
+            let screen = args[idx + 1].lowercased()
+            if screen == "restyle-home-dark" {
+                UserDefaults.standard.set(AppearanceMode.dark.rawValue, forKey: AppearanceMode.storageKey)
+            } else if screen.hasPrefix("restyle-") {
+                UserDefaults.standard.set(AppearanceMode.light.rawValue, forKey: AppearanceMode.storageKey)
+            }
+            return
+        }
+        // Demo prefs persist across launches; follow the simulator when not capturing a screen.
+        if UserDefaults.standard.bool(forKey: flagKey), !args.contains("--demo-screen") {
+            UserDefaults.standard.set(AppearanceMode.system.rawValue, forKey: AppearanceMode.storageKey)
         }
     }
 
@@ -58,9 +68,6 @@ enum WhoopleRestyleDemo {
     /// `WhoopleHydrationShell` when `isActive` until the user logs real drinks.
     static func seed() {
         let d = UserDefaults.standard
-        if d.string(forKey: AppearanceMode.storageKey) == nil {
-            d.set(AppearanceMode.light.rawValue, forKey: AppearanceMode.storageKey)
-        }
         d.set("Ryan", forKey: "noop.displayName")
         d.set(true, forKey: "WhoopleFoodDemo")
         d.set(true, forKey: HydrationStore.enabledKey)

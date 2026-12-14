@@ -2,7 +2,7 @@
 import SwiftUI
 import StrandDesign
 
-/// Wraps a single restyle screen for simulator captures: real floating tab chrome + optional quick-add.
+/// Wraps a single restyle screen for simulator captures: NavigationStack + floating tab chrome.
 struct WhoopleRestyleScreenshotHost<Content: View>: View {
     @Environment(\.colorScheme) private var colorScheme
     let chromeTab: Int
@@ -10,6 +10,8 @@ struct WhoopleRestyleScreenshotHost<Content: View>: View {
 
     @State private var selectedTab: Int
     @State private var quickAddOpen: Bool
+
+    private let tabBarInset = WhoopleRestyleChromeMetrics.floatingTabBarInset
 
     init(chromeTab: Int, quickAddOpen: Bool = false, @ViewBuilder content: @escaping () -> Content) {
         self.chromeTab = chromeTab
@@ -20,7 +22,10 @@ struct WhoopleRestyleScreenshotHost<Content: View>: View {
 
     var body: some View {
         ZStack(alignment: .bottom) {
-            content()
+            NavigationStack {
+                content()
+                    .environment(\.whoopleTabBarBottomInset, quickAddOpen ? 0 : tabBarInset)
+            }
             if quickAddOpen {
                 WhoopleQuickAddMenu(
                     isOpen: $quickAddOpen,
@@ -36,13 +41,15 @@ struct WhoopleRestyleScreenshotHost<Content: View>: View {
             }
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
-            WhoopleFloatingChrome(
-                selectedTab: $selectedTab,
-                quickAddOpen: $quickAddOpen,
-                onReselect: { _ in },
-                onPlus: { quickAddOpen.toggle() }
-            )
-            .onAppear { selectedTab = chromeTab }
+            if !quickAddOpen {
+                WhoopleFloatingChrome(
+                    selectedTab: $selectedTab,
+                    quickAddOpen: $quickAddOpen,
+                    onReselect: { _ in },
+                    onPlus: { quickAddOpen = true }
+                )
+                .onAppear { selectedTab = chromeTab }
+            }
         }
     }
 }

@@ -8,6 +8,7 @@ import WhoopStore
 /// effects NOOP already computes, shown only once a behaviour has at least 5 "yes" and 5 "no" days.
 struct WhoopInsightsView: View {
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.whoopleTabBarBottomInset) private var tabBarInset
     @EnvironmentObject private var repo: Repository
     @StateObject private var vm = InsightsHubViewModel()
     @State private var outcome: InsightsHubViewModel.Outcome = .recovery
@@ -42,7 +43,7 @@ struct WhoopInsightsView: View {
                         linkRow("Trends", "Week, month and year vs previous", "chart.line.uptrend.xyaxis")
                     }
                     .buttonStyle(.plain)
-                    Color.clear.frame(height: 90)
+                    Color.clear.frame(height: tabBarInset + 8)
                 }
             }
             .scrollIndicators(.hidden)

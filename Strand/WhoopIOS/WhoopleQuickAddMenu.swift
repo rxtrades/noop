@@ -24,6 +24,8 @@ struct WhoopleQuickAddMenu: View {
         let subtitle: LocalizedStringKey
         let icon: String
         let badge: LocalizedStringKey?
+        let badgeTrailing: Bool
+        let showsChevron: Bool
         let action: () -> Void
     }
 
@@ -43,36 +45,7 @@ struct WhoopleQuickAddMenu: View {
                                 row.action()
                                 close()
                             } label: {
-                                HStack(spacing: 14) {
-                                    Image(systemName: row.icon)
-                                        .font(.system(size: 17, weight: .regular))
-                                        .foregroundStyle(WhoopleRestylePalette.ink)
-                                        .frame(width: 44, height: 44)
-                                        .background(Circle().fill(Color.white.opacity(0.92)))
-                                    VStack(alignment: .leading, spacing: 3) {
-                                        HStack(spacing: 8) {
-                                            Text(row.title)
-                                                .font(WhoopType.cardTitle(17))
-                                                .foregroundStyle(WhoopleRestylePalette.primaryText(colorScheme))
-                                            if let badge = row.badge {
-                                                Text(badge)
-                                                    .font(WhoopType.caption(10))
-                                                    .textCase(.uppercase)
-                                                    .padding(.horizontal, 10)
-                                                    .padding(.vertical, 4)
-                                                    .background(Capsule().fill(Color.white.opacity(0.92)))
-                                                    .foregroundStyle(WhoopleRestylePalette.ink)
-                                            }
-                                        }
-                                        Text(row.subtitle)
-                                            .font(WhoopType.caption(12))
-                                            .foregroundStyle(WhoopleRestylePalette.secondaryText(colorScheme))
-                                    }
-                                    Spacer(minLength: 8)
-                                    Image(systemName: "chevron.right")
-                                        .font(.system(size: 12, weight: .bold))
-                                        .foregroundStyle(WhoopleRestylePalette.secondaryText(colorScheme))
-                                }
+                                rowContent(row)
                             }
                             .buttonStyle(.plain)
                         }
@@ -100,6 +73,49 @@ struct WhoopleQuickAddMenu: View {
         }
     }
 
+    @ViewBuilder private func rowContent(_ row: Row) -> some View {
+        HStack(spacing: 14) {
+            Image(systemName: row.icon)
+                .font(.system(size: 17, weight: .regular))
+                .foregroundStyle(WhoopleRestylePalette.ink)
+                .frame(width: 44, height: 44)
+                .background(Circle().fill(Color.white.opacity(0.92)))
+            VStack(alignment: .leading, spacing: 3) {
+                HStack(spacing: 8) {
+                    Text(row.title)
+                        .font(WhoopType.cardTitle(17))
+                        .foregroundStyle(WhoopleRestylePalette.primaryText(colorScheme))
+                    if let badge = row.badge, !row.badgeTrailing {
+                        Text(badge)
+                            .font(WhoopType.caption(10))
+                            .textCase(.uppercase)
+                            .padding(.horizontal, 10)
+                            .padding(.vertical, 4)
+                            .background(Capsule().fill(Color.white.opacity(0.92)))
+                            .foregroundStyle(WhoopleRestylePalette.ink)
+                    }
+                }
+                Text(row.subtitle)
+                    .font(WhoopType.caption(12))
+                    .foregroundStyle(WhoopleRestylePalette.secondaryText(colorScheme))
+            }
+            Spacer(minLength: 8)
+            if let badge = row.badge, row.badgeTrailing {
+                Text(badge)
+                    .font(WhoopType.caption(10))
+                    .textCase(.uppercase)
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 5)
+                    .background(Capsule().fill(Color.white.opacity(0.92)))
+                    .foregroundStyle(WhoopleRestylePalette.ink)
+            } else if row.showsChevron {
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 12, weight: .bold))
+                    .foregroundStyle(WhoopleRestylePalette.secondaryText(colorScheme))
+            }
+        }
+    }
+
     private var rows: [Row] {
         [
             .init(
@@ -107,6 +123,8 @@ struct WhoopleQuickAddMenu: View {
                 subtitle: "Stand up or walk for 3 minutes",
                 icon: "clock",
                 badge: moveBreakDue ? "Due" : nil,
+                badgeTrailing: true,
+                showsChevron: false,
                 action: onMoveBreak
             ),
             .init(
@@ -114,6 +132,8 @@ struct WhoopleQuickAddMenu: View {
                 subtitle: "Snap your plate to see carbs and sugar",
                 icon: "fork.knife",
                 badge: nil,
+                badgeTrailing: false,
+                showsChevron: true,
                 action: onLogMeal
             ),
             .init(
@@ -121,6 +141,8 @@ struct WhoopleQuickAddMenu: View {
                 subtitle: "Last drink and today's total in fl oz",
                 icon: "drop",
                 badge: nil,
+                badgeTrailing: false,
+                showsChevron: true,
                 action: onLogWater
             ),
             .init(
@@ -128,6 +150,8 @@ struct WhoopleQuickAddMenu: View {
                 subtitle: "Sleep, strain or what to eat next",
                 icon: "bubble.left.and.bubble.right",
                 badge: nil,
+                badgeTrailing: false,
+                showsChevron: true,
                 action: onAskCoach
             ),
         ]
@@ -151,59 +175,29 @@ struct WhoopleQuickAddMenu: View {
             .padding(.horizontal, 24)
             .padding(.bottom, 12)
 
-            HStack(alignment: .center, spacing: 12) {
-                HStack(spacing: 10) {
-                    TextField("Ask Coach anything", text: $coachDraft)
-                        .font(WhoopType.body(15))
-                        .foregroundStyle(WhoopleRestylePalette.primaryText(colorScheme))
-                        .focused($coachFocused)
-                        .submitLabel(.send)
-                        .onSubmit { submitCoach() }
-                    Button(action: submitCoach) {
-                        Image(systemName: "arrow.up.circle.fill")
-                            .font(.system(size: 26))
-                            .foregroundStyle(WhoopleRestylePalette.ink.opacity(0.35))
-                    }
-                    .buttonStyle(.plain)
-                    .disabled(coachDraft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-                }
-                .padding(.horizontal, 16)
-                .padding(.vertical, 14)
-                .background(
-                    Capsule(style: .continuous)
-                        .fill(colorScheme == .dark ? Color.white.opacity(0.08) : Color.white.opacity(0.88))
-                )
-
-                Button(action: close) {
-                    ZStack {
-                        Circle()
-                            .fill(
-                                RadialGradient(
-                                    colors: [
-                                        WhoopleRestylePalette.accentCyan.opacity(0.5),
-                                        WhoopleRestylePalette.accentCyan.opacity(0.1),
-                                        .clear,
-                                    ],
-                                    center: .center,
-                                    startRadius: 4,
-                                    endRadius: 32
-                                )
-                            )
-                            .frame(width: 56, height: 56)
-                        Circle()
-                            .fill(WhoopleRestylePalette.accentCyan)
-                            .frame(width: 48, height: 48)
-                        Image(systemName: "plus")
-                            .font(.system(size: 22, weight: .semibold))
-                            .foregroundStyle(.white)
-                            .rotationEffect(.degrees(45))
-                    }
+            HStack(spacing: 10) {
+                TextField("Ask Coach anything", text: $coachDraft)
+                    .font(WhoopType.body(15))
+                    .foregroundStyle(WhoopleRestylePalette.primaryText(colorScheme))
+                    .focused($coachFocused)
+                    .submitLabel(.send)
+                    .onSubmit { submitCoach() }
+                Button(action: submitCoach) {
+                    Image(systemName: "arrow.up.circle.fill")
+                        .font(.system(size: 26))
+                        .foregroundStyle(WhoopleRestylePalette.ink.opacity(0.35))
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel("Close quick add")
+                .disabled(coachDraft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
             }
             .padding(.horizontal, 16)
-            .padding(.bottom, 10)
+            .padding(.vertical, 14)
+            .background(
+                Capsule(style: .continuous)
+                    .fill(colorScheme == .dark ? Color.white.opacity(0.08) : Color.white.opacity(0.88))
+            )
+            .padding(.horizontal, 16)
+            .padding(.bottom, 14)
             .background(
                 WhoopleRestylePalette.sheetBackground(colorScheme)
                     .ignoresSafeArea(edges: .bottom)
@@ -223,34 +217,6 @@ struct WhoopleQuickAddMenu: View {
         rowsVisible = false
         isOpen = false
         onDismiss()
-    }
-}
-
-/// Rotates the tab-bar + control between plus and close when the quick-add menu is open.
-struct WhoopleQuickAddToggleButton: View {
-    @Binding var isOpen: Bool
-    var onTap: () -> Void
-
-    var body: some View {
-        Button {
-            withAnimation(.spring(response: 0.35, dampingFraction: 0.78)) {
-                isOpen.toggle()
-            }
-            onTap()
-        } label: {
-            ZStack {
-                Circle()
-                    .fill(WhoopleRestylePalette.accentCyan)
-                    .frame(width: 48, height: 48)
-                    .shadow(color: WhoopleRestylePalette.accentCyan.opacity(0.5), radius: 10, y: 3)
-                Image(systemName: "plus")
-                    .font(.system(size: 22, weight: .semibold))
-                    .foregroundStyle(.white)
-                    .rotationEffect(.degrees(isOpen ? 45 : 0))
-            }
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(isOpen ? "Close quick add" : "Quick add")
     }
 }
 

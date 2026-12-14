@@ -131,10 +131,15 @@ struct WhoopleMark: View {
     var size: CGFloat = 22
 
     var body: some View {
-        Text("W")
-            .font(.system(size: size * 0.52, weight: .bold, design: .default))
-            .foregroundStyle(.white)
-            .frame(width: size, height: size)
+        HStack(alignment: .lastTextBaseline, spacing: 0) {
+            Text("w")
+                .font(.system(size: size * 0.62, weight: .light, design: .rounded))
+            Text(".")
+                .font(.system(size: size * 0.42, weight: .light, design: .rounded))
+                .baselineOffset(-size * 0.08)
+        }
+        .foregroundStyle(.white)
+        .accessibilityLabel("Whoople")
     }
 }
 

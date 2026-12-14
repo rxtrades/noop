@@ -89,7 +89,7 @@ struct WhoopleRestyleHomeView: View {
 
     var body: some View {
         GeometryReader { geo in
-            let sheetHeight = min(360, geo.size.height * 0.44)
+            let sheetHeight = min(340, max(280, geo.size.height * 0.40))
             ZStack(alignment: .top) {
                 WhoopleHeroBackground().ignoresSafeArea()
 
@@ -132,7 +132,7 @@ struct WhoopleRestyleHomeView: View {
 
     private var topChrome: some View {
         HStack(spacing: 12) {
-            WhoopleWordmark(size: 16)
+            WhoopleMark(size: 28)
             Spacer()
             Button { } label: {
                 ZStack(alignment: .topTrailing) {
