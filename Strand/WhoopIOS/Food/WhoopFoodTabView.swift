@@ -56,7 +56,7 @@ struct WhoopFoodTabView: View {
                 }
             }
         } sheet: {
-            VStack(alignment: .leading, spacing: 14) {
+            VStack(alignment: .leading, spacing: WhoopleRestyleLayout.cardStackSpacing) {
                 HStack {
                     Text("Today, \(today.count) \(today.count == 1 ? "meal" : "meals")")
                         .font(WhoopType.labelCaps()).textCase(.uppercase)
@@ -119,7 +119,7 @@ struct WhoopFoodTabView: View {
     }
 
     private var recentStrip: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: WhoopleRestyleLayout.cardStackSpacing) {
             Text("Recent meals")
                 .font(WhoopType.labelCaps()).textCase(.uppercase)
                 .foregroundStyle(WhoopleRestylePalette.secondaryText(colorScheme))
@@ -145,7 +145,7 @@ struct FoodDaySoFarGlass: View {
     let target: Double
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: WhoopleRestyleLayout.cardStackSpacing) {
             HStack {
                 Text("Day so far")
                     .font(WhoopType.labelCaps()).textCase(.uppercase)
@@ -295,7 +295,7 @@ struct FoodDaySoFar: View {
     let mealCount: Int
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
+        VStack(alignment: .leading, spacing: WhoopleRestyleLayout.cardStackSpacing) {
             FoodSectionHeader(title: "Day so far", trailing: target > 0 ? "Target \(Int(target)) g carbs" : nil)
             FoodMacroLead(n: totals, size: 32)
             VStack(spacing: 10) {
@@ -355,7 +355,7 @@ struct FoodMealCard: View {
             }
             .clipShape(UnevenRoundedRectangle(topLeadingRadius: FoodStyle.cardRadius, topTrailingRadius: FoodStyle.cardRadius,
                                               style: .continuous))
-            VStack(alignment: .leading, spacing: 12) {
+            VStack(alignment: .leading, spacing: WhoopleRestyleLayout.cardStackSpacing) {
                 Text(meal.title).font(WhoopType.cardTitle(17)).foregroundStyle(.white).lineLimit(2)
                 FoodMacroLead(n: meal.totals, size: 26)
             }
@@ -414,7 +414,7 @@ struct FoodWeekCarbsChart: View {
     var body: some View {
         let data = days
         let peak = max(data.map(\.carbs).max() ?? 0, target, 1)
-        VStack(alignment: .leading, spacing: 14) {
+        VStack(alignment: .leading, spacing: WhoopleRestyleLayout.cardStackSpacing) {
             FoodSectionHeader(title: "Carbs · 7 days",
                               trailing: "avg \(Int((data.map(\.carbs).reduce(0, +) / 7).rounded())) g")
             GeometryReader { geo in

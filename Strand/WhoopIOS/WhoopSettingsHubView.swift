@@ -21,7 +21,7 @@ struct WhoopSettingsHubView: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 22) {
+            VStack(alignment: .leading, spacing: WhoopleRestyleLayout.cardStackSpacing) {
                 WhoopSetupChecklistCard()
                 WhoopBackupStatusTile()
 

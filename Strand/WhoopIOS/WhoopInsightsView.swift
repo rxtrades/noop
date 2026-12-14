@@ -32,39 +32,37 @@ struct WhoopInsightsView: View {
     var body: some View {
         WhoopleRestyleTabScaffold(
             title: "Insights",
-            sheetFraction: heroMoverLine == nil ? 0.54 : 0.48,
+            reserveHeroBand: false,
             strongTabBarMask: true
         ) {
+            EmptyView()
+        } sheet: {
             if let line = heroMoverLine {
-                WhoopleGlassCard {
-                    VStack(alignment: .leading, spacing: 10) {
+                WhoopleCreamCard {
+                    VStack(alignment: .leading, spacing: 8) {
                         Text("What moves you")
-                            .font(WhoopType.rowCaps(13))
+                            .font(WhoopType.labelCaps())
+                            .tracking(WhoopType.labelTracking)
                             .textCase(.uppercase)
-                            .foregroundStyle(.white.opacity(0.92))
+                            .foregroundStyle(WhoopleRestylePalette.secondaryText(colorScheme))
                         Text(line)
                             .font(WhoopType.cardTitle(17))
-                            .foregroundStyle(.white)
+                            .foregroundStyle(WhoopleRestyleCopy.title(colorScheme))
                             .fixedSize(horizontal: false, vertical: true)
-                        Text("Behaviours from your journal, ranked by how they line up with recovery, sleep, and strain.")
-                            .font(WhoopType.body(14))
-                            .foregroundStyle(.white.opacity(0.78))
                     }
                 }
             }
-        } sheet: {
-            VStack(alignment: .leading, spacing: 14) {
-                WhoopWeeklyReportCard()
-                moversSection
-                NavigationLink { WeeklyDigestView() } label: {
-                    linkRow("Full week in review", "Monday-to-Sunday digest", "calendar")
-                }
-                .buttonStyle(.plain)
-                NavigationLink { WhoopWeeklyTrendsView() } label: {
-                    linkRow("Trends", "Week, month and year vs previous", "chart.line.uptrend.xyaxis")
-                }
-                .buttonStyle(.plain)
+            WhoopWeeklyReportCard()
+            moversSection
+            NavigationLink { WeeklyDigestView() } label: {
+                linkRow("Full week in review", "Monday-to-Sunday digest", "calendar")
             }
+            .buttonStyle(.plain)
+            NavigationLink { WhoopWeeklyTrendsView() } label: {
+                linkRow("Trends", "Week, month and year vs previous", "chart.line.uptrend.xyaxis")
+            }
+            .buttonStyle(.plain)
+            WhoopleInsightsDashboardSections()
         }
         .task(id: repo.refreshSeq) {
             await vm.load(repo: repo)
@@ -80,11 +78,9 @@ struct WhoopInsightsView: View {
     // MARK: What moves you
 
     private var moversSection: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text("WHAT MOVES YOU")
-                .font(WhoopType.labelCaps(12))
-                .tracking(0.8)
-                .foregroundStyle(WhoopleRestyleCopy.caps(colorScheme))
+        VStack(alignment: .leading, spacing: WhoopleRestyleLayout.cardStackSpacing) {
+            WhoopleSectionHeader(title: "What moves you")
+                .padding(.top, WhoopleRestyleLayout.sectionHeaderTop)
             Picker("Outcome", selection: $outcome) {
                 ForEach(InsightsHubViewModel.Outcome.allCases) { Text($0.label).tag($0) }
             }

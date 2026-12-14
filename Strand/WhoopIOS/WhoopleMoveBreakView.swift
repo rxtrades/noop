@@ -4,21 +4,35 @@ import StrandDesign
 import StrandAnalytics
 
 enum WhoopleSeatedMinutes {
+    /// Ignore stale inactivity timestamps beyond this many minutes (stale prefs read as no sample).
+    private static let maxInsightMinutes = 8 * 60
+
     /// Minutes continuously seated for the move-break ring (demo pins 52 min).
     static func current(now: Date = Date()) -> Int {
         if WhoopleRestyleDemo.isActive { return 52 }
+        return rawMinutes(now: now) ?? 0
+    }
+
+    /// Home move insight; nil when the timestamp is missing or too old to trust.
+    static func insightMinutes(now: Date = Date()) -> Int? {
+        if WhoopleRestyleDemo.isActive { return 52 }
+        guard let raw = rawMinutes(now: now), raw > 0, raw <= maxInsightMinutes else { return nil }
+        return raw
+    }
+
+    private static func rawMinutes(now: Date) -> Int? {
         let d = UserDefaults.standard
-        let lastBuzz = d.integer(forKey: "inactivity.lastBuzzAt")
-        if lastBuzz > 0 {
-            let elapsed = Int(now.timeIntervalSince1970) - lastBuzz
-            return max(0, elapsed / 60)
-        }
-        let boutEnd = d.integer(forKey: "inactivity.lastBuzzedBoutEnd")
-        if boutEnd > 0 {
-            let elapsed = Int(now.timeIntervalSince1970) - boutEnd
-            return max(0, elapsed / 60)
-        }
-        return 0
+        let ts: Int? = {
+            let lastBuzz = d.integer(forKey: "inactivity.lastBuzzAt")
+            if lastBuzz > 0 { return lastBuzz }
+            let boutEnd = d.integer(forKey: "inactivity.lastBuzzedBoutEnd")
+            if boutEnd > 0 { return boutEnd }
+            return nil
+        }()
+        guard let ts else { return nil }
+        let elapsed = Int(now.timeIntervalSince1970) - ts
+        guard elapsed >= 0 else { return nil }
+        return elapsed / 60
     }
 }
 

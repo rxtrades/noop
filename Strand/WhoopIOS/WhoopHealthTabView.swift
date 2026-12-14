@@ -23,7 +23,7 @@ struct WhoopHealthTabView: View {
                 healthMonitorHero
             }
         } sheet: {
-            VStack(alignment: .leading, spacing: 14) {
+            VStack(alignment: .leading, spacing: WhoopleRestyleLayout.cardStackSpacing) {
                 WhoopleCreamCard { advancedLabsContent }
                 WhoopleCreamCard { stressHeroContent }
                 weeklyTrendsRow
@@ -34,7 +34,7 @@ struct WhoopHealthTabView: View {
     }
 
     private var healthMonitorHero: some View {
-        VStack(alignment: .leading, spacing: 14) {
+        VStack(alignment: .leading, spacing: WhoopleRestyleLayout.cardStackSpacing) {
             Text("Health monitor")
                 .font(WhoopType.rowCaps(13))
                 .textCase(.uppercase)

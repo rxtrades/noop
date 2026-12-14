@@ -42,7 +42,7 @@ struct WhoopleHydrationShell: View {
             heroColumn
             WhoopleCreamSheet {
                 ScrollView {
-                    VStack(alignment: .leading, spacing: 22) {
+                    VStack(alignment: .leading, spacing: WhoopleRestyleLayout.cardStackSpacing) {
                         sevenDayBars
                         todayLogList
                     }

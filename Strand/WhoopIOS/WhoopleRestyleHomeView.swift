@@ -77,7 +77,7 @@ struct WhoopleRestyleHomeView: View {
     private var foodTotals: Nutrients { food.totals(on: Date()) }
     @AppStorage(FoodSettingsKeys.dailyCarbTarget) private var carbTarget: Double = 150
 
-    private var seatedMinutes: Int { WhoopleSeatedMinutes.current() }
+    private var seatedInsightMinutes: Int? { WhoopleSeatedMinutes.insightMinutes() }
 
     private var moveStreakDays: (completed: [Bool], label: String) {
         if WhoopleRestyleDemo.isActive {
@@ -90,13 +90,15 @@ struct WhoopleRestyleHomeView: View {
         return (flags, "")
     }
 
-    private let sheetGapBelowLogMeal: CGFloat = 12
+    private let sheetGapBelowLogMeal: CGFloat = 16
 
     var body: some View {
         VStack(spacing: sheetGapBelowLogMeal) {
             heroColumn
+                .zIndex(1)
             insightsSheet
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .zIndex(0)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(WhoopleRestylePalette.canvasBackground(colorScheme).ignoresSafeArea())
@@ -337,9 +339,9 @@ struct WhoopleRestyleHomeView: View {
     }
 
     private var insightsSheet: some View {
-        WhoopleCreamSheet(topPadding: 12) {
+        WhoopleCreamSheet(topPadding: 12, showsHomeLiftShadow: true) {
             ScrollView {
-                VStack(alignment: .leading, spacing: 12) {
+                VStack(alignment: .leading, spacing: WhoopleRestyleLayout.cardStackSpacing) {
                     Text("Today's insights")
                         .font(WhoopType.labelCaps())
                         .tracking(WhoopType.labelTracking)
@@ -358,16 +360,14 @@ struct WhoopleRestyleHomeView: View {
                     Button { showMoveBreak = true } label: {
                         WhoopleInsightCard(
                             title: "Move",
-                            subtitle: LocalizedStringKey(
-                                "You have been seated for \(seatedMinutes) min. A short walk resets the clock."
-                            ),
+                            subtitle: moveInsightSubtitle,
                             systemImage: "figure.walk"
                         )
                     }
                     .buttonStyle(.plain)
 
                     if !WhoopleRestyleDemo.isActive {
-                        legacyHomeLink
+                        dashboardsChip
                     }
 
                 }
@@ -378,15 +378,36 @@ struct WhoopleRestyleHomeView: View {
         }
     }
 
-    private var legacyHomeLink: some View {
-        NavigationLink {
-            WhoopHomeLegacyScrollView()
-        } label: {
-            Text("Rings, dashboards and charts")
-                .font(WhoopType.caption(13))
-                .foregroundStyle(WhoopleRestylePalette.accentCyan)
+    private var moveInsightSubtitle: LocalizedStringKey {
+        if let m = seatedInsightMinutes {
+            return LocalizedStringKey(
+                "You have been seated for \(m) min. A short walk resets the clock."
+            )
         }
-        .padding(.top, 4)
+        return "No move data yet today."
+    }
+
+    @Environment(\.whoopleSelectMainTab) private var whoopleSelectMainTab
+
+    private var dashboardsChip: some View {
+        Button {
+            NotificationCenter.default.post(name: .whoopleInsightsScrollToDashboard, object: nil)
+            whoopleSelectMainTab?(2)
+        } label: {
+            WhoopleCreamCard {
+                HStack {
+                    Text("Rings, dashboards and charts")
+                        .font(WhoopType.cardTitle(16))
+                        .foregroundStyle(WhoopleRestylePalette.primaryText(colorScheme))
+                    Spacer()
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: 11, weight: .semibold))
+                        .foregroundStyle(WhoopleRestylePalette.secondaryText(colorScheme))
+                }
+            }
+        }
+        .buttonStyle(.plain)
+        .padding(.top, WhoopleRestyleLayout.sectionHeaderTop - WhoopleRestyleLayout.cardStackSpacing)
     }
 
     private var foodInsightTitle: LocalizedStringKey {
@@ -438,14 +459,6 @@ struct WhoopleRestyleHomeView: View {
         if WhoopleRestyleDemo.isActive, carbTarget <= 0 {
             carbTarget = 150
         }
-    }
-}
-
-/// Previous home scroll content (stress, dashboards, charts) reachable from the restyle home.
-struct WhoopHomeLegacyScrollView: View {
-    var body: some View {
-        WhoopHomeView()
-            .navigationBarTitleDisplayMode(.inline)
     }
 }
 

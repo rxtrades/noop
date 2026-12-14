@@ -15,6 +15,27 @@ extension EnvironmentValues {
     }
 }
 
+enum WhoopleRestyleLayout {
+    static let cardStackSpacing: CGFloat = 10
+    static let sectionHeaderTop: CGFloat = 22
+    static let sheetCardBorder = Color(hex: "#DAD5CB")
+}
+
+extension Notification.Name {
+    static let whoopleInsightsScrollToDashboard = Notification.Name("whoopleInsightsScrollToDashboard")
+}
+
+private struct WhoopleSelectMainTabKey: EnvironmentKey {
+    static let defaultValue: ((Int) -> Void)? = nil
+}
+
+extension EnvironmentValues {
+    var whoopleSelectMainTab: ((Int) -> Void)? {
+        get { self[WhoopleSelectMainTabKey.self] }
+        set { self[WhoopleSelectMainTabKey.self] = newValue }
+    }
+}
+
 enum WhoopleRestyleChromeMetrics {
     /// Full-width fade behind the floating tab bar (matches `.safeAreaInset` chrome zone height).
     static let tabBarFadeHeight: CGFloat = 100
@@ -491,12 +512,26 @@ struct WhoopleGlassCard<Content: View>: View {
     }
 }
 
+private enum WhoopleSheetChrome {
+    static var topShape: UnevenRoundedRectangle {
+        UnevenRoundedRectangle(
+            topLeadingRadius: WhoopleRestylePalette.sheetTopRadius,
+            bottomLeadingRadius: 0,
+            bottomTrailingRadius: 0,
+            topTrailingRadius: WhoopleRestylePalette.sheetTopRadius,
+            style: .continuous
+        )
+    }
+}
+
 struct WhoopleCreamSheet<Content: View>: View {
     @Environment(\.colorScheme) private var colorScheme
     var topPadding: CGFloat = 20
+    var showsHomeLiftShadow: Bool = false
     @ViewBuilder var content: () -> Content
 
     var body: some View {
+        let shape = WhoopleSheetChrome.topShape
         content()
             .padding(.horizontal, 20)
             .padding(.top, topPadding)
@@ -504,14 +539,30 @@ struct WhoopleCreamSheet<Content: View>: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .background {
                 WhoopleRestylePalette.sheetBackground(colorScheme)
-                    .clipShape(
-                        UnevenRoundedRectangle(
-                            topLeadingRadius: WhoopleRestylePalette.sheetTopRadius,
-                            topTrailingRadius: WhoopleRestylePalette.sheetTopRadius
-                        )
-                    )
+                    .clipShape(shape)
                     .ignoresSafeArea(edges: .bottom)
             }
+            .clipShape(shape)
+            .shadow(
+                color: Color.black.opacity(showsHomeLiftShadow ? 0.18 : 0),
+                radius: showsHomeLiftShadow ? 20 : 0,
+                x: 0,
+                y: showsHomeLiftShadow ? -10 : 0
+            )
+    }
+}
+
+struct WhoopleSectionHeader: View {
+    @Environment(\.colorScheme) private var colorScheme
+    var title: LocalizedStringKey
+
+    var body: some View {
+        Text(title)
+            .font(WhoopType.labelCaps())
+            .tracking(WhoopType.labelTracking)
+            .textCase(.uppercase)
+            .foregroundStyle(WhoopleRestylePalette.secondaryText(colorScheme))
+            .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 
@@ -974,12 +1025,20 @@ struct WhoopleRestyleTabScaffold<Hero: View, Sheet: View>: View {
     var sheetFraction: CGFloat = 0.46
     /// When true, uses a stronger bottom mask (Health and Insights only).
     var strongTabBarMask: Bool = false
+    /// When false, the cream sheet grows to fill the tab (compact hero band only).
+    var reserveHeroBand: Bool = true
     @ViewBuilder var hero: () -> Hero
     @ViewBuilder var sheet: () -> Sheet
 
     var body: some View {
         GeometryReader { geo in
-            let sheetHeight = max(300, geo.size.height * sheetFraction)
+            let titleBlock: CGFloat = 52
+            let sheetHeight: CGFloat = {
+                if reserveHeroBand {
+                    return max(300, geo.size.height * sheetFraction)
+                }
+                return max(320, geo.size.height - titleBlock - tabBarInset)
+            }()
             ZStack(alignment: .top) {
                 WhoopleHeroBackground().ignoresSafeArea()
 
@@ -995,19 +1054,28 @@ struct WhoopleRestyleTabScaffold<Hero: View, Sheet: View>: View {
                     hero()
                         .padding(.horizontal, 14)
 
-                    Spacer(minLength: sheetHeight + tabBarInset)
+                    if reserveHeroBand {
+                        Spacer(minLength: sheetHeight + tabBarInset)
+                    }
                 }
 
                 VStack {
-                    Spacer(minLength: 0)
+                    Spacer(minLength: reserveHeroBand ? 0 : titleBlock)
                     WhoopleCreamSheet {
-                        ScrollView {
-                            VStack(alignment: .leading, spacing: 14) {
-                                sheet()
+                        ScrollViewReader { proxy in
+                            ScrollView {
+                                VStack(alignment: .leading, spacing: WhoopleRestyleLayout.cardStackSpacing) {
+                                    sheet()
+                                }
+                                .frame(maxWidth: .infinity, alignment: .leading)
                             }
-                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .scrollIndicators(.hidden)
+                            .onReceive(NotificationCenter.default.publisher(for: .whoopleInsightsScrollToDashboard)) { _ in
+                                withAnimation(.easeOut(duration: 0.45)) {
+                                    proxy.scrollTo("insightsDashboard", anchor: .top)
+                                }
+                            }
                         }
-                        .scrollIndicators(.hidden)
                         .modifier(WhoopleTabScaffoldScrollClearance(strong: strongTabBarMask))
                     }
                     .frame(height: sheetHeight)
@@ -1050,14 +1118,19 @@ struct WhoopleCreamCard<Content: View>: View {
 
     var body: some View {
         content()
-            .padding(16)
+            .padding(14)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(
                 RoundedRectangle(cornerRadius: 22, style: .continuous)
-                    .fill(Color.white.opacity(colorScheme == .dark ? 0.07 : 0.58))
+                    .fill(Color.white.opacity(colorScheme == .dark ? 0.07 : 0.55))
                     .overlay(
                         RoundedRectangle(cornerRadius: 22, style: .continuous)
-                            .stroke(WhoopleRestylePalette.glassBorder(colorScheme).opacity(colorScheme == .dark ? 0.35 : 0.45), lineWidth: 0.6)
+                            .stroke(
+                                colorScheme == .dark
+                                    ? WhoopleRestylePalette.glassBorder(colorScheme).opacity(0.35)
+                                    : WhoopleRestyleLayout.sheetCardBorder,
+                                lineWidth: 1
+                            )
                     )
             )
     }

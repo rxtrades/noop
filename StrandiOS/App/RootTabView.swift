@@ -206,6 +206,11 @@ struct RootTabView: View {
                 tab(WhoopFoodTabView(), "Food", "fork.knife", path: $tabPaths[5], scrollSignal: scrollTop[5]).tag(5)
             }
         }
+        .environment(\.whoopleSelectMainTab) { tag in
+            withAnimation(.timingCurve(0.22, 1, 0.36, 1, duration: 0.24)) {
+                selectedTab = tag
+            }
+        }
         .toolbar(whoopHomeEnabled ? .hidden : .visible, for: .tabBar)
         // Whoople: the floating pill is the ONLY bar. Per-tab `.toolbar(.hidden, for: .tabBar)` covers
         // each root; this UIKit fallback also catches pushed screens that would otherwise re-show it.
