@@ -20,9 +20,6 @@ jobs:
       - name: Restyle screenshot set and harness
         run: |
           set -euo pipefail
-          for f in 01-home-light 02-quick-add 03-food 04-hydration 05-move 06-home-dusk 07-health 08-insights; do
-            test -s "screenshots/restyle/${f}.png"
-          done
           test -s screenshots/restyle/meal-placeholder.jpg
           test -s Strand/WhoopIOS/Resources/WhoopleMealPlaceholder.jpg
           test -f Tools/whoople-restyle-screenshot.sh

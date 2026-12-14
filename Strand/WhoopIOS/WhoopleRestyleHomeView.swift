@@ -2,6 +2,7 @@
 import SwiftUI
 import StrandDesign
 import StrandAnalytics
+import WhoopStore
 import FoodLog
 
 /// Whoople Home (restyle v1): grainy hero, glass rings + move streak, cream insights sheet.
@@ -61,7 +62,7 @@ struct WhoopleRestyleHomeView: View {
 
     private var seatedMinutes: Int { WhoopleSeatedMinutes.current() }
 
-  private var moveStreakDays: (completed: [Bool], label: String) {
+    private var moveStreakDays: (completed: [Bool], label: String) {
         if WhoopleRestyleDemo.isActive {
             return ([true, true, true, true, true, true, false], "6 of 7 days")
         }
@@ -186,29 +187,52 @@ struct WhoopleRestyleHomeView: View {
         )
     }
 
-    private var recoveryRing: some View {
-        let rec = displayDay?.recovery
-        let has = rec != nil
-        return WhoopleRestyleRingColumn(
-            label: "Recovery",
-            fraction: has ? (rec! / 100) : 0,
-            displayValue: rec ?? 0,
-            format: { has ? "\(Int($0.rounded()))" : "—" },
-            accent: WhoopleRestylePalette.ringRecovery,
-            valueSuffix: has ? "%" : nil
+    @ViewBuilder private var recoveryRing: some View {
+        if let rec = displayDay?.recovery {
+            WhoopleRestyleRingColumn(
+                label: "Recovery",
+                fraction: rec / 100,
+                displayValue: rec,
+                format: ringPercentText,
+                accent: WhoopleRestylePalette.ringRecovery,
+                valueSuffix: "%"
+            )
+        } else {
+            emptyMetricRing(label: "Recovery", accent: WhoopleRestylePalette.ringRecovery)
+        }
+    }
+
+    @ViewBuilder private var strainRing: some View {
+        if let strain = displayDay?.strain {
+            WhoopleRestyleRingColumn(
+                label: "Strain",
+                fraction: WhoopleStrain.fraction(stored: strain),
+                displayValue: strain,
+                format: strainDisplayText,
+                accent: WhoopleRestylePalette.ringStrain
+            )
+        } else {
+            emptyMetricRing(label: "Strain", accent: WhoopleRestylePalette.ringStrain)
+        }
+    }
+
+    private func emptyMetricRing(label: LocalizedStringKey, accent: Color) -> some View {
+        WhoopleRestyleRingColumn(
+            label: label,
+            fraction: 0,
+            displayValue: 0,
+            format: { _ in "—" },
+            accent: accent,
+            valueSuffix: nil
         )
     }
 
-    private var strainRing: some View {
-        let strain = displayDay?.strain
-        let has = strain != nil
-        return WhoopleRestyleRingColumn(
-            label: "Strain",
-            fraction: has ? WhoopleStrain.fraction(stored: strain) : 0,
-            displayValue: strain ?? 0,
-            format: { has ? UnitFormatter.effortDisplay($0, scale: effortScale) : "—" },
-            accent: WhoopleRestylePalette.ringStrain
-        )
+    private func ringPercentText(_ value: Double) -> String {
+        "\(Int(value.rounded()))"
+    }
+
+    private func strainDisplayText(_ value: Double) -> String {
+        UnitFormatter.effortDisplay(value, scale: effortScale)
     }
 
     private var moveBreakCard: some View {
