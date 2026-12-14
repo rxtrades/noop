@@ -1,8 +1,8 @@
 # Whoople restyle simulator screenshots
 
-Captured on macOS via `Tools/whoople-restyle-screenshot.sh`. Pushes to `whoople/restyle-v1` run the workflow’s **verify** job (assets present). Real simulator captures run on **workflow_dispatch** (“Whoople restyle screenshots”), which may commit updated PNGs.
+Captured on macOS via `Tools/whoople-restyle-screenshot.sh` (local Mac or `workflow_dispatch` on Actions). PNGs are not checked in until a capture run produces them.
 
-Files:
+Expected files (after capture):
 
 - `01-home-light.png`
 - `02-quick-add.png`
