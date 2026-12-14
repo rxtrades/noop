@@ -32,8 +32,7 @@ struct WhoopleQuickAddMenu: View {
     var body: some View {
         ZStack {
             Rectangle()
-                .fill(.ultraThinMaterial)
-                .overlay(Color.black.opacity(colorScheme == .dark ? 0.28 : 0.12))
+                .fill(Color.black.opacity(colorScheme == .dark ? 0.32 : 0.14))
                 .ignoresSafeArea()
                 .onTapGesture { close() }
 
@@ -41,7 +40,7 @@ struct WhoopleQuickAddMenu: View {
                 Spacer(minLength: 0)
                 VStack(alignment: .leading, spacing: 12) {
                     ForEach(Array(rows.enumerated()), id: \.element.id) { index, row in
-                        WhoopleGlassCard {
+                        WhoopleGlassCard(interactive: true) {
                             Button {
                                 row.action()
                                 close()
@@ -80,7 +79,7 @@ struct WhoopleQuickAddMenu: View {
                 .font(.system(size: 17, weight: .regular))
                 .foregroundStyle(WhoopleRestylePalette.ink)
                 .frame(width: 44, height: 44)
-                .background(Circle().fill(Color.white.opacity(0.92)))
+                .whoopleClearGlassCircle(legibilityTint: colorScheme == .light)
             VStack(alignment: .leading, spacing: 3) {
                 HStack(spacing: 8) {
                     Text(row.title)
@@ -92,7 +91,7 @@ struct WhoopleQuickAddMenu: View {
                             .textCase(.uppercase)
                             .padding(.horizontal, 10)
                             .padding(.vertical, 4)
-                            .background(Capsule().fill(Color.white.opacity(0.92)))
+                            .whoopleClearGlassCapsule(legibilityTint: colorScheme == .light)
                             .foregroundStyle(WhoopleRestylePalette.ink)
                     }
                 }
@@ -107,7 +106,7 @@ struct WhoopleQuickAddMenu: View {
                     .textCase(.uppercase)
                     .padding(.horizontal, 12)
                     .padding(.vertical, 5)
-                    .background(Capsule().fill(Color.white.opacity(0.92)))
+                    .whoopleClearGlassCapsule(legibilityTint: colorScheme == .light)
                     .foregroundStyle(WhoopleRestylePalette.ink)
             } else if row.showsChevron {
                 Image(systemName: "chevron.right")
@@ -193,10 +192,7 @@ struct WhoopleQuickAddMenu: View {
                 }
                 .padding(.horizontal, 16)
                 .padding(.vertical, 14)
-                .background(
-                    Capsule(style: .continuous)
-                        .fill(colorScheme == .dark ? Color.white.opacity(0.08) : Color.white.opacity(0.88))
-                )
+                .whoopleClearGlassCapsule(interactive: true, legibilityTint: colorScheme == .light)
 
                 WhoopleQuickAddFAB(action: close)
             }
@@ -257,6 +253,7 @@ struct WhoopleQuickAddFAB: View {
             }
         }
         .buttonStyle(.plain)
+        .whoopleClearGlassCircle(interactive: true, legibilityTint: false)
         .accessibilityLabel("Close quick add")
     }
 }

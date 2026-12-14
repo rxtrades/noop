@@ -151,8 +151,9 @@ struct WhoopleRestyleHomeView: View {
                     Image(systemName: "bell")
                         .font(.system(size: 17, weight: .regular))
                         .foregroundStyle(.white)
+                        .whoopleHeroGlassLegibility()
                         .frame(width: 40, height: 40)
-                        .background(Circle().fill(WhoopleRestylePalette.glassFill(colorScheme)))
+                        .whoopleClearGlassCircle(interactive: true)
                     Text("2")
                         .font(.system(size: 10, weight: .bold))
                         .foregroundStyle(.white)
@@ -320,21 +321,19 @@ struct WhoopleRestyleHomeView: View {
                 Image(systemName: "camera")
                     .font(.system(size: 15, weight: .semibold))
                     .foregroundStyle(.white)
+                    .whoopleHeroGlassLegibility()
                     .frame(width: 26, height: 26)
                     .overlay(Circle().stroke(Color.white.opacity(0.85), lineWidth: 1.5))
                 Text("Log a meal")
                     .font(.system(size: 18, weight: .regular))
                     .foregroundStyle(.white)
+                    .whoopleHeroGlassLegibility()
             }
             .frame(maxWidth: .infinity)
             .padding(.vertical, 14)
         }
         .buttonStyle(.plain)
-        .background(
-            Capsule(style: .continuous)
-                .fill(WhoopleRestylePalette.glassFill(colorScheme))
-                .overlay(Capsule().stroke(WhoopleRestylePalette.glassBorder(colorScheme), lineWidth: 0.8))
-        )
+        .whoopleClearGlassCapsule(interactive: true)
     }
 
     private var insightsSheet: some View {

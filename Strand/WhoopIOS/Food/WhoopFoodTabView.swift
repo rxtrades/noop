@@ -111,8 +111,9 @@ struct WhoopFoodTabView: View {
                 Image(systemName: "slider.horizontal.3")
                     .font(.system(size: 16, weight: .semibold))
                     .foregroundStyle(.white)
+                    .whoopleHeroGlassLegibility()
                     .frame(width: 40, height: 40)
-                    .background(Circle().fill(WhoopleRestylePalette.glassFill(colorScheme)))
+                    .whoopleClearGlassCircle(interactive: true)
             }
             .accessibilityLabel("Food settings")
         }
@@ -398,7 +399,7 @@ struct FoodMealCard: View {
     private func chip(_ t: String) -> some View {
         Text(t).font(WhoopType.caption(11)).tracking(0.6).foregroundStyle(.white)
             .padding(.horizontal, 10).padding(.vertical, 5)
-            .background(.ultraThinMaterial, in: Capsule())
+            .whoopleClearGlassCapsule(legibilityTint: false)
             .environment(\.colorScheme, .dark)
             .lineLimit(1).fixedSize()
     }

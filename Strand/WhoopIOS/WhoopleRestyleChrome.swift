@@ -205,28 +205,80 @@ private struct WhoopleGrainRNG {
     }
 }
 
+// MARK: - Liquid Glass (iOS 26+)
+
+private struct WhoopleClearGlassModifier<S: InsettableShape>: ViewModifier {
+    @Environment(\.colorScheme) private var colorScheme
+    let shape: S
+    var interactive: Bool
+    var legibilityTint: Bool
+
+    func body(content: Content) -> some View {
+        if #available(iOS 26.0, *) {
+            let glass = whoopleClearGlassStyle(interactive: interactive, legibilityTint: legibilityTint)
+            content.glassEffect(glass, in: shape)
+        } else {
+            content.background {
+                shape
+                    .fill(.ultraThinMaterial)
+                    .background(shape.fill(WhoopleRestylePalette.glassFill(colorScheme)))
+                    .overlay(shape.stroke(WhoopleRestylePalette.glassBorder(colorScheme), lineWidth: 0.8))
+            }
+        }
+    }
+
+    @available(iOS 26.0, *)
+    private func whoopleClearGlassStyle(interactive: Bool, legibilityTint: Bool) -> Glass {
+        if legibilityTint {
+            return interactive
+                ? Glass.clear.tint(.white.opacity(0.05)).interactive()
+                : Glass.clear.tint(.white.opacity(0.05))
+        }
+        return interactive ? Glass.clear.interactive() : Glass.clear
+    }
+}
+
+extension View {
+    func whoopleClearGlass<S: InsettableShape>(
+        in shape: S,
+        interactive: Bool = false,
+        legibilityTint: Bool = true
+    ) -> some View {
+        modifier(WhoopleClearGlassModifier(shape: shape, interactive: interactive, legibilityTint: legibilityTint))
+    }
+
+    func whoopleClearGlassCapsule(interactive: Bool = false, legibilityTint: Bool = true) -> some View {
+        whoopleClearGlass(in: Capsule(style: .continuous), interactive: interactive, legibilityTint: legibilityTint)
+    }
+
+    func whoopleClearGlassCircle(interactive: Bool = false, legibilityTint: Bool = true) -> some View {
+        whoopleClearGlass(in: Circle(), interactive: interactive, legibilityTint: legibilityTint)
+    }
+
+    func whoopleClearGlassCard(cornerRadius: CGFloat = WhoopleRestylePalette.glassRadius, interactive: Bool = false) -> some View {
+        whoopleClearGlass(
+            in: RoundedRectangle(cornerRadius: cornerRadius, style: .continuous),
+            interactive: interactive
+        )
+    }
+
+    /// Labels/icons on clear glass over bright hero gradients.
+    func whoopleHeroGlassLegibility() -> some View {
+        shadow(color: .black.opacity(0.2), radius: 2.5, y: 1)
+    }
+}
+
 // MARK: - Glass + cream sheet
 
 struct WhoopleGlassCard<Content: View>: View {
-    @Environment(\.colorScheme) private var colorScheme
     @ViewBuilder var content: () -> Content
     var cornerRadius: CGFloat = WhoopleRestylePalette.glassRadius
+    var interactive: Bool = false
 
     var body: some View {
         content()
             .padding(16)
-            .background {
-                RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-                    .fill(.ultraThinMaterial)
-                    .background(
-                        RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-                            .fill(WhoopleRestylePalette.glassFill(colorScheme))
-                    )
-                    .overlay(
-                        RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-                            .stroke(WhoopleRestylePalette.glassBorder(colorScheme), lineWidth: 0.8)
-                    )
-            }
+            .whoopleClearGlassCard(cornerRadius: cornerRadius, interactive: interactive)
     }
 }
 
@@ -566,28 +618,20 @@ struct WhoopleFloatingChrome: View {
     @State private var glowPulse = false
 
     var body: some View {
-        HStack(alignment: .center, spacing: 14) {
-            HStack(spacing: 2) {
-                ForEach(items) { item in
-                    tabButton(item)
+        Group {
+            if #available(iOS 26.0, *) {
+                GlassEffectContainer {
+                    HStack(alignment: .center, spacing: 14) {
+                        tabBarPill
+                        plusButton
+                    }
+                }
+            } else {
+                HStack(alignment: .center, spacing: 14) {
+                    tabBarPill
+                    plusButton
                 }
             }
-            .padding(.horizontal, 10)
-            .padding(.vertical, 8)
-            .background {
-                Capsule(style: .continuous)
-                    .fill(.ultraThinMaterial)
-                    .background(
-                        Capsule(style: .continuous)
-                            .fill(WhoopleRestylePalette.tabCapsuleFill(colorScheme).opacity(0.45))
-                    )
-                    .overlay(
-                        Capsule(style: .continuous)
-                            .stroke(WhoopleRestylePalette.glassBorder(colorScheme).opacity(0.5), lineWidth: 0.6)
-                    )
-            }
-
-            plusButton
         }
         .padding(.horizontal, 16)
         .padding(.bottom, 8)
@@ -597,6 +641,17 @@ struct WhoopleFloatingChrome: View {
                 glowPulse = true
             }
         }
+    }
+
+    private var tabBarPill: some View {
+        HStack(spacing: 2) {
+            ForEach(items) { item in
+                tabButton(item)
+            }
+        }
+        .padding(.horizontal, 10)
+        .padding(.vertical, 8)
+        .whoopleClearGlassCapsule(interactive: true)
     }
 
     private func tabButton(_ item: Item) -> some View {
@@ -662,6 +717,7 @@ struct WhoopleFloatingChrome: View {
             }
         }
         .buttonStyle(.plain)
+        .whoopleClearGlassCircle(interactive: true, legibilityTint: false)
         .accessibilityLabel(quickAddOpen ? "Close quick add" : "Quick add")
     }
 }
