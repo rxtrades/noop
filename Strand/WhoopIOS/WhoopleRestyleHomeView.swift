@@ -89,7 +89,9 @@ struct WhoopleRestyleHomeView: View {
         return (flags, "")
     }
 
-    private let insightsSheetHeight: CGFloat = 330
+    private let insightsSheetHeight: CGFloat = 300
+    /// Clears the log-a-meal pill plus mock gap above the cream sheet.
+    private let insightsSheetLift: CGFloat = 72
 
     var body: some View {
         ZStack(alignment: .top) {
@@ -102,7 +104,7 @@ struct WhoopleRestyleHomeView: View {
                     ringsCard
                     moveBreakCard
                     logMealPill
-                    Spacer(minLength: insightsSheetHeight + tabBarInset + 16)
+                    Spacer(minLength: insightsSheetHeight + tabBarInset + insightsSheetLift + 16)
                 }
                 .padding(.horizontal, 14)
                 .padding(.top, 6)
@@ -114,6 +116,7 @@ struct WhoopleRestyleHomeView: View {
                 insightsSheet
                     .frame(height: insightsSheetHeight)
             }
+            .padding(.bottom, tabBarInset + insightsSheetLift)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(WhoopleRestylePalette.canvasBackground(colorScheme).ignoresSafeArea())
@@ -144,7 +147,7 @@ struct WhoopleRestyleHomeView: View {
 
     private var topChrome: some View {
         HStack(spacing: 12) {
-            WhoopleMark(size: 28)
+            WhoopleMark(size: 30)
             Spacer()
             Button { } label: {
                 ZStack(alignment: .topTrailing) {
@@ -213,7 +216,8 @@ struct WhoopleRestyleHomeView: View {
                 format: ringPercentText,
                 accent: WhoopleRestylePalette.ringSleep,
                 valueSuffix: "%",
-                animationToken: ringAnimationToken
+                animationToken: ringAnimationToken,
+                onHeroGlass: true
             )
         } else {
             emptyMetricRing(label: "Sleep", accent: WhoopleRestylePalette.ringSleep)
@@ -229,7 +233,8 @@ struct WhoopleRestyleHomeView: View {
                 format: ringPercentText,
                 accent: WhoopleRestylePalette.ringRecovery,
                 valueSuffix: "%",
-                animationToken: ringAnimationToken
+                animationToken: ringAnimationToken,
+                onHeroGlass: true
             )
         } else {
             emptyMetricRing(label: "Recovery", accent: WhoopleRestylePalette.ringRecovery)
@@ -244,7 +249,8 @@ struct WhoopleRestyleHomeView: View {
                 displayValue: strain,
                 format: strainRingFormat,
                 accent: WhoopleRestylePalette.ringStrain,
-                animationToken: ringAnimationToken
+                animationToken: ringAnimationToken,
+                onHeroGlass: true
             )
         } else {
             emptyMetricRing(label: "Strain", accent: WhoopleRestylePalette.ringStrain)
@@ -265,7 +271,8 @@ struct WhoopleRestyleHomeView: View {
             displayValue: 0,
             format: { _ in "—" },
             accent: accent,
-            valueSuffix: nil
+            valueSuffix: nil,
+            onHeroGlass: true
         )
     }
 
@@ -294,7 +301,8 @@ struct WhoopleRestyleHomeView: View {
                 }
                 WhoopleMoveBreakStreakRow(
                     completed: streak.completed,
-                    labels: ["T", "W", "T", "F", "S", "S", "M"]
+                    labels: ["T", "W", "T", "F", "S", "S", "M"],
+                    homeHeroStyle: true
                 )
             }
         }

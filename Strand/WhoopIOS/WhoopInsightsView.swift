@@ -16,17 +16,36 @@ struct WhoopInsightsView: View {
 
     private var today: String { Repository.localDayKey(Repository.logicalDay(Date())) }
 
+    private var heroMoverLine: String? {
+        if let top = vm.ranked.first {
+            let e = top.effect
+            guard let pct = e.pctChange, abs(pct) >= 0.5 else { return top.sentence() }
+            let dir = e.delta < 0 ? "lower" : "higher"
+            return "\(top.behavior): \(Int(abs(pct).rounded()))% \(dir) \(outcome.outcomeName.lowercased())"
+        }
+        if WhoopleRestyleDemo.isActive {
+            return "Alcohol: 9% lower recovery"
+        }
+        return nil
+    }
+
     var body: some View {
-        WhoopleRestyleTabScaffold(title: "Insights", sheetFraction: 0.48) {
-            WhoopleGlassCard {
-                VStack(alignment: .leading, spacing: 8) {
-                    Text("What moves you")
-                        .font(WhoopType.rowCaps(13))
-                        .textCase(.uppercase)
-                        .foregroundStyle(.white.opacity(0.92))
-                    Text("Behaviours from your journal, ranked by how they line up with recovery, sleep, and strain.")
-                        .font(WhoopType.body(14))
-                        .foregroundStyle(.white.opacity(0.78))
+        WhoopleRestyleTabScaffold(title: "Insights", sheetFraction: heroMoverLine == nil ? 0.54 : 0.48) {
+            if let line = heroMoverLine {
+                WhoopleGlassCard {
+                    VStack(alignment: .leading, spacing: 10) {
+                        Text("What moves you")
+                            .font(WhoopType.rowCaps(13))
+                            .textCase(.uppercase)
+                            .foregroundStyle(.white.opacity(0.92))
+                        Text(line)
+                            .font(WhoopType.cardTitle(17))
+                            .foregroundStyle(.white)
+                            .fixedSize(horizontal: false, vertical: true)
+                        Text("Behaviours from your journal, ranked by how they line up with recovery, sleep, and strain.")
+                            .font(WhoopType.body(14))
+                            .foregroundStyle(.white.opacity(0.78))
+                    }
                 }
             }
         } sheet: {
@@ -42,12 +61,14 @@ struct WhoopInsightsView: View {
                 }
                 .buttonStyle(.plain)
             }
+            Color.clear.frame(height: WhoopleRestyleChromeMetrics.scrollBottomPadding)
         }
         .task(id: repo.refreshSeq) {
             await vm.load(repo: repo)
             tallies = WhoopleImpactGate.tally(await repo.journalEntries())
         }
         .onChange(of: outcome) { _, o in vm.rankFor(o) }
+        .onAppear { vm.rankFor(outcome) }
         .sheet(isPresented: $showJournal) {
             WhoopJournalView().presentationDetents([.large])
         }

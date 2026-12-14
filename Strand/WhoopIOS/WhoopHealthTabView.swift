@@ -27,6 +27,7 @@ struct WhoopHealthTabView: View {
                 WhoopleCreamCard { advancedLabsContent }
                 WhoopleCreamCard { stressHeroContent }
                 weeklyTrendsRow
+                Color.clear.frame(height: WhoopleRestyleChromeMetrics.scrollBottomPadding)
             }
         }
         .task { await reload() }
@@ -56,26 +57,28 @@ struct WhoopHealthTabView: View {
     private func vitalHeroTile(_ item: WhoopleVitals.Item) -> some View {
         let (symbol, color): (String, Color) = {
             switch item.status {
-            case .inRange: return ("checkmark.square.fill", WhoopleRestylePalette.ringRecovery)
-            case .high, .low: return ("arrow.up.square.fill", WhoopleRestylePalette.heroAmber)
-            case .noData: return ("minus.square", Color.white.opacity(0.5))
+            case .inRange: return ("checkmark.circle.fill", WhoopleRestylePalette.ringRecovery)
+            case .high, .low: return ("exclamationmark.circle.fill", WhoopleRestylePalette.heroAmber)
+            case .noData: return ("minus.circle", Color.white.opacity(0.45))
             }
         }()
         return VStack(spacing: 8) {
-            Image(systemName: item.icon)
-                .font(.system(size: 16, weight: .semibold))
-                .foregroundStyle(.white)
             Text(item.title)
-                .font(WhoopType.caption(10))
-                .foregroundStyle(.white.opacity(0.75))
-            Image(systemName: symbol).foregroundStyle(color).font(.system(size: 14))
-            Text(item.valueText)
-                .font(WhoopType.caption(11))
-                .foregroundStyle(.white.opacity(0.92))
+                .font(.system(size: 11, weight: .semibold, design: .rounded))
+                .foregroundStyle(.white.opacity(0.78))
                 .lineLimit(1)
-                .minimumScaleFactor(0.7)
+                .minimumScaleFactor(0.8)
+            Text(item.valueText)
+                .font(.system(size: 17, weight: .regular, design: .rounded))
+                .foregroundStyle(.white)
+                .lineLimit(1)
+                .minimumScaleFactor(0.65)
+            Image(systemName: symbol)
+                .font(.system(size: 11, weight: .semibold))
+                .foregroundStyle(color)
         }
         .frame(maxWidth: .infinity)
+        .padding(.vertical, 4)
     }
 
     private var advancedLabsContent: some View {

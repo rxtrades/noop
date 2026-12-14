@@ -115,12 +115,12 @@ struct WhoopleMoveBreakView: View {
                                 remindAfterCard
                                 activeHoursCard
                             }
-                            Color.clear.frame(height: tabBarInset + 24)
+                            Color.clear.frame(height: WhoopleRestyleChromeMetrics.scrollBottomPadding)
                         }
                     }
                     .padding(.top, 22)
                 }
-                .padding(.bottom, tabBarInset)
+                .padding(.bottom, WhoopleRestyleChromeMetrics.scrollBottomPadding)
             }
         }
         .toolbar(.hidden, for: .navigationBar)

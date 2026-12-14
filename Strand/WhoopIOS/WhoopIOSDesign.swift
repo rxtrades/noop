@@ -105,6 +105,7 @@ enum WhoopType {
     static func hero(_ size: CGFloat = 64) -> Font { .system(size: size, weight: .bold, design: .rounded) }
     static func metric(_ size: CGFloat = 34) -> Font { .system(size: size, weight: .bold, design: .rounded) }
     static func ringValue(_ size: CGFloat = 28) -> Font { .system(size: size, weight: .bold, design: .rounded) }
+    static func ringValueLight(_ size: CGFloat = 28) -> Font { .system(size: size, weight: .light, design: .rounded) }
     static func title(_ size: CGFloat = 22) -> Font { .system(size: size, weight: .bold) }
     static func cardTitle(_ size: CGFloat = 17) -> Font { .system(size: size, weight: .semibold) }
     static func body(_ size: CGFloat = 16) -> Font { .system(size: size, weight: .regular) }
@@ -128,17 +129,19 @@ struct WhoopleWordmark: View {
 }
 
 struct WhoopleMark: View {
-    var size: CGFloat = 22
+    /// Target cap height in points (mock ~28pt).
+    var size: CGFloat = 28
 
     var body: some View {
         HStack(alignment: .lastTextBaseline, spacing: 0) {
             Text("w")
-                .font(.system(size: size * 0.62, weight: .light, design: .rounded))
+                .font(.system(size: size * 0.82, weight: .light, design: .rounded))
             Text(".")
-                .font(.system(size: size * 0.42, weight: .light, design: .rounded))
-                .baselineOffset(-size * 0.08)
+                .font(.system(size: size * 0.55, weight: .light, design: .rounded))
+                .baselineOffset(-size * 0.1)
         }
         .foregroundStyle(.white)
+        .frame(height: size, alignment: .lastTextBaseline)
         .accessibilityLabel("Whoople")
     }
 }

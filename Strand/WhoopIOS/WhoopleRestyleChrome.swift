@@ -16,6 +16,7 @@ extension EnvironmentValues {
 
 enum WhoopleRestyleChromeMetrics {
     static let floatingTabBarInset: CGFloat = 124
+    static var scrollBottomPadding: CGFloat { floatingTabBarInset + 32 }
 }
 
 // MARK: - Whoople restyle v1 tokens (STYLE.md)
@@ -101,15 +102,28 @@ struct WhoopleHeroBackground: View {
                 )
             } else {
                 LinearGradient(
-                    colors: [WhoopleRestylePalette.heroTeal, WhoopleRestylePalette.heroTealDeep, WhoopleRestylePalette.heroAmberSoft],
+                    colors: [
+                        WhoopleRestylePalette.heroTeal,
+                        WhoopleRestylePalette.heroTealDeep,
+                        WhoopleRestylePalette.heroAmberSoft.opacity(0.85),
+                    ],
                     startPoint: .topLeading,
                     endPoint: .bottomTrailing
                 )
+                LinearGradient(
+                    colors: [
+                        WhoopleRestylePalette.heroAmber.opacity(0.72),
+                        WhoopleRestylePalette.heroAmberSoft.opacity(0.45),
+                        .clear,
+                    ],
+                    startPoint: UnitPoint(x: 0.95, y: 0.0),
+                    endPoint: UnitPoint(x: 0.25, y: 0.62)
+                )
                 RadialGradient(
-                    colors: [WhoopleRestylePalette.heroAmber.opacity(0.55), .clear],
-                    center: .topTrailing,
-                    startRadius: 10,
-                    endRadius: 300
+                    colors: [WhoopleRestylePalette.heroAmber.opacity(0.5), .clear],
+                    center: UnitPoint(x: 0.88, y: 0.12),
+                    startRadius: 20,
+                    endRadius: 340
                 )
             }
         }
@@ -269,10 +283,6 @@ struct WhoopleRestyleMetricRing: View {
         colorScheme == .dark ? Color.white.opacity(0.14) : Color.white.opacity(0.52)
     }
 
-    private var centerInk: Color {
-        colorScheme == .dark ? .white : WhoopleRestylePalette.ink
-    }
-
     private var targetFraction: Double { min(max(fraction, 0), 1) }
 
     var body: some View {
@@ -285,15 +295,15 @@ struct WhoopleRestyleMetricRing: View {
                 .rotationEffect(.degrees(-90))
             HStack(alignment: .firstTextBaseline, spacing: 1) {
                 Text(format(shownValue))
-                    .font(WhoopType.ringValue(28))
-                    .foregroundStyle(centerInk)
+                    .font(WhoopType.ringValueLight(28))
+                    .foregroundStyle(.white)
                     .monospacedDigit()
                     .minimumScaleFactor(0.5)
                     .lineLimit(1)
                 if let valueSuffix {
                     Text(valueSuffix)
-                        .font(WhoopType.ringValue(15))
-                        .foregroundStyle(centerInk)
+                        .font(WhoopType.ringValueLight(14))
+                        .foregroundStyle(.white.opacity(0.92))
                 }
             }
         }
@@ -326,6 +336,8 @@ struct WhoopleRestyleRingColumn: View {
     var accent: Color
     var valueSuffix: String?
     var animationToken: Int = 0
+    /// White caps on glass hero (Home); cream-sheet labels when false.
+    var onHeroGlass: Bool = false
 
     var body: some View {
         VStack(spacing: 10) {
@@ -341,7 +353,11 @@ struct WhoopleRestyleRingColumn: View {
                 .font(WhoopType.labelCaps())
                 .tracking(WhoopType.labelTracking)
                 .textCase(.uppercase)
-                .foregroundStyle(WhoopleRestylePalette.primaryText(colorScheme).opacity(0.92))
+                .foregroundStyle(
+                    onHeroGlass
+                        ? Color.white.opacity(0.88)
+                        : WhoopleRestylePalette.primaryText(colorScheme).opacity(0.92)
+                )
         }
         .frame(maxWidth: .infinity)
     }
@@ -384,43 +400,71 @@ struct WhoopleMoveBreakStreakRow: View {
     /// Monday-first weekday letters; `completed` masks which days show a check (index 0 = Monday).
     var completed: [Bool]
     var labels: [String] = ["M", "T", "W", "T", "F", "S", "S"]
+    /// Mock 01: white nodes on glass hero; dusk keeps cyan fills when false.
+    var homeHeroStyle: Bool = false
+
+    private let nodeSize: CGFloat = 30
 
     var body: some View {
-        HStack(spacing: 10) {
+        HStack(spacing: 0) {
             ForEach(0..<min(7, completed.count), id: \.self) { idx in
-                VStack(spacing: 6) {
-                    ZStack {
-                        if colorScheme == .dark {
-                            Circle()
-                                .stroke(WhoopleRestylePalette.secondaryText(colorScheme).opacity(0.35), lineWidth: 1.5)
-                                .frame(width: 32, height: 32)
-                            if completed[idx] {
-                                Circle()
-                                    .fill(WhoopleRestylePalette.accentCyan)
-                                    .frame(width: 32, height: 32)
-                                Image(systemName: "checkmark")
-                                    .font(.system(size: 13, weight: .bold))
-                                    .foregroundStyle(.white)
-                            }
-                        } else {
-                            Circle()
-                                .stroke(Color.white.opacity(0.85), lineWidth: 1.5)
-                                .frame(width: 32, height: 32)
-                            if completed[idx] {
-                                Circle()
-                                    .fill(Color.white.opacity(0.22))
-                                    .frame(width: 32, height: 32)
-                                Image(systemName: "checkmark")
-                                    .font(.system(size: 12, weight: .semibold))
-                                    .foregroundStyle(.white)
-                            }
-                        }
-                    }
+                VStack(spacing: 8) {
                     Text(labels[idx])
                         .font(WhoopType.caption(10))
-                        .foregroundStyle(WhoopleRestylePalette.secondaryText(colorScheme))
+                        .foregroundStyle(labelColor)
+                    streakNode(idx)
                 }
                 .frame(maxWidth: .infinity)
+            }
+        }
+        .background {
+            GeometryReader { geo in
+                Rectangle()
+                    .fill(connectorColor.opacity(0.85))
+                    .frame(width: geo.size.width - nodeSize, height: 1)
+                    .position(
+                        x: geo.size.width / 2,
+                        y: geo.size.height - nodeSize / 2
+                    )
+            }
+        }
+        .padding(.top, 2)
+    }
+
+    private var connectorColor: Color {
+        homeHeroStyle || colorScheme == .light ? .white : WhoopleRestylePalette.secondaryText(colorScheme).opacity(0.35)
+    }
+
+    private var labelColor: Color {
+        homeHeroStyle ? Color.white.opacity(0.85) : WhoopleRestylePalette.secondaryText(colorScheme)
+    }
+
+    @ViewBuilder private func streakNode(_ idx: Int) -> some View {
+        ZStack {
+            if homeHeroStyle || colorScheme == .light {
+                Circle()
+                    .stroke(Color.white.opacity(0.9), lineWidth: 1.5)
+                    .frame(width: nodeSize, height: nodeSize)
+                if completed[idx] {
+                    Circle()
+                        .fill(Color.white)
+                        .frame(width: nodeSize, height: nodeSize)
+                    Image(systemName: "checkmark")
+                        .font(.system(size: 12, weight: .bold))
+                        .foregroundStyle(WhoopleRestylePalette.ink)
+                }
+            } else {
+                Circle()
+                    .stroke(WhoopleRestylePalette.secondaryText(colorScheme).opacity(0.35), lineWidth: 1.5)
+                    .frame(width: nodeSize, height: nodeSize)
+                if completed[idx] {
+                    Circle()
+                        .fill(WhoopleRestylePalette.accentCyan)
+                        .frame(width: nodeSize, height: nodeSize)
+                    Image(systemName: "checkmark")
+                        .font(.system(size: 12, weight: .bold))
+                        .foregroundStyle(.white)
+                }
             }
         }
     }
@@ -586,7 +630,7 @@ struct WhoopleRestyleTabScaffold<Hero: View, Sheet: View>: View {
                         ScrollView {
                             sheet()
                                 .frame(maxWidth: .infinity, alignment: .leading)
-                                .padding(.bottom, tabBarInset + 12)
+                                .padding(.bottom, WhoopleRestyleChromeMetrics.scrollBottomPadding)
                         }
                         .scrollIndicators(.hidden)
                     }
