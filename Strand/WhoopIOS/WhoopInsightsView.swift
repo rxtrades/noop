@@ -161,7 +161,7 @@ struct WhoopInsightsView: View {
     private func effectBody(_ r: RankedEffect) -> some View {
         let e = r.effect
         let good = e.delta == 0 ? nil : ((e.delta > 0) == outcome.higherIsBetter)
-        let tint = good == nil ? WhoopleRestyleCopy.body(colorScheme) : (good! ? WhoopleRestylePalette.ringRecovery : WhoopleRestylePalette.heroAmber)
+        let tint = good == nil ? WhoopleRestyleCopy.body(colorScheme) : (good! ? WhoopleRestylePalette.accentCyan : WhoopleRestylePalette.heroAmber)
         let arrow = e.delta > 0 ? "arrow.up" : (e.delta < 0 ? "arrow.down" : "arrow.right")
         let pct = e.pctChange.map { "\(Int(abs($0).rounded()))%" } ?? String(format: "%.1f", abs(e.delta))
         return VStack(alignment: .leading, spacing: 10) {
