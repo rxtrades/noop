@@ -128,20 +128,61 @@ struct WhoopleWordmark: View {
     }
 }
 
+/// Lowercase Whoople mark from mock 01 (~22.5×15.5pt at size 15.5).
+struct WhoopleMarkShape: Shape {
+    func path(in rect: CGRect) -> Path {
+        let w = rect.width
+        let h = rect.height
+        var path = Path()
+        path.move(to: CGPoint(x: 0, y: h * 0.38))
+        path.addCurve(
+            to: CGPoint(x: w * 0.25, y: h * 0.97),
+            control1: CGPoint(x: w * 0.02, y: h * 0.78),
+            control2: CGPoint(x: w * 0.12, y: h * 0.97)
+        )
+        path.addCurve(
+            to: CGPoint(x: w * 0.5, y: h * 0.4),
+            control1: CGPoint(x: w * 0.38, y: h * 0.97),
+            control2: CGPoint(x: w * 0.42, y: h * 0.5)
+        )
+        path.addCurve(
+            to: CGPoint(x: w * 0.75, y: h * 0.97),
+            control1: CGPoint(x: w * 0.58, y: h * 0.5),
+            control2: CGPoint(x: w * 0.62, y: h * 0.97)
+        )
+        path.addCurve(
+            to: CGPoint(x: w, y: h * 0.38),
+            control1: CGPoint(x: w * 0.88, y: h * 0.97),
+            control2: CGPoint(x: w * 0.98, y: h * 0.78)
+        )
+        return path
+    }
+}
+
 struct WhoopleMark: View {
-    /// Target cap height in points (mock ~28pt).
+    /// Cap height in points; width follows mock aspect (~22.5:15.5).
     var size: CGFloat = 28
 
+    private var markWidth: CGFloat { size * (22.5 / 15.5) }
+    private var strokeWidth: CGFloat { max(1.4, size * 0.095) }
+    private var dot: CGFloat { max(2, size * 0.14) }
+
     var body: some View {
-        HStack(alignment: .lastTextBaseline, spacing: 0) {
-            Text("w")
-                .font(.system(size: size * 0.9, weight: .bold, design: .rounded))
-            Text(".")
-                .font(.system(size: size * 0.56, weight: .bold, design: .rounded))
-                .baselineOffset(-size * 0.1)
+        ZStack(alignment: .top) {
+            WhoopleMarkShape()
+                .stroke(
+                    Color.white,
+                    style: StrokeStyle(lineWidth: strokeWidth, lineCap: .round, lineJoin: .round)
+                )
+                .frame(width: markWidth, height: size)
+            HStack(spacing: markWidth * 0.36) {
+                Circle().fill(Color.white).frame(width: dot, height: dot)
+                Circle().fill(Color.white).frame(width: dot, height: dot)
+            }
+            .offset(y: -size * 0.1)
+            .frame(width: markWidth)
         }
-        .foregroundStyle(.white)
-        .frame(width: 24, height: size, alignment: .bottomLeading)
+        .frame(width: markWidth, height: size * 1.08, alignment: .bottom)
         .accessibilityLabel("Whoople")
     }
 }

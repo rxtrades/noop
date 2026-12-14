@@ -4,7 +4,6 @@ import StrandDesign
 
 /// Full-screen quick-add overlay (mockup 02): blur over the live home screen, staggered glass rows.
 struct WhoopleQuickAddMenu: View {
-    @Environment(\.colorScheme) private var colorScheme
     @Binding var isOpen: Bool
 
     var moveBreakDue: Bool = false
@@ -39,22 +38,14 @@ struct WhoopleQuickAddMenu: View {
                 Spacer(minLength: 0)
                 VStack(alignment: .leading, spacing: 12) {
                     ForEach(Array(rows.enumerated()), id: \.element.id) { index, row in
-                        WhoopleGlassCard(interactive: true) {
-                            Button {
-                                row.action()
-                                close()
-                            } label: {
-                                rowContent(row)
-                            }
-                            .buttonStyle(.plain)
-                        }
-                        .opacity(rowsVisible ? 1 : 0)
-                        .offset(y: rowsVisible ? 0 : 24)
-                        .animation(
-                            .spring(response: 0.42, dampingFraction: 0.86)
-                                .delay(Double(index) * 0.06),
-                            value: rowsVisible
-                        )
+                        quickAddRow(row)
+                            .opacity(rowsVisible ? 1 : 0)
+                            .offset(y: rowsVisible ? 0 : 24)
+                            .animation(
+                                .spring(response: 0.42, dampingFraction: 0.86)
+                                    .delay(Double(index) * 0.06),
+                                value: rowsVisible
+                            )
                     }
                 }
                 .padding(.horizontal, 20)
@@ -72,31 +63,43 @@ struct WhoopleQuickAddMenu: View {
         }
     }
 
+    private func quickAddRow(_ row: Row) -> some View {
+        WhoopleQuickAddDarkGlassCard(interactive: true) {
+            Button {
+                row.action()
+                close()
+            } label: {
+                rowContent(row)
+            }
+            .buttonStyle(.plain)
+        }
+    }
+
     @ViewBuilder private func rowContent(_ row: Row) -> some View {
         HStack(spacing: 14) {
             Image(systemName: row.icon)
                 .font(.system(size: 17, weight: .regular))
                 .foregroundStyle(WhoopleRestylePalette.ink)
                 .frame(width: 44, height: 44)
-                .whoopleClearGlassCircle(legibilityTint: colorScheme == .light)
+                .background(Circle().fill(.white))
             VStack(alignment: .leading, spacing: 3) {
                 HStack(spacing: 8) {
                     Text(row.title)
                         .font(WhoopType.cardTitle(17))
-                        .foregroundStyle(WhoopleRestylePalette.primaryText(colorScheme))
+                        .foregroundStyle(.white)
                     if let badge = row.badge, !row.badgeTrailing {
                         Text(badge)
                             .font(WhoopType.caption(10))
                             .textCase(.uppercase)
                             .padding(.horizontal, 10)
                             .padding(.vertical, 4)
-                            .whoopleClearGlassCapsule(legibilityTint: colorScheme == .light)
+                            .background(Capsule().fill(.white))
                             .foregroundStyle(WhoopleRestylePalette.ink)
                     }
                 }
                 Text(row.subtitle)
                     .font(WhoopType.caption(12))
-                    .foregroundStyle(WhoopleRestylePalette.secondaryText(colorScheme))
+                    .foregroundStyle(.white.opacity(0.7))
             }
             Spacer(minLength: 8)
             if let badge = row.badge, row.badgeTrailing {
@@ -105,12 +108,12 @@ struct WhoopleQuickAddMenu: View {
                     .textCase(.uppercase)
                     .padding(.horizontal, 12)
                     .padding(.vertical, 5)
-                    .whoopleClearGlassCapsule(legibilityTint: colorScheme == .light)
+                    .background(Capsule().fill(.white))
                     .foregroundStyle(WhoopleRestylePalette.ink)
             } else if row.showsChevron {
                 Image(systemName: "chevron.right")
                     .font(.system(size: 12, weight: .bold))
-                    .foregroundStyle(WhoopleRestylePalette.secondaryText(colorScheme))
+                    .foregroundStyle(.white.opacity(0.75))
             }
         }
     }
@@ -166,7 +169,7 @@ struct WhoopleQuickAddMenu: View {
                         Text("Past chats with Coach")
                             .font(WhoopType.caption(12))
                     }
-                    .foregroundStyle(WhoopleRestylePalette.primaryText(colorScheme))
+                    .foregroundStyle(.white.opacity(0.82))
                 }
                 .buttonStyle(.plain)
                 Spacer()
@@ -175,33 +178,29 @@ struct WhoopleQuickAddMenu: View {
 
             HStack(alignment: .center, spacing: 14) {
                 HStack(spacing: 10) {
-                    TextField("Ask Coach anything", text: $coachDraft)
+                    TextField("", text: $coachDraft, prompt: Text("Ask Coach anything").foregroundStyle(.white.opacity(0.6)))
                         .font(WhoopType.body(15))
-                        .foregroundStyle(WhoopleRestylePalette.primaryText(colorScheme))
+                        .foregroundStyle(.white)
                         .focused($coachFocused)
                         .submitLabel(.send)
                         .onSubmit { submitCoach() }
                     Button(action: submitCoach) {
                         Image(systemName: "arrow.up.circle.fill")
                             .font(.system(size: 26))
-                            .foregroundStyle(WhoopleRestylePalette.ink.opacity(0.35))
+                            .foregroundStyle(.white.opacity(0.45))
                     }
                     .buttonStyle(.plain)
                     .disabled(coachDraft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                 }
                 .padding(.horizontal, 16)
                 .padding(.vertical, 14)
-                .whoopleClearGlassCapsule(interactive: true, legibilityTint: colorScheme == .light)
+                .whoopleQuickAddDarkGlassCapsule(interactive: true)
 
                 WhoopleQuickAddFAB(action: close)
             }
             .padding(.horizontal, 16)
             .padding(.bottom, 10)
             .padding(.top, 6)
-            .background(
-                WhoopleRestylePalette.sheetBackground(colorScheme)
-                    .ignoresSafeArea(edges: .bottom)
-            )
         }
     }
 
@@ -220,7 +219,7 @@ struct WhoopleQuickAddMenu: View {
     }
 }
 
-/// Cyan + position control: shows an X while quick-add is open (mockup 02).
+/// Close control on quick-add (mockup 02): white circle, cyan X.
 struct WhoopleQuickAddFAB: View {
     var action: () -> Void
 
@@ -228,17 +227,16 @@ struct WhoopleQuickAddFAB: View {
         Button(action: action) {
             ZStack {
                 Circle()
-                    .fill(WhoopleRestylePalette.accentCyan)
+                    .fill(Color.white)
                     .frame(width: 56, height: 56)
-                Image(systemName: "plus")
-                    .font(.system(size: 24, weight: .semibold))
-                    .foregroundStyle(.white)
-                    .rotationEffect(.degrees(45))
+                    .shadow(color: Color.white.opacity(0.5), radius: 10, y: 2)
+                Image(systemName: "xmark")
+                    .font(.system(size: 20, weight: .semibold))
+                    .foregroundStyle(WhoopleRestylePalette.accentCyan)
             }
             .frame(width: 56, height: 56)
         }
         .buttonStyle(.plain)
-        .whoopleClearGlassCircle(interactive: true, legibilityTint: false)
         .accessibilityLabel("Close quick add")
     }
 }

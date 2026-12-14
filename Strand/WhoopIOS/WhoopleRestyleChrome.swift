@@ -48,6 +48,15 @@ extension View {
                 .allowsHitTesting(false)
         }
     }
+
+    /// Fade pinned to the bottom of a scroll view (sheet tabs).
+    func whoopleTabBarScrollFadeOverlay() -> some View {
+        overlay(alignment: .bottom) {
+            WhoopleTabBarZoneBackdrop()
+                .frame(height: WhoopleRestyleChromeMetrics.tabBarFadeHeight)
+                .allowsHitTesting(false)
+        }
+    }
 }
 
 // MARK: - Whoople restyle v1 tokens (STYLE.md)
@@ -161,21 +170,6 @@ struct WhoopleHeroBackground: View {
                 WhoopleGrainOverlay().blendMode(.overlay)
             } else {
                 WhoopleGrainOverlay(opacity: 0.05).blendMode(.overlay)
-            }
-        }
-        .overlay(alignment: .topLeading) {
-            if colorScheme == .light {
-                LinearGradient(
-                    colors: [
-                        WhoopleRestylePalette.heroTealDeep,
-                        WhoopleRestylePalette.heroTealDeep.opacity(0.92),
-                        WhoopleRestylePalette.heroTealDeep.opacity(0.35),
-                        .clear,
-                    ],
-                    startPoint: UnitPoint(x: 0, y: 0.12),
-                    endPoint: UnitPoint(x: 0.78, y: 0.62)
-                )
-                .allowsHitTesting(false)
             }
         }
         .clipped()
@@ -326,29 +320,69 @@ extension View {
 
 // MARK: - Quick-add backdrop
 
-/// Blurs and dims content behind the quick-add sheet (heavy material + ~0.28–0.35 scrim).
+/// Blurs and dims live Home behind quick-add while keeping teal/sand colour (mock 02).
 struct WhoopleQuickAddBackdrop: View {
-    @Environment(\.colorScheme) private var colorScheme
-
     var body: some View {
         ZStack {
-            WhoopleUIKitHeavyBlur(dark: colorScheme == .dark)
-            Color.black.opacity(colorScheme == .dark ? 0.35 : 0.28)
+            WhoopleUIKitHeavyBlur(style: .systemUltraThinMaterialDark)
+            Color.black.opacity(0.25)
         }
     }
 }
 
 private struct WhoopleUIKitHeavyBlur: UIViewRepresentable {
-    var dark: Bool
+    var style: UIBlurEffect.Style
 
     func makeUIView(context: Context) -> UIVisualEffectView {
-        let style: UIBlurEffect.Style = dark ? .systemThickMaterialDark : .systemThickMaterialLight
-        return UIVisualEffectView(effect: UIBlurEffect(style: style))
+        UIVisualEffectView(effect: UIBlurEffect(style: style))
     }
 
     func updateUIView(_ uiView: UIVisualEffectView, context: Context) {
-        let style: UIBlurEffect.Style = dark ? .systemThickMaterialDark : .systemThickMaterialLight
         uiView.effect = UIBlurEffect(style: style)
+    }
+}
+
+// MARK: - Quick-add dark glass
+
+extension View {
+    /// Dark clear glass rows on the quick-add sheet (mock 02).
+    func whoopleQuickAddDarkGlassCard(
+        cornerRadius: CGFloat = WhoopleRestylePalette.glassRadius,
+        interactive: Bool = false
+    ) -> some View {
+        padding(16)
+            .whoopleQuickAddDarkGlass(in: RoundedRectangle(cornerRadius: cornerRadius, style: .continuous), interactive: interactive)
+    }
+
+    func whoopleQuickAddDarkGlassCapsule(interactive: Bool = false) -> some View {
+        whoopleQuickAddDarkGlass(in: Capsule(style: .continuous), interactive: interactive)
+    }
+
+    private func whoopleQuickAddDarkGlass<S: InsettableShape>(in shape: S, interactive: Bool) -> some View {
+        modifier(WhoopleQuickAddDarkGlassModifier(shape: shape, interactive: interactive))
+    }
+}
+
+private struct WhoopleQuickAddDarkGlassModifier<S: InsettableShape>: ViewModifier {
+    let shape: S
+    var interactive: Bool
+
+    func body(content: Content) -> some View {
+        if #available(iOS 26.0, *) {
+            let glass = interactive
+                ? Glass.clear.tint(.black.opacity(0.38)).interactive()
+                : Glass.clear.tint(.black.opacity(0.38))
+            content
+                .glassEffect(glass, in: shape)
+                .overlay(shape.stroke(Color.white.opacity(0.22), lineWidth: 0.5))
+        } else {
+            content.background {
+                shape
+                    .fill(.ultraThinMaterial)
+                    .background(shape.fill(Color.black.opacity(0.42)))
+                    .overlay(shape.stroke(Color.white.opacity(0.22), lineWidth: 0.5))
+            }
+        }
     }
 }
 
@@ -668,14 +702,20 @@ struct WhoopleTabBarZoneBackdrop: View {
     @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
-        LinearGradient(
-            colors: [
-                WhoopleRestylePalette.canvasBackground(colorScheme).opacity(0),
-                WhoopleRestylePalette.canvasBackground(colorScheme).opacity(1),
-            ],
-            startPoint: .top,
-            endPoint: .bottom
-        )
+        let canvas = WhoopleRestylePalette.canvasBackground(colorScheme)
+        ZStack(alignment: .bottom) {
+            LinearGradient(
+                colors: [
+                    canvas.opacity(0.5),
+                    canvas.opacity(0.94),
+                    canvas,
+                ],
+                startPoint: .top,
+                endPoint: .bottom
+            )
+            canvas
+                .frame(height: WhoopleRestyleChromeMetrics.floatingChromeRowHeight + 14)
+        }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .allowsHitTesting(false)
     }
@@ -794,31 +834,22 @@ struct WhoopleFloatingChrome: View {
         Button(action: onPlus) {
             ZStack {
                 Circle()
-                    .fill(
-                        RadialGradient(
-                            colors: [
-                                WhoopleRestylePalette.accentCyan.opacity(glowPulse ? 0.5 : 0.35),
-                                WhoopleRestylePalette.accentCyan.opacity(0.08),
-                                .clear,
-                            ],
-                            center: .center,
-                            startRadius: 4,
-                            endRadius: glowPulse ? 40 : 32
-                        )
-                    )
-                    .frame(width: 64, height: 64)
+                    .stroke(Color.white.opacity(glowPulse ? 0.95 : 0.78), lineWidth: 3)
+                    .frame(width: 62, height: 62)
+                    .blur(radius: 1.5)
                 Circle()
-                    .fill(WhoopleRestylePalette.accentCyan)
+                    .fill(Color.white)
                     .frame(width: 56, height: 56)
+                    .shadow(color: Color.white.opacity(0.65), radius: glowPulse ? 14 : 10, y: 2)
+                    .shadow(color: WhoopleRestylePalette.accentCyan.opacity(0.25), radius: 8, y: 4)
                 Image(systemName: "plus")
-                    .font(.system(size: 24, weight: .semibold))
-                    .foregroundStyle(.white)
+                    .font(.system(size: 26, weight: .medium))
+                    .foregroundStyle(WhoopleRestylePalette.accentCyan)
                     .rotationEffect(.degrees(quickAddOpen ? 45 : 0))
             }
             .frame(width: 56, height: 56)
         }
         .buttonStyle(.plain)
-        .whoopleClearGlassCircle(interactive: true, legibilityTint: false)
         .accessibilityLabel(quickAddOpen ? "Close quick add" : "Quick add")
     }
 }
@@ -866,6 +897,7 @@ struct WhoopleRestyleTabScaffold<Hero: View, Sheet: View>: View {
                         }
                         .scrollIndicators(.hidden)
                         .whoopleScrollTabBarOverlayClearance()
+                        .whoopleTabBarScrollFadeOverlay()
                     }
                     .frame(height: sheetHeight)
                 }

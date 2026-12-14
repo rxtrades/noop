@@ -50,6 +50,7 @@ struct WhoopleHydrationShell: View {
                 }
                 .scrollIndicators(.hidden)
                 .whoopleScrollTabBarOverlayClearance()
+                .whoopleTabBarScrollFadeOverlay()
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }

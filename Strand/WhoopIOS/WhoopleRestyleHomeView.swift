@@ -144,7 +144,7 @@ struct WhoopleRestyleHomeView: View {
 
     private var topChrome: some View {
         HStack(spacing: 12) {
-            WhoopleMark(size: 30)
+            WhoopleMark(size: 22)
             Spacer()
             Button { } label: {
                 ZStack(alignment: .topTrailing) {
