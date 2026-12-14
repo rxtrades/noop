@@ -7,6 +7,7 @@ import WhoopStore
 /// Insights tab (replaces Community): a weekly report, and "What moves you" — the journal-vs-outcome
 /// effects NOOP already computes, shown only once a behaviour has at least 5 "yes" and 5 "no" days.
 struct WhoopInsightsView: View {
+    @Environment(\.colorScheme) private var colorScheme
     @EnvironmentObject private var repo: Repository
     @StateObject private var vm = InsightsHubViewModel()
     @State private var outcome: InsightsHubViewModel.Outcome = .recovery
@@ -16,31 +17,43 @@ struct WhoopInsightsView: View {
     private var today: String { Repository.localDayKey(Repository.logicalDay(Date())) }
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 18) {
-                Text("INSIGHTS")
-                    .font(WhoopType.labelCaps(13)).tracking(1.4).foregroundStyle(.white)
-                    .frame(maxWidth: .infinity).padding(.top, 8)
-
-                WhoopWeeklyReportCard()
-                moversSection
-                NavigationLink { WeeklyDigestView() } label: { linkRow("Full week in review", "Monday-to-Sunday digest", "calendar") }
-                    .buttonStyle(.plain)
-                NavigationLink { WhoopWeeklyTrendsView() } label: { linkRow("Trends", "Week, month and year vs previous", "chart.line.uptrend.xyaxis") }
-                    .buttonStyle(.plain)
-                Color.clear.frame(height: 100)
+        WhoopleRestyleTabScaffold(title: "Insights", sheetMinHeight: 420) {
+            WhoopleGlassCard {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("What moves you")
+                        .font(WhoopType.rowCaps(13))
+                        .textCase(.uppercase)
+                        .foregroundStyle(.white.opacity(0.92))
+                    Text("Behaviours from your journal, ranked by how they line up with recovery, sleep, and strain.")
+                        .font(WhoopType.body(14))
+                        .foregroundStyle(.white.opacity(0.78))
+                }
             }
-            .padding(.horizontal, WhoopIOSDesign.pageMargin)
+        } sheet: {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 14) {
+                    WhoopWeeklyReportCard()
+                    moversSection
+                    NavigationLink { WeeklyDigestView() } label: {
+                        linkRow("Full week in review", "Monday-to-Sunday digest", "calendar")
+                    }
+                    .buttonStyle(.plain)
+                    NavigationLink { WhoopWeeklyTrendsView() } label: {
+                        linkRow("Trends", "Week, month and year vs previous", "chart.line.uptrend.xyaxis")
+                    }
+                    .buttonStyle(.plain)
+                    Color.clear.frame(height: 90)
+                }
+            }
+            .scrollIndicators(.hidden)
         }
-        .whoopPageBackground()
-        .toolbar(.hidden, for: .navigationBar)
         .task(id: repo.refreshSeq) {
             await vm.load(repo: repo)
             tallies = WhoopleImpactGate.tally(await repo.journalEntries())
         }
         .onChange(of: outcome) { _, o in vm.rankFor(o) }
         .sheet(isPresented: $showJournal) {
-            WhoopJournalView().presentationDetents([.large]).preferredColorScheme(.dark)
+            WhoopJournalView().presentationDetents([.large])
         }
     }
 
@@ -48,21 +61,32 @@ struct WhoopInsightsView: View {
 
     private var moversSection: some View {
         VStack(alignment: .leading, spacing: 10) {
-            WhoopSectionHeader("What moves you", showsChevron: false)
+            Text("WHAT MOVES YOU")
+                .font(WhoopType.labelCaps(12))
+                .tracking(0.8)
+                .foregroundStyle(WhoopleRestyleCopy.caps(colorScheme))
             Picker("Outcome", selection: $outcome) {
                 ForEach(InsightsHubViewModel.Outcome.allCases) { Text($0.label).tag($0) }
             }
             .pickerStyle(.segmented)
 
             if tallies.isEmpty {
-                WhoopCard {
+                WhoopleCreamCard {
                     VStack(alignment: .leading, spacing: 10) {
-                        Text("No journal answers yet").font(WhoopType.cardTitle(16)).foregroundStyle(.white)
+                        Text("No journal answers yet")
+                            .font(WhoopType.cardTitle(16))
+                            .foregroundStyle(WhoopleRestyleCopy.title(colorScheme))
                         Text("Log a few days of journal questions. Each behaviour unlocks once it has 5 yes days and 5 no days, so the comparison means something.")
-                            .font(WhoopType.body(14)).foregroundStyle(WhoopIOSDesign.textSecondary)
+                            .font(WhoopType.body(14))
+                            .foregroundStyle(WhoopleRestyleCopy.body(colorScheme))
                         Button { showJournal = true } label: {
-                            Text("OPEN JOURNAL").font(WhoopType.labelCaps(12)).tracking(1).foregroundStyle(.black)
-                                .frame(maxWidth: .infinity).padding(.vertical, 12).background(Capsule().fill(Color.white))
+                            Text("OPEN JOURNAL")
+                                .font(WhoopType.labelCaps(12))
+                                .tracking(1)
+                                .foregroundStyle(WhoopleRestylePalette.ink)
+                                .frame(maxWidth: .infinity)
+                                .padding(.vertical, 12)
+                                .background(Capsule().fill(Color.white))
                         }
                         .buttonStyle(.plain)
                     }
@@ -75,21 +99,26 @@ struct WhoopInsightsView: View {
 
     @ViewBuilder private func behaviourCard(_ t: WhoopleImpactGate.Tally) -> some View {
         let ranked = vm.ranked.first { $0.behavior == t.question }
-        WhoopCard {
+        WhoopleCreamCard {
             VStack(alignment: .leading, spacing: 10) {
                 HStack {
-                    Text(t.question).font(WhoopType.cardTitle(16)).foregroundStyle(.white)
+                    Text(t.question)
+                        .font(WhoopType.cardTitle(16))
+                        .foregroundStyle(WhoopleRestyleCopy.title(colorScheme))
                     Spacer()
                     if !t.unlocked {
                         Label("LOCKED", systemImage: "lock.fill")
-                            .font(WhoopType.caption(10)).tracking(0.8).foregroundStyle(WhoopIOSDesign.textSecondary)
+                            .font(WhoopType.caption(10))
+                            .tracking(0.8)
+                            .foregroundStyle(WhoopleRestyleCopy.body(colorScheme))
                     }
                 }
                 if t.unlocked, let r = ranked {
                     effectBody(r)
                 } else if t.unlocked {
                     Text("Enough days logged. No clear effect on \(outcome.outcomeName.lowercased()) yet.")
-                        .font(WhoopType.body(14)).foregroundStyle(WhoopIOSDesign.textSecondary)
+                        .font(WhoopType.body(14))
+                        .foregroundStyle(WhoopleRestyleCopy.body(colorScheme))
                 } else {
                     lockedBody(t)
                 }
@@ -100,21 +129,23 @@ struct WhoopInsightsView: View {
     private func lockedBody(_ t: WhoopleImpactGate.Tally) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             Text("Unlocks at \(WhoopleImpactGate.needPerSide) yes and \(WhoopleImpactGate.needPerSide) no days.")
-                .font(WhoopType.body(14)).foregroundStyle(WhoopIOSDesign.textSecondary)
-            ProgressView(value: t.progress).tint(WhoopIOSDesign.strainBlue)
+                .font(WhoopType.body(14))
+                .foregroundStyle(WhoopleRestyleCopy.body(colorScheme))
+            ProgressView(value: t.progress).tint(WhoopleRestylePalette.accentCyan)
             HStack {
                 Text("\(min(t.yes, 5))/5 yes").monospacedDigit()
                 Spacer()
                 Text("\(min(t.no, 5))/5 no").monospacedDigit()
             }
-            .font(WhoopType.caption(11)).foregroundStyle(WhoopIOSDesign.textTertiary)
+            .font(WhoopType.caption(11))
+            .foregroundStyle(WhoopleRestyleCopy.body(colorScheme))
         }
     }
 
     private func effectBody(_ r: RankedEffect) -> some View {
         let e = r.effect
         let good = e.delta == 0 ? nil : ((e.delta > 0) == outcome.higherIsBetter)
-        let tint = good == nil ? WhoopIOSDesign.textSecondary : (good! ? WhoopIOSDesign.recoveryGreen : WhoopIOSDesign.stressHigh)
+        let tint = good == nil ? WhoopleRestyleCopy.body(colorScheme) : (good! ? WhoopleRestylePalette.ringRecovery : WhoopleRestylePalette.heroAmber)
         let arrow = e.delta > 0 ? "arrow.up" : (e.delta < 0 ? "arrow.down" : "arrow.right")
         let pct = e.pctChange.map { "\(Int(abs($0).rounded()))%" } ?? String(format: "%.1f", abs(e.delta))
         return VStack(alignment: .leading, spacing: 10) {
@@ -122,37 +153,49 @@ struct WhoopInsightsView: View {
                 Image(systemName: arrow).font(.system(size: 13, weight: .bold)).foregroundStyle(tint)
                 Text("\(pct) \(outcome.outcomeName)").font(WhoopType.metric(22)).foregroundStyle(tint)
             }
-            Text(r.sentence()).font(WhoopType.body(14)).foregroundStyle(WhoopIOSDesign.textBody)
+            Text(r.sentence())
+                .font(WhoopType.body(14))
+                .foregroundStyle(WhoopleRestyleCopy.title(colorScheme))
                 .fixedSize(horizontal: false, vertical: true)
             HStack(spacing: 10) {
                 stat("WITH", outcome.format(e.meanWith), "n = \(e.nWith)")
                 stat("WITHOUT", outcome.format(e.meanWithout), "n = \(e.nWithout)")
             }
-            Text("Association, not cause.").font(WhoopType.caption(11)).foregroundStyle(WhoopIOSDesign.textTertiary)
+            Text("Association, not cause.")
+                .font(WhoopType.caption(11))
+                .foregroundStyle(WhoopleRestyleCopy.body(colorScheme))
         }
     }
 
     private func stat(_ label: String, _ value: String, _ n: String) -> some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text(label).font(WhoopType.caption(10)).tracking(0.8).foregroundStyle(WhoopIOSDesign.textSecondary)
-            Text(value).font(WhoopType.cardTitle(17)).foregroundStyle(.white)
-            Text(n).font(WhoopType.caption(10)).foregroundStyle(WhoopIOSDesign.textTertiary)
+            Text(label).font(WhoopType.caption(10)).tracking(0.8).foregroundStyle(WhoopleRestyleCopy.body(colorScheme))
+            Text(value).font(WhoopType.cardTitle(17)).foregroundStyle(WhoopleRestyleCopy.title(colorScheme))
+            Text(n).font(WhoopType.caption(10)).foregroundStyle(WhoopleRestyleCopy.body(colorScheme))
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(10)
-        .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(WhoopIOSDesign.cardRaised))
+        .background(
+            RoundedRectangle(cornerRadius: 10, style: .continuous)
+                .fill(Color.white.opacity(colorScheme == .dark ? 0.06 : 0.45))
+        )
     }
 
     private func linkRow(_ title: String, _ detail: String, _ icon: String) -> some View {
-        WhoopCard {
+        WhoopleCreamCard {
             HStack(spacing: 14) {
-                Image(systemName: icon).font(.system(size: 18)).foregroundStyle(WhoopIOSDesign.strainBlue).frame(width: 26)
+                Image(systemName: icon)
+                    .font(.system(size: 18))
+                    .foregroundStyle(WhoopleRestylePalette.accentCyan)
+                    .frame(width: 26)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(title).font(WhoopType.cardTitle(16)).foregroundStyle(.white)
-                    Text(detail).font(WhoopType.caption(12)).foregroundStyle(WhoopIOSDesign.textSecondary)
+                    Text(title).font(WhoopType.cardTitle(16)).foregroundStyle(WhoopleRestyleCopy.title(colorScheme))
+                    Text(detail).font(WhoopType.caption(12)).foregroundStyle(WhoopleRestyleCopy.body(colorScheme))
                 }
                 Spacer()
-                Image(systemName: "chevron.right").font(.system(size: 11, weight: .semibold)).foregroundStyle(WhoopIOSDesign.textTertiary)
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundStyle(WhoopleRestyleCopy.body(colorScheme))
             }
         }
     }
@@ -162,6 +205,7 @@ struct WhoopInsightsView: View {
 
 /// Last 7 days vs the 7 before, per metric, from the same stored daily rows the rest of the app reads.
 struct WhoopWeeklyReportCard: View {
+    @Environment(\.colorScheme) private var colorScheme
     @EnvironmentObject private var repo: Repository
     @AppStorage(UnitPrefs.effortScaleKey) private var effortScaleRaw = EffortScale.whoop.rawValue
 
@@ -198,24 +242,36 @@ struct WhoopWeeklyReportCard: View {
     }
 
     var body: some View {
-        WhoopCard {
+        WhoopleCreamCard {
             VStack(alignment: .leading, spacing: 12) {
                 HStack {
-                    WhoopSectionHeader("Weekly report", showsChevron: false)
+                    Text("Weekly report")
+                        .font(WhoopType.cardTitle(17))
+                        .foregroundStyle(WhoopleRestyleCopy.title(colorScheme))
                     Spacer()
-                    Text("LAST 7 DAYS").font(WhoopType.caption(10)).tracking(0.8).foregroundStyle(WhoopIOSDesign.textSecondary)
+                    Text("LAST 7 DAYS")
+                        .font(WhoopType.caption(10))
+                        .tracking(0.8)
+                        .foregroundStyle(WhoopleRestyleCopy.body(colorScheme))
                 }
                 ForEach(lines) { l in
                     HStack(spacing: 12) {
                         Image(systemName: l.icon).foregroundStyle(l.tint).frame(width: 22)
-                        Text(l.title).font(WhoopType.labelCaps(12)).tracking(0.8).foregroundStyle(.white)
+                        Text(l.title)
+                            .font(WhoopType.labelCaps(12))
+                            .tracking(0.8)
+                            .foregroundStyle(WhoopleRestyleCopy.title(colorScheme))
                         Spacer()
-                        Text(l.value).font(WhoopType.cardTitle(15)).foregroundStyle(.white).monospacedDigit()
+                        Text(l.value)
+                            .font(WhoopType.cardTitle(15))
+                            .foregroundStyle(WhoopleRestyleCopy.title(colorScheme))
+                            .monospacedDigit()
                         deltaChip(l)
                     }
                 }
                 Text("Change is against the 7 days before. Averages use only nights with data.")
-                    .font(WhoopType.caption(11)).foregroundStyle(WhoopIOSDesign.textTertiary)
+                    .font(WhoopType.caption(11))
+                    .foregroundStyle(WhoopleRestyleCopy.body(colorScheme))
             }
         }
     }
@@ -227,10 +283,12 @@ struct WhoopWeeklyReportCard: View {
                 Image(systemName: d > 0 ? "arrow.up" : "arrow.down").font(.system(size: 9, weight: .bold))
                 Text("\(Int(abs(d).rounded()))%").font(WhoopType.caption(11)).monospacedDigit()
             }
-            .foregroundStyle(good ? WhoopIOSDesign.trendUp : WhoopIOSDesign.trendDown)
+            .foregroundStyle(good ? WhoopleRestylePalette.ringRecovery : WhoopleRestylePalette.heroAmber)
             .frame(width: 52, alignment: .trailing)
         } else {
-            Text(l.delta == nil ? "—" : "flat").font(WhoopType.caption(11)).foregroundStyle(WhoopIOSDesign.textTertiary)
+            Text(l.delta == nil ? "—" : "flat")
+                .font(WhoopType.caption(11))
+                .foregroundStyle(WhoopleRestyleCopy.body(colorScheme))
                 .frame(width: 52, alignment: .trailing)
         }
     }

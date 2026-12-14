@@ -17,7 +17,19 @@ enum FoodDemo {
     }
     static var photoData: Data? { try? Data(contentsOf: folder.appendingPathComponent("meal.jpg")) }
 
+    /// Copies the bundled placeholder into Documents when the screenshot harness has not dropped a photo.
+    static func ensureMealPhoto() {
+        let dest = folder.appendingPathComponent("meal.jpg")
+        guard !FileManager.default.fileExists(atPath: dest.path) else { return }
+        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        if let bundled = Bundle.main.url(forResource: "WhoopleMealPlaceholder", withExtension: "jpg"),
+           let data = try? Data(contentsOf: bundled) {
+            try? data.write(to: dest)
+        }
+    }
+
     static func seed(store: MealStore, table: FoodTable) {
+        ensureMealPhoto()
         guard isActive, ((try? store.all()) ?? []).first(where: { $0.id == dinnerID }) == nil else { return }
         let cal = Calendar.current
         let now = Date()

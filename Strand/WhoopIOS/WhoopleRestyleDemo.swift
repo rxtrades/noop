@@ -42,6 +42,8 @@ enum WhoopleRestyleDemo {
 
         let now = Int(Date().timeIntervalSince1970)
         d.set(now - 52 * 60, forKey: "inactivity.lastBuzzAt")
+
+        FoodDemo.ensureMealPhoto()
     }
 }
 #endif

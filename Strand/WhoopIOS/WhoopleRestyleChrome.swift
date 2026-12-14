@@ -437,4 +437,75 @@ struct WhoopleFloatingChrome: View {
     }
 }
 
+// MARK: - Tab scaffold (hero + cream sheet)
+
+/// Shared Whoople tab layout: grainy hero header, optional glass hero rows, scrollable cream sheet body.
+struct WhoopleRestyleTabScaffold<Hero: View, Sheet: View>: View {
+    @Environment(\.colorScheme) private var colorScheme
+    var title: LocalizedStringKey
+    var sheetMinHeight: CGFloat = 380
+    @ViewBuilder var hero: () -> Hero
+    @ViewBuilder var sheet: () -> Sheet
+
+    var body: some View {
+        ZStack(alignment: .top) {
+            WhoopleHeroBackground().ignoresSafeArea()
+
+            VStack(spacing: 0) {
+                Text(title)
+                    .font(WhoopType.title(28))
+                    .foregroundStyle(.white)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, 20)
+                    .padding(.top, 8)
+                    .padding(.bottom, 12)
+
+                hero()
+                    .padding(.horizontal, 14)
+                    .padding(.bottom, 14)
+
+                Spacer(minLength: 0)
+            }
+
+            VStack {
+                Spacer(minLength: 0)
+                WhoopleCreamSheet {
+                    sheet()
+                }
+                .frame(minHeight: sheetMinHeight)
+            }
+        }
+        .background(WhoopleRestylePalette.canvasBackground(colorScheme).ignoresSafeArea())
+        .toolbar(.hidden, for: .navigationBar)
+    }
+}
+
+/// Rounded card surface on the cream sheet (light and dark variants).
+struct WhoopleCreamCard<Content: View>: View {
+    @Environment(\.colorScheme) private var colorScheme
+    @ViewBuilder var content: () -> Content
+
+    var body: some View {
+        content()
+            .padding(16)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(
+                RoundedRectangle(cornerRadius: 22, style: .continuous)
+                    .fill(Color.white.opacity(colorScheme == .dark ? 0.07 : 0.58))
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 22, style: .continuous)
+                            .stroke(WhoopleRestylePalette.glassBorder.opacity(colorScheme == .dark ? 0.35 : 0.45), lineWidth: 0.6)
+                    )
+            )
+    }
+}
+
+enum WhoopleRestyleCopy {
+    static func title(_ scheme: ColorScheme) -> Color { WhoopleRestylePalette.primaryText(scheme) }
+    static func body(_ scheme: ColorScheme) -> Color { WhoopleRestylePalette.secondaryText(scheme) }
+    static func caps(_ scheme: ColorScheme) -> Color {
+        scheme == .dark ? Color.white.opacity(0.72) : WhoopleRestylePalette.secondary
+    }
+}
+
 #endif

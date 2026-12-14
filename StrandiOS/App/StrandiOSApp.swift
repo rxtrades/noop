@@ -447,27 +447,20 @@ struct StrandiOSApp: App {
     /// push — see `LiftLiveActivityController.update`.
     @MainActor
 
-    /// Force every connected window into dark (or back to unspecified) for Whoople mode.
+    /// Whoople restyle v1 follows the system light/dark appearance (mockup 01 / 06-dusk).
     private static func applyWhoopleInterfaceStyle(_ whoople: Bool) {
-        let style: UIUserInterfaceStyle = whoople ? .dark : .unspecified
         for scene in UIApplication.shared.connectedScenes {
             guard let windowScene = scene as? UIWindowScene else { continue }
             for window in windowScene.windows {
-                window.overrideUserInterfaceStyle = style
+                window.overrideUserInterfaceStyle = .unspecified
             }
         }
         if whoople {
             let nav = UINavigationBarAppearance()
-            nav.configureWithOpaqueBackground()
-            nav.backgroundColor = .black
-            nav.titleTextAttributes = [.foregroundColor: UIColor.white]
-            nav.largeTitleTextAttributes = [.foregroundColor: UIColor.white]
+            nav.configureWithDefaultBackground()
             UINavigationBar.appearance().standardAppearance = nav
             UINavigationBar.appearance().scrollEdgeAppearance = nav
             UINavigationBar.appearance().compactAppearance = nav
-            UINavigationBar.appearance().tintColor = .white
-            UITableView.appearance().backgroundColor = .black
-            UICollectionView.appearance().backgroundColor = .black
         }
     }
 
@@ -763,6 +756,10 @@ enum DemoScreens {
             return AnyView(WhoopleHydrationShell().preferredColorScheme(.light))
         case "restyle-move":
             return AnyView(WhoopleMoveBreakView().preferredColorScheme(.light))
+        case "restyle-health":
+            return AnyView(WhoopHealthTabView().preferredColorScheme(.light))
+        case "restyle-insights":
+            return AnyView(WhoopInsightsView().preferredColorScheme(.light))
         default:         return nil
         }
     }

@@ -10,3 +10,9 @@ Files:
 - `04-hydration.png`
 - `05-move.png`
 - `06-home-dusk.png`
+- `07-health.png`
+- `08-insights.png`
+
+Fixture (not a screen capture):
+
+- `meal-placeholder.jpg` — sample meal photo copied into the simulator by the restyle demo harness when no custom photo is present.

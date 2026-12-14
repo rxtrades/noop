@@ -591,13 +591,12 @@ struct RootTabView: View {
         NavigationStack(path: path) {
             view
                 .background {
-                    if whoopHomeEnabled { WhoopIOSDesign.pageBackground.ignoresSafeArea() }
+                    if whoopHomeEnabled { WhoopleTabStackBackground() }
                     else { StrandPalette.surfaceBase.ignoresSafeArea() }
                 }
                 .toolbar(.hidden, for: .navigationBar)
                 .toolbar(whoopHomeEnabled ? .hidden : .visible, for: .tabBar)
-                .toolbarBackground(whoopHomeEnabled ? WhoopIOSDesign.background : StrandPalette.surfaceBase, for: .navigationBar)
-                .toolbarColorScheme(whoopHomeEnabled ? .dark : nil, for: .navigationBar)
+                .toolbarBackground(.hidden, for: .navigationBar)
                 .tabRouteDestinations()
         }
         // Drive this tab's root scroll-to-top on an at-root re-tap (#198 follow-up); read by ScreenScaffold
@@ -766,6 +765,14 @@ struct RootTabView: View {
 /// (#198): a closure-destination push would bypass the path and be un-poppable on tab re-tap. The
 /// per-screen chrome the old inline links applied lives at the single `navigationDestination(for:)`
 /// registration in `moreTab`.
+/// Neutral canvas behind Whoople tab `NavigationStack` roots (restyle screens paint hero + sheet on top).
+private struct WhoopleTabStackBackground: View {
+    @Environment(\.colorScheme) private var colorScheme
+    var body: some View {
+        WhoopleRestylePalette.canvasBackground(colorScheme).ignoresSafeArea()
+    }
+}
+
 private struct MoreSettingsDestination: View {
     @AppStorage("noop.whoopHomeEnabled") private var whoopHomeEnabled = true
     var body: some View {
