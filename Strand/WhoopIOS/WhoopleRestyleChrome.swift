@@ -1,0 +1,438 @@
+#if os(iOS)
+import SwiftUI
+import StrandDesign
+
+// MARK: - Whoople restyle v1 tokens (STYLE.md)
+
+enum WhoopleRestylePalette {
+    static let cream = Color(hex: "#F5F2EC")
+    static let ink = Color(hex: "#1C2224")
+    static let secondary = Color(hex: "#80857F")
+    static let accentCyan = Color(hex: "#1590DB")
+
+    static let heroTeal = Color(hex: "#3D9B8F")
+    static let heroTealDeep = Color(hex: "#2A7A72")
+    static let heroAmber = Color(hex: "#E8B86D")
+    static let heroAmberSoft = Color(hex: "#F0D4A0")
+
+    static let sheetDark = Color(hex: "#17161F")
+    static let duskPurple = Color(hex: "#1E182C")
+    static let duskViolet = Color(hex: "#3D2F5A")
+    static let duskInk = Color(hex: "#121018")
+
+    static let ringSleep = Color(hex: "#CFE6F5")
+    static let ringRecovery = Color(hex: "#B8F2CB")
+    static let ringStrain = Color(hex: "#86D7FF")
+
+    static let glassFill = Color.white.opacity(0.13)
+    static let glassBorder = Color.white.opacity(0.22)
+    static let glassRadius: CGFloat = 25
+
+    static let sheetTopRadius: CGFloat = 34
+
+    static func canvasBackground(_ scheme: ColorScheme) -> Color {
+        scheme == .dark ? duskInk : cream
+    }
+
+    static func sheetBackground(_ scheme: ColorScheme) -> Color {
+        scheme == .dark ? sheetDark : cream
+    }
+
+    static func primaryText(_ scheme: ColorScheme) -> Color {
+        scheme == .dark ? Color.white : ink
+    }
+
+    static func secondaryText(_ scheme: ColorScheme) -> Color {
+        scheme == .dark ? Color.white.opacity(0.62) : secondary
+    }
+
+    static func tabCapsuleFill(_ scheme: ColorScheme) -> Color {
+        scheme == .dark ? Color.white.opacity(0.08) : Color.white.opacity(0.55)
+    }
+
+    static func tabSelectedPill(_ scheme: ColorScheme) -> Color {
+        scheme == .dark ? Color.white.opacity(0.18) : Color.white
+    }
+}
+
+// MARK: - Hero + grain
+
+struct WhoopleHeroBackground: View {
+    @Environment(\.colorScheme) private var colorScheme
+
+    var body: some View {
+        ZStack {
+            if colorScheme == .dark {
+                LinearGradient(
+                    colors: [WhoopleRestylePalette.duskViolet, WhoopleRestylePalette.duskPurple, WhoopleRestylePalette.duskInk],
+                    startPoint: .topLeading,
+                    endPoint: .bottomTrailing
+                )
+                RadialGradient(
+                    colors: [WhoopleRestylePalette.heroAmber.opacity(0.35), .clear],
+                    center: .topTrailing,
+                    startRadius: 20,
+                    endRadius: 340
+                )
+            } else {
+                LinearGradient(
+                    colors: [WhoopleRestylePalette.heroTeal, WhoopleRestylePalette.heroTealDeep, WhoopleRestylePalette.heroAmberSoft],
+                    startPoint: .topLeading,
+                    endPoint: .bottomTrailing
+                )
+                RadialGradient(
+                    colors: [WhoopleRestylePalette.heroAmber.opacity(0.55), .clear],
+                    center: .topTrailing,
+                    startRadius: 10,
+                    endRadius: 300
+                )
+            }
+        }
+        .blur(radius: 28)
+        .overlay { WhoopleGrainOverlay().blendMode(.overlay) }
+        .clipped()
+    }
+}
+
+struct WhoopleGrainOverlay: View {
+    var opacity: Double = 0.14
+
+    var body: some View {
+        Canvas { context, size in
+            var rng = WhoopleGrainRNG(seed: 0xFACEFEED)
+            let step: CGFloat = 3
+            var y: CGFloat = 0
+            while y < size.height {
+                var x: CGFloat = 0
+                while x < size.width {
+                    let n = rng.nextUnit()
+                    let shade = 0.35 + n * 0.65
+                    let rect = CGRect(x: x, y: y, width: step, height: step)
+                    context.fill(Path(rect), with: .color(Color.white.opacity(shade * opacity)))
+                    x += step
+                }
+                y += step
+            }
+        }
+        .allowsHitTesting(false)
+    }
+}
+
+/// Deterministic pseudo-random for stable grain (no runtime flicker).
+private struct WhoopleGrainRNG {
+    private var state: UInt64
+    init(seed: UInt64) { state = seed }
+    mutating func nextUnit() -> Double {
+        state &*= 6_364_136_223_847_930_177
+        state &+= 1
+        return Double(state % 10_000) / 10_000.0
+    }
+}
+
+// MARK: - Glass + cream sheet
+
+struct WhoopleGlassCard<Content: View>: View {
+    @ViewBuilder var content: () -> Content
+    var cornerRadius: CGFloat = WhoopleRestylePalette.glassRadius
+
+    var body: some View {
+        content()
+            .padding(16)
+            .background {
+                RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+                    .fill(.ultraThinMaterial)
+                    .background(
+                        RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+                            .fill(WhoopleRestylePalette.glassFill)
+                    )
+                    .overlay(
+                        RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+                            .stroke(WhoopleRestylePalette.glassBorder, lineWidth: 0.8)
+                    )
+            }
+    }
+}
+
+struct WhoopleCreamSheet<Content: View>: View {
+    @Environment(\.colorScheme) private var colorScheme
+    @ViewBuilder var content: () -> Content
+
+    var body: some View {
+        content()
+            .padding(.horizontal, 20)
+            .padding(.top, 20)
+            .padding(.bottom, 28)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background {
+                WhoopleRestylePalette.sheetBackground(colorScheme)
+                    .clipShape(
+                        UnevenRoundedRectangle(
+                            topLeadingRadius: WhoopleRestylePalette.sheetTopRadius,
+                            topTrailingRadius: WhoopleRestylePalette.sheetTopRadius
+                        )
+                    )
+                    .ignoresSafeArea(edges: .bottom)
+            }
+    }
+}
+
+struct WhoopleInsightCard: View {
+    @Environment(\.colorScheme) private var colorScheme
+    var title: LocalizedStringKey
+    var subtitle: LocalizedStringKey?
+    var systemImage: String
+    var trailing: String?
+
+    var body: some View {
+        HStack(alignment: .center, spacing: 14) {
+            Image(systemName: systemImage)
+                .font(.system(size: 18, weight: .semibold))
+                .foregroundStyle(WhoopleRestylePalette.accentCyan)
+                .frame(width: 40, height: 40)
+                .background(
+                    Circle()
+                        .fill(WhoopleRestylePalette.accentCyan.opacity(colorScheme == .dark ? 0.18 : 0.12))
+                )
+            VStack(alignment: .leading, spacing: 3) {
+                Text(title)
+                    .font(WhoopType.cardTitle(16))
+                    .foregroundStyle(WhoopleRestylePalette.primaryText(colorScheme))
+                if let subtitle {
+                    Text(subtitle)
+                        .font(WhoopType.caption(12))
+                        .foregroundStyle(WhoopleRestylePalette.secondaryText(colorScheme))
+                }
+            }
+            Spacer(minLength: 8)
+            if let trailing {
+                Text(trailing)
+                    .font(WhoopType.labelCaps(11))
+                    .textCase(.uppercase)
+                    .foregroundStyle(WhoopleRestylePalette.secondaryText(colorScheme))
+            }
+            Image(systemName: "chevron.right")
+                .font(.system(size: 11, weight: .bold))
+                .foregroundStyle(WhoopleRestylePalette.secondaryText(colorScheme))
+        }
+        .padding(.vertical, 12)
+    }
+}
+
+// MARK: - Rings + streak row
+
+struct WhoopleRestyleRingColumn: View {
+    @Environment(\.colorScheme) private var colorScheme
+    var label: LocalizedStringKey
+    var fraction: Double
+    var displayValue: Double
+    var format: (Double) -> String
+    var accent: Color
+    var valueSuffix: String?
+
+    var body: some View {
+        VStack(spacing: 10) {
+            WhoopMetricRing(
+                fraction: fraction,
+                displayValue: displayValue,
+                format: format,
+                accent: accent,
+                size: .home,
+                valueSuffix: valueSuffix
+            )
+            .environment(\.colorScheme, colorScheme)
+            Text(label)
+                .font(WhoopType.labelCaps())
+                .tracking(WhoopType.labelTracking)
+                .textCase(.uppercase)
+                .foregroundStyle(WhoopleRestylePalette.primaryText(colorScheme).opacity(0.92))
+        }
+        .frame(maxWidth: .infinity)
+    }
+
+    static func sleepColumn(fraction: Double, hours: Double) -> WhoopleRestyleRingColumn {
+        WhoopleRestyleRingColumn(
+            label: "Sleep",
+            fraction: fraction,
+            displayValue: hours,
+            format: { String(format: "%.1f", $0) },
+            accent: WhoopleRestylePalette.ringSleep,
+            valueSuffix: "h"
+        )
+    }
+
+    static func recoveryColumn(score: Double) -> WhoopleRestyleRingColumn {
+        WhoopleRestyleRingColumn(
+            label: "Recovery",
+            fraction: min(max(score / 100, 0), 1),
+            displayValue: score,
+            format: { String(format: "%.0f", $0) },
+            accent: WhoopleRestylePalette.ringRecovery,
+            valueSuffix: "%"
+        )
+    }
+
+    static func strainColumn(fraction: Double, value: Double) -> WhoopleRestyleRingColumn {
+        WhoopleRestyleRingColumn(
+            label: "Strain",
+            fraction: fraction,
+            displayValue: value,
+            format: { String(format: "%.1f", $0) },
+            accent: WhoopleRestylePalette.ringStrain
+        )
+    }
+}
+
+struct WhoopleMoveBreakStreakRow: View {
+    @Environment(\.colorScheme) private var colorScheme
+    /// Monday-first weekday letters; `completed` masks which days show a check (index 0 = Monday).
+    var completed: [Bool]
+    var labels: [String] = ["M", "T", "W", "T", "F", "S", "S"]
+
+    var body: some View {
+        HStack(spacing: 10) {
+            ForEach(0..<min(7, completed.count), id: \.self) { idx in
+                VStack(spacing: 6) {
+                    ZStack {
+                        Circle()
+                            .stroke(WhoopleRestylePalette.secondaryText(colorScheme).opacity(0.35), lineWidth: 1.5)
+                            .frame(width: 32, height: 32)
+                        if completed[idx] {
+                            Circle()
+                                .fill(WhoopleRestylePalette.accentCyan)
+                                .frame(width: 32, height: 32)
+                            Image(systemName: "checkmark")
+                                .font(.system(size: 13, weight: .bold))
+                                .foregroundStyle(.white)
+                        }
+                    }
+                    Text(labels[idx])
+                        .font(WhoopType.caption(10))
+                        .foregroundStyle(WhoopleRestylePalette.secondaryText(colorScheme))
+                }
+                .frame(maxWidth: .infinity)
+            }
+        }
+    }
+}
+
+// MARK: - Floating chrome (4 tabs + cyan FAB)
+
+struct WhoopleFloatingChrome: View {
+    @Environment(\.colorScheme) private var colorScheme
+    @Binding var selectedTab: Int
+    var onReselect: (Int) -> Void
+    var onPlus: () -> Void
+
+    private struct Item: Identifiable {
+        let id: Int
+        let tag: Int
+        let title: String
+        let icon: String
+    }
+
+    private let items: [Item] = [
+        .init(id: 0, tag: 0, title: "Home", icon: "house"),
+        .init(id: 1, tag: 5, title: "Food", icon: "fork.knife"),
+        .init(id: 2, tag: 1, title: "Health", icon: "heart.text.square"),
+        .init(id: 3, tag: 2, title: "Insights", icon: "sparkles.rectangle.stack"),
+    ]
+
+    @State private var glowPulse = false
+
+    var body: some View {
+        HStack(alignment: .center, spacing: 14) {
+            HStack(spacing: 2) {
+                ForEach(items) { item in
+                    tabButton(item)
+                }
+            }
+            .padding(.horizontal, 10)
+            .padding(.vertical, 8)
+            .background {
+                Capsule(style: .continuous)
+                    .fill(WhoopleRestylePalette.tabCapsuleFill(colorScheme))
+                    .overlay(
+                        Capsule(style: .continuous)
+                            .stroke(WhoopleRestylePalette.glassBorder.opacity(0.5), lineWidth: 0.6)
+                    )
+            }
+
+            plusButton
+        }
+        .padding(.horizontal, 16)
+        .padding(.bottom, 8)
+        .onAppear {
+            guard !ProcessInfo.processInfo.isLowPowerModeEnabled else { return }
+            withAnimation(.easeInOut(duration: 2.0).repeatForever(autoreverses: true)) {
+                glowPulse = true
+            }
+        }
+    }
+
+    private func tabButton(_ item: Item) -> some View {
+        let selected = selectedTab == item.tag
+        return Button {
+            if selected { onReselect(item.tag) }
+            else { withAnimation(.spring(response: 0.32, dampingFraction: 0.78)) { selectedTab = item.tag } }
+        } label: {
+            VStack(spacing: 3) {
+                Image(systemName: item.icon)
+                    .font(.system(size: 17, weight: .regular))
+                    .symbolVariant(selected ? .fill : .none)
+                Text(item.title)
+                    .font(WhoopType.tab())
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+            }
+            .foregroundStyle(
+                selected
+                    ? (colorScheme == .dark ? Color.white : WhoopleRestylePalette.ink)
+                    : WhoopleRestylePalette.secondaryText(colorScheme)
+            )
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 6)
+            .padding(.horizontal, 6)
+            .background {
+                if selected {
+                    Capsule(style: .continuous)
+                        .fill(WhoopleRestylePalette.tabSelectedPill(colorScheme))
+                }
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .animation(.spring(response: 0.32, dampingFraction: 0.78), value: selected)
+    }
+
+    private var plusButton: some View {
+        Button(action: onPlus) {
+            ZStack {
+                Circle()
+                    .fill(
+                        RadialGradient(
+                            colors: [
+                                WhoopleRestylePalette.accentCyan.opacity(glowPulse ? 0.65 : 0.45),
+                                WhoopleRestylePalette.accentCyan.opacity(0.12),
+                                .clear,
+                            ],
+                            center: .center,
+                            startRadius: 4,
+                            endRadius: glowPulse ? 36 : 28
+                        )
+                    )
+                    .frame(width: 56, height: 56)
+                Circle()
+                    .fill(WhoopleRestylePalette.accentCyan)
+                    .frame(width: 48, height: 48)
+                    .shadow(color: WhoopleRestylePalette.accentCyan.opacity(0.55), radius: 12, y: 4)
+                Image(systemName: "plus")
+                    .font(.system(size: 22, weight: .semibold))
+                    .foregroundStyle(.white)
+            }
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Quick add")
+    }
+}
+
+#endif

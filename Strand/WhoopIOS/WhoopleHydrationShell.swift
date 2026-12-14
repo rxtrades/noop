@@ -1,0 +1,249 @@
+#if os(iOS)
+import SwiftUI
+import StrandDesign
+import StrandAnalytics
+
+/// Whoople restyle hydration (mockup 04): hero ring in glass, fl oz quick-add, cream-sheet history + log.
+struct WhoopleHydrationShell: View {
+    @Environment(\.colorScheme) private var colorScheme
+    @EnvironmentObject private var repo: Repository
+    @EnvironmentObject private var profile: ProfileStore
+
+    @State private var totalML: Double = 0
+    @State private var history: [(day: String, value: Double)] = []
+    @State private var entries: [HydrationEntry] = []
+    @State private var reloadTick = 0
+    @State private var ringFraction: Double = 0
+
+    @AppStorage(UnitPrefs.systemKey) private var unitSystemRaw = UnitSystem.metric.rawValue
+
+    private var volumeSystem: HydrationGoal.VolumeSystem {
+        HydrationGoal.VolumeSystem(rawValue: unitSystemRaw) ?? .metric
+    }
+
+    private var goalML: Int {
+        if WhoopleRestyleDemo.isActive {
+            return HydrationGoal.millilitres(fromFluidOunces: Double(WhoopleRestyleDemo.demoGoalFlOz))
+        }
+        return repo.hydrationGoalML(profileSex: profile.sex)
+    }
+
+    private var displayTotalML: Double {
+        if WhoopleRestyleDemo.isActive, totalML < 1 {
+            return Double(HydrationGoal.millilitres(fromFluidOunces: Double(WhoopleRestyleDemo.demoTotalFlOz)))
+        }
+        return totalML
+    }
+
+    private var fraction: Double { HydrationGoal.fraction(totalML: displayTotalML, goalML: goalML) }
+
+    var body: some View {
+        ZStack(alignment: .top) {
+            WhoopleHeroBackground()
+                .ignoresSafeArea()
+
+            ScrollView {
+                VStack(spacing: 0) {
+                    Text("Hydration")
+                        .font(WhoopType.cardTitle(20))
+                        .foregroundStyle(WhoopleRestylePalette.primaryText(colorScheme))
+                        .frame(maxWidth: .infinity)
+                        .padding(.top, 12)
+                        .padding(.bottom, 16)
+
+                    WhoopleGlassCard {
+                        VStack(spacing: 12) {
+                            WhoopMetricRing(
+                                fraction: ringFraction,
+                                displayValue: displayValue,
+                                format: displayFormat,
+                                accent: WhoopleRestylePalette.accentCyan,
+                                size: .home,
+                                valueSuffix: displaySuffix
+                            )
+                            Text("of \(HydrationGoal.formatTotal(ml: Double(goalML), system: volumeSystem))")
+                                .font(WhoopType.caption(12))
+                                .foregroundStyle(WhoopleRestylePalette.secondaryText(colorScheme))
+                        }
+                        .frame(maxWidth: .infinity)
+                    }
+                    .padding(.horizontal, 20)
+
+                    quickAddPills
+                        .padding(.horizontal, 20)
+                        .padding(.top, 14)
+
+                    WhoopleCreamSheet {
+                        VStack(alignment: .leading, spacing: 22) {
+                            sevenDayBars
+                            todayLogList
+                        }
+                    }
+                    .padding(.top, 24)
+                }
+            }
+        }
+        .task(id: reloadTick) { await reload() }
+        .onChange(of: fraction) { _, f in
+            withAnimation(WhoopIOSDesign.ringFill) { ringFraction = f }
+        }
+        .onAppear {
+            ringFraction = fraction
+        }
+    }
+
+    private var displayValue: Double {
+        switch volumeSystem {
+        case .metric:
+            return HydrationGoal.litres(fromML: displayTotalML)
+        case .imperial:
+            return HydrationGoal.fluidOunces(fromML: displayTotalML)
+        }
+    }
+
+    private var displayFormat: (Double) -> String {
+        switch volumeSystem {
+        case .metric:
+            return { String(format: "%.1f", $0) }
+        case .imperial:
+            return { HydrationGoal.formatFluidOunces($0) }
+        }
+    }
+
+    private var displaySuffix: String? {
+        volumeSystem == .metric ? "L" : nil
+    }
+
+    @ViewBuilder private var quickAddPills: some View {
+        let chips = HydrationGoal.quickAmounts(system: volumeSystem)
+        HStack(spacing: 10) {
+            ForEach(Array(chips.enumerated()), id: \.offset) { _, chip in
+                Button {
+                    Task { await add(ml: chip.ml) }
+                } label: {
+                    Text(chip.title)
+                        .font(WhoopType.caption(12))
+                        .foregroundStyle(WhoopleRestylePalette.primaryText(colorScheme))
+                        .padding(.horizontal, 14)
+                        .padding(.vertical, 10)
+                        .background(
+                            Capsule(style: .continuous)
+                                .fill(colorScheme == .dark ? Color.white.opacity(0.1) : Color.white.opacity(0.65))
+                        )
+                }
+                .buttonStyle(.plain)
+            }
+        }
+    }
+
+    private var sevenDayBars: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("Last 7 days")
+                .font(WhoopType.labelCaps())
+                .textCase(.uppercase)
+                .foregroundStyle(WhoopleRestylePalette.secondaryText(colorScheme))
+            if history.isEmpty {
+                Text("No history yet.")
+                    .font(WhoopType.caption(12))
+                    .foregroundStyle(WhoopleRestylePalette.secondaryText(colorScheme))
+            } else {
+                let ceiling = max(Double(max(goalML, 1)), history.map(\.value).max() ?? 0, 1)
+                let lastIndex = history.count - 1
+                HStack(alignment: .bottom, spacing: 10) {
+                    ForEach(Array(history.enumerated()), id: \.element.day) { idx, bar in
+                        VStack(spacing: 6) {
+                            ZStack(alignment: .bottom) {
+                                RoundedRectangle(cornerRadius: 6, style: .continuous)
+                                    .fill(WhoopleRestylePalette.secondaryText(colorScheme).opacity(0.15))
+                                    .frame(height: 88)
+                                let frac = min(1.0, max(0.0, bar.value / ceiling))
+                                if frac > 0 {
+                                    RoundedRectangle(cornerRadius: 6, style: .continuous)
+                                        .fill(
+                                            idx == lastIndex
+                                                ? WhoopleRestylePalette.accentCyan
+                                                : WhoopleRestylePalette.accentCyan.opacity(0.45)
+                                        )
+                                        .frame(height: max(3, 88 * CGFloat(frac)))
+                                }
+                            }
+                            Text(weekdayInitial(bar.day))
+                                .font(WhoopType.caption(10))
+                                .foregroundStyle(WhoopleRestylePalette.secondaryText(colorScheme))
+                        }
+                        .frame(maxWidth: .infinity)
+                    }
+                }
+            }
+        }
+    }
+
+    @ViewBuilder private var todayLogList: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("Today's log")
+                .font(WhoopType.labelCaps())
+                .textCase(.uppercase)
+                .foregroundStyle(WhoopleRestylePalette.secondaryText(colorScheme))
+            if entries.isEmpty {
+                Text("No drinks logged yet.")
+                    .font(WhoopType.caption(12))
+                    .foregroundStyle(WhoopleRestylePalette.secondaryText(colorScheme))
+            } else {
+                VStack(spacing: 0) {
+                    ForEach(Array(entries.enumerated()), id: \.element.id) { idx, entry in
+                        HStack {
+                            Image(systemName: "drop.fill")
+                                .foregroundStyle(WhoopleRestylePalette.accentCyan)
+                            Text(entryTimeFmt.string(from: entry.loggedAt))
+                                .font(WhoopType.body(14))
+                                .foregroundStyle(WhoopleRestylePalette.secondaryText(colorScheme))
+                            Spacer()
+                            Text(HydrationGoal.formatAmount(ml: Double(entry.amountMl), system: volumeSystem))
+                                .font(WhoopType.cardTitle(15))
+                                .foregroundStyle(WhoopleRestylePalette.primaryText(colorScheme))
+                        }
+                        .padding(.vertical, 8)
+                        if idx < entries.count - 1 {
+                            Divider().opacity(0.25)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private var entryTimeFmt: DateFormatter { AppClock.hourMinuteFormatter() }
+
+    private static let dayKeyParser: DateFormatter = {
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "en_US_POSIX")
+        f.dateFormat = "yyyy-MM-dd"
+        return f
+    }()
+
+    private static let weekdayAbbrev: DateFormatter = {
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "en_US")
+        f.dateFormat = "EEE"
+        return f
+    }()
+
+    private func weekdayInitial(_ dayKey: String) -> String {
+        guard let date = Self.dayKeyParser.date(from: dayKey) else { return "·" }
+        return String(Self.weekdayAbbrev.string(from: date).prefix(1))
+    }
+
+    private func add(ml: Int) async {
+        guard ml > 0 else { return }
+        _ = await repo.logHydration(amountMl: ml)
+        reloadTick &+= 1
+    }
+
+    private func reload() async {
+        totalML = await repo.hydrationTotal(day: Repository.localDayKey(Date()))
+        history = await repo.hydrationHistory(days: 7)
+        entries = repo.hydrationEntries()
+    }
+}
+
+#endif
