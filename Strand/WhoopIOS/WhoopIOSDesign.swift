@@ -128,61 +128,60 @@ struct WhoopleWordmark: View {
     }
 }
 
-/// Lowercase Whoople mark from mock 01 (~22.5×15.5pt at size 15.5).
+/// Lowercase Whoople mark from mock 01 (22.5×15.5pt).
 struct WhoopleMarkShape: Shape {
     func path(in rect: CGRect) -> Path {
         let w = rect.width
         let h = rect.height
         var path = Path()
-        path.move(to: CGPoint(x: 0, y: h * 0.38))
+        path.move(to: CGPoint(x: 0, y: h * 0.16))
         path.addCurve(
-            to: CGPoint(x: w * 0.25, y: h * 0.97),
-            control1: CGPoint(x: w * 0.02, y: h * 0.78),
-            control2: CGPoint(x: w * 0.12, y: h * 0.97)
+            to: CGPoint(x: w * 0.25, y: h * 0.94),
+            control1: CGPoint(x: w * 0.03, y: h * 0.42),
+            control2: CGPoint(x: w * 0.11, y: h * 0.94)
         )
         path.addCurve(
-            to: CGPoint(x: w * 0.5, y: h * 0.4),
-            control1: CGPoint(x: w * 0.38, y: h * 0.97),
-            control2: CGPoint(x: w * 0.42, y: h * 0.5)
+            to: CGPoint(x: w * 0.5, y: h * 0.5),
+            control1: CGPoint(x: w * 0.39, y: h * 0.94),
+            control2: CGPoint(x: w * 0.43, y: h * 0.58)
         )
         path.addCurve(
-            to: CGPoint(x: w * 0.75, y: h * 0.97),
-            control1: CGPoint(x: w * 0.58, y: h * 0.5),
-            control2: CGPoint(x: w * 0.62, y: h * 0.97)
+            to: CGPoint(x: w * 0.75, y: h * 0.94),
+            control1: CGPoint(x: w * 0.57, y: h * 0.58),
+            control2: CGPoint(x: w * 0.61, y: h * 0.94)
         )
         path.addCurve(
-            to: CGPoint(x: w, y: h * 0.38),
-            control1: CGPoint(x: w * 0.88, y: h * 0.97),
-            control2: CGPoint(x: w * 0.98, y: h * 0.78)
+            to: CGPoint(x: w, y: h * 0.16),
+            control1: CGPoint(x: w * 0.89, y: h * 0.94),
+            control2: CGPoint(x: w * 0.97, y: h * 0.42)
         )
         return path
     }
 }
 
 struct WhoopleMark: View {
-    /// Cap height in points; width follows mock aspect (~22.5:15.5).
-    var size: CGFloat = 28
+    /// Cap height in points (mock 15.5); width is 22.5pt at that size.
+    var size: CGFloat = 15.5
 
     private var markWidth: CGFloat { size * (22.5 / 15.5) }
-    private var strokeWidth: CGFloat { max(1.4, size * 0.095) }
-    private var dot: CGFloat { max(2, size * 0.14) }
+    private var strokeWidth: CGFloat { max(1.1, size * 0.09) }
+    private var dot: CGFloat { max(1.8, size * 0.13) }
 
     var body: some View {
-        ZStack(alignment: .top) {
+        ZStack(alignment: .topTrailing) {
             WhoopleMarkShape()
                 .stroke(
                     Color.white,
                     style: StrokeStyle(lineWidth: strokeWidth, lineCap: .round, lineJoin: .round)
                 )
                 .frame(width: markWidth, height: size)
-            HStack(spacing: markWidth * 0.36) {
+            HStack(spacing: dot * 0.85) {
                 Circle().fill(Color.white).frame(width: dot, height: dot)
                 Circle().fill(Color.white).frame(width: dot, height: dot)
             }
-            .offset(y: -size * 0.1)
-            .frame(width: markWidth)
+            .offset(x: dot * 0.15, y: -dot * 0.55)
         }
-        .frame(width: markWidth, height: size * 1.08, alignment: .bottom)
+        .frame(width: markWidth, height: size, alignment: .bottomLeading)
         .accessibilityLabel("Whoople")
     }
 }

@@ -19,6 +19,8 @@ enum WhoopleRestyleChromeMetrics {
     /// Full-width fade behind the floating tab bar (matches `.safeAreaInset` chrome zone height).
     static let tabBarFadeHeight: CGFloat = 100
     static let floatingChromeRowHeight: CGFloat = 72
+    /// Scroll fade strip directly under the glass pill (not the full inset zone).
+    static let tabBarScrollFadeStripHeight: CGFloat = floatingChromeRowHeight + 20
     /// Small tail margin inside scroll views (bar zone is reserved by the tab shell inset).
     static let scrollContentTailMargin: CGFloat = 16
     static var floatingTabBarInset: CGFloat { tabBarFadeHeight }
@@ -31,11 +33,11 @@ extension View {
         contentMargins(.bottom, WhoopleRestyleChromeMetrics.scrollContentTailMargin, for: .scrollContent)
     }
 
-    /// Cream sheets that extend under the bar: bar fade height + 16pt tail.
+    /// Cream sheets that extend under the bar: fade strip + 16pt tail.
     func whoopleScrollTabBarOverlayClearance() -> some View {
         contentMargins(
             .bottom,
-            WhoopleRestyleChromeMetrics.tabBarFadeHeight + WhoopleRestyleChromeMetrics.scrollContentTailMargin,
+            WhoopleRestyleChromeMetrics.tabBarScrollFadeStripHeight + WhoopleRestyleChromeMetrics.scrollContentTailMargin,
             for: .scrollContent
         )
     }
@@ -49,11 +51,11 @@ extension View {
         }
     }
 
-    /// Fade pinned to the bottom of a scroll view (sheet tabs).
+    /// Narrow fade at the bottom of a scroll view (directly behind the tab pill).
     func whoopleTabBarScrollFadeOverlay() -> some View {
         overlay(alignment: .bottom) {
-            WhoopleTabBarZoneBackdrop()
-                .frame(height: WhoopleRestyleChromeMetrics.tabBarFadeHeight)
+            WhoopleTabBarScrollFadeStrip()
+                .frame(height: WhoopleRestyleChromeMetrics.tabBarScrollFadeStripHeight)
                 .allowsHitTesting(false)
         }
     }
@@ -170,6 +172,21 @@ struct WhoopleHeroBackground: View {
                 WhoopleGrainOverlay().blendMode(.overlay)
             } else {
                 WhoopleGrainOverlay(opacity: 0.05).blendMode(.overlay)
+            }
+        }
+        .overlay(alignment: .topLeading) {
+            if colorScheme == .light {
+                LinearGradient(
+                    colors: [
+                        WhoopleRestylePalette.heroTealDeep,
+                        WhoopleRestylePalette.heroTealDeep.opacity(0.92),
+                        WhoopleRestylePalette.heroTealDeep.opacity(0.35),
+                        .clear,
+                    ],
+                    startPoint: UnitPoint(x: 0, y: 0.12),
+                    endPoint: UnitPoint(x: 0.78, y: 0.62)
+                )
+                .allowsHitTesting(false)
             }
         }
         .clipped()
@@ -314,7 +331,7 @@ extension View {
 
     /// Labels/icons on clear glass over bright hero gradients.
     func whoopleHeroGlassLegibility() -> some View {
-        shadow(color: .black.opacity(0.2), radius: 2.5, y: 1)
+        shadow(color: Color.black.opacity(0.12), radius: 1.5, y: 0.5)
     }
 }
 
@@ -325,7 +342,7 @@ struct WhoopleQuickAddBackdrop: View {
     var body: some View {
         ZStack {
             WhoopleUIKitHeavyBlur(style: .systemUltraThinMaterialDark)
-            Color.black.opacity(0.25)
+            Color.black.opacity(0.18)
         }
     }
 }
@@ -702,21 +719,33 @@ struct WhoopleTabBarZoneBackdrop: View {
     @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
-        let canvas = WhoopleRestylePalette.canvasBackground(colorScheme)
-        ZStack(alignment: .bottom) {
-            LinearGradient(
-                colors: [
-                    canvas.opacity(0.5),
-                    canvas.opacity(0.94),
-                    canvas,
-                ],
-                startPoint: .top,
-                endPoint: .bottom
-            )
-            canvas
-                .frame(height: WhoopleRestyleChromeMetrics.floatingChromeRowHeight + 14)
-        }
+        LinearGradient(
+            colors: [
+                WhoopleRestylePalette.canvasBackground(colorScheme).opacity(0),
+                WhoopleRestylePalette.canvasBackground(colorScheme).opacity(1),
+            ],
+            startPoint: .top,
+            endPoint: .bottom
+        )
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .allowsHitTesting(false)
+    }
+}
+
+/// Short fade on scroll views so rows stay readable only under the glass pill.
+struct WhoopleTabBarScrollFadeStrip: View {
+    @Environment(\.colorScheme) private var colorScheme
+
+    var body: some View {
+        LinearGradient(
+            colors: [
+                WhoopleRestylePalette.canvasBackground(colorScheme).opacity(0),
+                WhoopleRestylePalette.canvasBackground(colorScheme).opacity(0.85),
+                WhoopleRestylePalette.canvasBackground(colorScheme),
+            ],
+            startPoint: UnitPoint(x: 0.5, y: 0),
+            endPoint: .bottom
+        )
         .allowsHitTesting(false)
     }
 }
@@ -897,7 +926,6 @@ struct WhoopleRestyleTabScaffold<Hero: View, Sheet: View>: View {
                         }
                         .scrollIndicators(.hidden)
                         .whoopleScrollTabBarOverlayClearance()
-                        .whoopleTabBarScrollFadeOverlay()
                     }
                     .frame(height: sheetHeight)
                 }
