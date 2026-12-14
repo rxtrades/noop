@@ -36,92 +36,101 @@ struct WhoopleMoveBreakView: View {
     private var ringFraction: Double { min(1, Double(seatedMinutes) / Double(threshold)) }
 
     var body: some View {
-        ZStack(alignment: .top) {
-            WhoopleHeroBackground()
-                .ignoresSafeArea()
-
-            ScrollView {
-                VStack(spacing: 0) {
-                    header
-                        .padding(.horizontal, 20)
-                        .padding(.top, 8)
-                        .padding(.bottom, 16)
-
-                    WhoopleGlassCard {
-                        HStack(alignment: .center, spacing: 16) {
-                            WhoopleRestyleMetricRing(
-                                fraction: ringFraction,
-                                displayValue: Double(seatedMinutes),
-                                format: { String(format: "%.0f", $0) },
-                                accent: WhoopleRestylePalette.heroAmberSoft,
-                                valueSuffix: "min",
-                                diameter: 76,
-                                lineWidth: 3
-                            )
-                            VStack(alignment: .leading, spacing: 6) {
-                                Text("SEATED NOW")
-                                    .font(WhoopType.labelCaps(10))
-                                    .tracking(WhoopType.labelTracking)
-                                    .textCase(.uppercase)
-                                    .foregroundStyle(WhoopleRestylePalette.secondaryText(colorScheme))
-                                Text("Time for a move break")
-                                    .font(WhoopType.cardTitle(20))
-                                    .foregroundStyle(WhoopleRestylePalette.primaryText(colorScheme))
-                                    .fixedSize(horizontal: false, vertical: true)
-                                Text("Reminder after \(threshold) min.")
-                                    .font(WhoopType.caption(12))
-                                    .foregroundStyle(WhoopleRestylePalette.secondaryText(colorScheme))
-                            }
-                            Spacer(minLength: 0)
-                        }
-
-                        HStack(spacing: 10) {
-                            Button { onStartWalk?() } label: {
-                                HStack(spacing: 6) {
-                                    Image(systemName: "figure.walk")
-                                        .font(.system(size: 14, weight: .semibold))
-                                    Text("Start 3 min walk")
-                                        .font(WhoopType.cardTitle(15))
-                                }
-                                .frame(maxWidth: .infinity)
-                                .padding(.vertical, 14)
-                                .background(Capsule(style: .continuous).fill(Color.white))
-                                .foregroundStyle(WhoopleRestylePalette.ink)
-                            }
-                            .buttonStyle(.plain)
-
-                            Button { onSnooze?() } label: {
-                                Text("Snooze 10 min")
-                                    .font(WhoopType.cardTitle(15))
-                                    .frame(maxWidth: .infinity)
-                                    .padding(.vertical, 14)
-                                    .background(
-                                        Capsule(style: .continuous)
-                                            .stroke(WhoopleRestylePalette.glassBorder(colorScheme), lineWidth: 1)
-                                    )
-                                    .foregroundStyle(WhoopleRestylePalette.primaryText(colorScheme))
-                            }
-                            .buttonStyle(.plain)
-                        }
-                        .padding(.top, 14)
-                    }
-                    .padding(.horizontal, 20)
-
-                    WhoopleCreamSheet {
-                        VStack(alignment: .leading, spacing: 18) {
-                            moveBreakTimeline
-                            HStack(spacing: 12) {
-                                remindAfterCard
-                                activeHoursCard
-                            }
+        VStack(spacing: 0) {
+            heroColumn
+            WhoopleCreamSheet {
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 18) {
+                        moveBreakTimeline
+                        HStack(spacing: 12) {
+                            remindAfterCard
+                            activeHoursCard
                         }
                     }
-                    .padding(.top, 22)
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 }
+                .scrollIndicators(.hidden)
+                .whoopleScrollTabBarOverlayClearance()
             }
-            .whoopleScrollTabBarClearance()
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(WhoopleRestylePalette.canvasBackground(colorScheme).ignoresSafeArea())
         .toolbar(.hidden, for: .navigationBar)
+    }
+
+    private var heroColumn: some View {
+        VStack(spacing: 0) {
+            header
+                .padding(.horizontal, 20)
+                .padding(.top, 8)
+                .padding(.bottom, 16)
+
+            WhoopleGlassCard {
+                HStack(alignment: .center, spacing: 16) {
+                    WhoopleRestyleMetricRing(
+                        fraction: ringFraction,
+                        displayValue: Double(seatedMinutes),
+                        format: { String(format: "%.0f", $0) },
+                        accent: WhoopleRestylePalette.heroAmberSoft,
+                        valueSuffix: "min",
+                        diameter: 76,
+                        lineWidth: 3
+                    )
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text("SEATED NOW")
+                            .font(WhoopType.labelCaps(10))
+                            .tracking(WhoopType.labelTracking)
+                            .textCase(.uppercase)
+                            .foregroundStyle(WhoopleRestylePalette.secondaryText(colorScheme))
+                        Text("Time for a move break")
+                            .font(WhoopType.cardTitle(20))
+                            .foregroundStyle(WhoopleRestylePalette.primaryText(colorScheme))
+                            .fixedSize(horizontal: false, vertical: true)
+                        Text("Reminder after \(threshold) min.")
+                            .font(WhoopType.caption(12))
+                            .foregroundStyle(WhoopleRestylePalette.secondaryText(colorScheme))
+                    }
+                    Spacer(minLength: 0)
+                }
+
+                HStack(spacing: 10) {
+                    Button { onStartWalk?() } label: {
+                        HStack(spacing: 6) {
+                            Image(systemName: "figure.walk")
+                                .font(.system(size: 14, weight: .semibold))
+                            Text("Start 3 min walk")
+                                .font(WhoopType.cardTitle(15))
+                        }
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 14)
+                        .background(Capsule(style: .continuous).fill(Color.white))
+                        .foregroundStyle(WhoopleRestylePalette.ink)
+                    }
+                    .buttonStyle(.plain)
+
+                    Button { onSnooze?() } label: {
+                        Text("Snooze 10 min")
+                            .font(WhoopType.cardTitle(15))
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 14)
+                            .background(
+                                Capsule(style: .continuous)
+                                    .stroke(WhoopleRestylePalette.glassBorder(colorScheme), lineWidth: 1)
+                            )
+                            .foregroundStyle(WhoopleRestylePalette.primaryText(colorScheme))
+                    }
+                    .buttonStyle(.plain)
+                }
+                .padding(.top, 14)
+            }
+            .padding(.horizontal, 20)
+            .padding(.bottom, 8)
+        }
+        .background {
+            WhoopleHeroBackground()
+                .ignoresSafeArea(edges: .top)
+        }
     }
 
     private var header: some View {

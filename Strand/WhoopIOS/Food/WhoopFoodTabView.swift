@@ -34,56 +34,49 @@ struct WhoopFoodTabView: View {
     }
 
     var body: some View {
-        GeometryReader { geo in
-            let sheetTop = geo.size.height * 0.48
-            ZStack(alignment: .top) {
-                WhoopleHeroBackground().ignoresSafeArea()
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 14) {
-                        header
-                        WhoopleGlassCard {
-                            FoodDaySoFarGlass(totals: heroTotals, target: effectiveTarget)
-                        }
-                        Spacer(minLength: geo.size.height - sheetTop + 20)
+        WhoopleRestyleTabScaffold(title: "Food", sheetFraction: 0.48) {
+            VStack(alignment: .leading, spacing: 10) {
+                HStack {
+                    Text(Date.now.formatted(.dateTime.weekday(.wide).month(.abbreviated).day()))
+                        .font(WhoopType.caption(13))
+                        .foregroundStyle(.white.opacity(0.75))
+                    Spacer()
+                    NavigationLink { FoodSettingsView() } label: {
+                        Image(systemName: "slider.horizontal.3")
+                            .font(.system(size: 16, weight: .semibold))
+                            .foregroundStyle(.white)
+                            .whoopleHeroGlassLegibility()
+                            .frame(width: 40, height: 40)
+                            .whoopleClearGlassCircle(interactive: true)
                     }
-                    .padding(.horizontal, 14)
-                    .padding(.top, 8)
+                    .accessibilityLabel("Food settings")
                 }
-                .scrollIndicators(.hidden)
-
-                VStack {
-                    Spacer(minLength: 0)
-                    WhoopleCreamSheet {
-                        ScrollView {
-                            VStack(alignment: .leading, spacing: 14) {
-                                HStack {
-                                    Text("Today, \(today.count) \(today.count == 1 ? "meal" : "meals")")
-                                        .font(WhoopType.labelCaps()).textCase(.uppercase)
-                                        .foregroundStyle(WhoopleRestylePalette.secondaryText(colorScheme))
-                                    Spacer()
-                                    Button { captureSource = .library } label: {
-                                        Text("Add from photos")
-                                            .font(WhoopType.caption(12))
-                                            .foregroundStyle(WhoopleRestylePalette.accentCyan)
-                                    }
-                                    .buttonStyle(.plain)
-                                }
-                                todaySection
-                                if !earlier.isEmpty { recentStrip }
-                                Text("Estimates from photos and USDA FoodData Central averages. Check portions, especially for carbs.")
-                                    .font(WhoopType.caption(11))
-                                    .foregroundStyle(WhoopleRestylePalette.secondaryText(colorScheme))
-                                    .fixedSize(horizontal: false, vertical: true)
-                            }
-                        }
-                        .scrollIndicators(.hidden)
-                        .whoopleScrollTabBarClearance()
-                    }
-                .frame(height: max(240, geo.size.height - sheetTop))
+                WhoopleGlassCard {
+                    FoodDaySoFarGlass(totals: heroTotals, target: effectiveTarget)
                 }
             }
+        } sheet: {
+            VStack(alignment: .leading, spacing: 14) {
+                HStack {
+                    Text("Today, \(today.count) \(today.count == 1 ? "meal" : "meals")")
+                        .font(WhoopType.labelCaps()).textCase(.uppercase)
+                        .foregroundStyle(WhoopleRestylePalette.secondaryText(colorScheme))
+                    Spacer()
+                    Button { captureSource = .library } label: {
+                        Text("Add from photos")
+                            .font(WhoopType.caption(12))
+                            .foregroundStyle(WhoopleRestylePalette.accentCyan)
+                    }
+                    .buttonStyle(.plain)
+                }
+                todaySection
+                if !earlier.isEmpty { recentStrip }
+                Text("Estimates from photos and USDA FoodData Central averages. Check portions, especially for carbs.")
+                    .font(WhoopType.caption(11))
+                    .foregroundStyle(WhoopleRestylePalette.secondaryText(colorScheme))
+                    .fixedSize(horizontal: false, vertical: true)
+            }
         }
-        .background(WhoopleRestylePalette.canvasBackground(colorScheme).ignoresSafeArea())
         .toolbar(.hidden, for: .navigationBar)
         .onAppear {
             food.reload()
@@ -97,26 +90,6 @@ struct WhoopFoodTabView: View {
     private var effectiveTarget: Double {
         if dailyCarbTarget > 0 { return dailyCarbTarget }
         return WhoopleRestyleDemo.isActive ? 150 : 0
-    }
-
-    private var header: some View {
-        HStack(alignment: .center) {
-            VStack(alignment: .leading, spacing: 2) {
-                Text("Food").font(WhoopType.title(30)).foregroundStyle(.white)
-                Text(Date.now.formatted(.dateTime.weekday(.wide).month(.abbreviated).day()))
-                    .font(WhoopType.caption(13)).foregroundStyle(.white.opacity(0.75))
-            }
-            Spacer()
-            NavigationLink { FoodSettingsView() } label: {
-                Image(systemName: "slider.horizontal.3")
-                    .font(.system(size: 16, weight: .semibold))
-                    .foregroundStyle(.white)
-                    .whoopleHeroGlassLegibility()
-                    .frame(width: 40, height: 40)
-                    .whoopleClearGlassCircle(interactive: true)
-            }
-            .accessibilityLabel("Food settings")
-        }
     }
 
     @ViewBuilder private var todaySection: some View {

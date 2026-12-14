@@ -29,6 +29,15 @@ extension View {
     func whoopleScrollTabBarClearance() -> some View {
         contentMargins(.bottom, WhoopleRestyleChromeMetrics.scrollContentTailMargin, for: .scrollContent)
     }
+
+    /// For cream sheets that extend under the bar: reserve the fade zone plus tail margin.
+    func whoopleScrollTabBarOverlayClearance() -> some View {
+        contentMargins(
+            .bottom,
+            WhoopleRestyleChromeMetrics.tabBarFadeHeight + WhoopleRestyleChromeMetrics.scrollContentTailMargin,
+            for: .scrollContent
+        )
+    }
 }
 
 // MARK: - Whoople restyle v1 tokens (STYLE.md)
@@ -271,9 +280,19 @@ extension View {
 // MARK: - Glass + cream sheet
 
 struct WhoopleGlassCard<Content: View>: View {
+    var cornerRadius: CGFloat
+    var interactive: Bool
     @ViewBuilder var content: () -> Content
-    var cornerRadius: CGFloat = WhoopleRestylePalette.glassRadius
-    var interactive: Bool = false
+
+    init(
+        cornerRadius: CGFloat = WhoopleRestylePalette.glassRadius,
+        interactive: Bool = false,
+        @ViewBuilder content: @escaping () -> Content
+    ) {
+        self.cornerRadius = cornerRadius
+        self.interactive = interactive
+        self.content = content
+    }
 
     var body: some View {
         content()

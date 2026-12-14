@@ -256,7 +256,7 @@ struct WhoopleRestyleHomeView: View {
     }
 
     private func strainRingFormat(_ value: Double) -> String {
-        if displayDay?.strain == nil, WhoopleRestyleDemo.isActive {
+        if WhoopleRestyleDemo.isActive {
             return String(format: "%.1f", value)
         }
         return strainDisplayText(value)

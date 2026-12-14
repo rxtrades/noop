@@ -766,9 +766,9 @@ enum DemoScreens {
         case "restyle-food":
             return AnyView(WhoopleRestyleScreenshotHost(chromeTab: 5) { WhoopFoodTabView() })
         case "restyle-hydration":
-            return AnyView(WhoopleRestyleScreenshotHost(chromeTab: 1) { WhoopleHydrationShell() })
+            return AnyView(WhoopleRestyleScreenshotHost(chromeTab: 5) { WhoopleHydrationShell() })
         case "restyle-move":
-            return AnyView(WhoopleRestyleScreenshotHost(chromeTab: 1) { WhoopleMoveBreakView() })
+            return AnyView(WhoopleRestyleScreenshotHost(chromeTab: 0) { WhoopleMoveBreakView() })
         case "restyle-health":
             return AnyView(WhoopleRestyleScreenshotHost(chromeTab: 1) { WhoopHealthTabView() })
         case "restyle-insights":

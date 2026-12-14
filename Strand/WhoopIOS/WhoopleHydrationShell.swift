@@ -38,62 +38,22 @@ struct WhoopleHydrationShell: View {
     private var fraction: Double { HydrationGoal.fraction(totalML: displayTotalML, goalML: goalML) }
 
     var body: some View {
-        ZStack(alignment: .top) {
-            WhoopleHeroBackground()
-                .ignoresSafeArea()
-
-            ScrollView {
-                VStack(spacing: 0) {
-                    VStack(alignment: .leading, spacing: 6) {
-                        Text("Hydration")
-                            .font(WhoopType.title(30))
-                            .foregroundStyle(.white)
-                        Text("Your fluid intake today, on this iPhone only.")
-                            .font(WhoopType.body(14))
-                            .foregroundStyle(.white.opacity(0.82))
+        VStack(spacing: 0) {
+            heroColumn
+            WhoopleCreamSheet {
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 22) {
+                        sevenDayBars
+                        todayLogList
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.horizontal, 20)
-                    .padding(.top, 8)
-                    .padding(.bottom, 16)
-
-                    WhoopleGlassCard {
-                        VStack(spacing: 12) {
-                            WhoopleRestyleMetricRing(
-                                fraction: ringFraction,
-                                displayValue: displayValue,
-                                format: displayFormat,
-                                accent: WhoopleRestylePalette.ringStrain,
-                                valueSuffix: displaySuffix,
-                                diameter: 100,
-                                lineWidth: 3.5
-                            )
-                            Text("of \(HydrationGoal.formatTotal(ml: Double(goalML), system: volumeSystem))")
-                                .font(WhoopType.caption(12))
-                                .foregroundStyle(WhoopleRestylePalette.secondaryText(colorScheme))
-                            Text("\(Int((fraction * 100).rounded()))% of today's goal")
-                                .font(WhoopType.caption(11))
-                                .foregroundStyle(WhoopleRestylePalette.secondaryText(colorScheme))
-                        }
-                        .frame(maxWidth: .infinity)
-                    }
-                    .padding(.horizontal, 20)
-
-                    quickAddPills
-                        .padding(.horizontal, 20)
-                        .padding(.top, 14)
-
-                    WhoopleCreamSheet {
-                        VStack(alignment: .leading, spacing: 22) {
-                            sevenDayBars
-                            todayLogList
-                        }
-                    }
-                    .padding(.top, 24)
                 }
+                .scrollIndicators(.hidden)
+                .whoopleScrollTabBarOverlayClearance()
             }
-            .whoopleScrollTabBarClearance()
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(WhoopleRestylePalette.canvasBackground(colorScheme).ignoresSafeArea())
         .task(id: reloadTick) { await reload() }
         .onChange(of: fraction) { _, f in
@@ -101,6 +61,54 @@ struct WhoopleHydrationShell: View {
         }
         .onAppear {
             ringFraction = fraction
+        }
+    }
+
+    private var heroColumn: some View {
+        VStack(spacing: 0) {
+            VStack(alignment: .leading, spacing: 6) {
+                Text("Hydration")
+                    .font(WhoopType.title(30))
+                    .foregroundStyle(.white)
+                Text("Your fluid intake today, on this iPhone only.")
+                    .font(WhoopType.body(14))
+                    .foregroundStyle(.white.opacity(0.82))
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, 20)
+            .padding(.top, 8)
+            .padding(.bottom, 16)
+
+            WhoopleGlassCard {
+                VStack(spacing: 12) {
+                    WhoopleRestyleMetricRing(
+                        fraction: ringFraction,
+                        displayValue: displayValue,
+                        format: displayFormat,
+                        accent: WhoopleRestylePalette.ringStrain,
+                        valueSuffix: displaySuffix,
+                        diameter: 100,
+                        lineWidth: 3.5
+                    )
+                    Text("of \(HydrationGoal.formatTotal(ml: Double(goalML), system: volumeSystem))")
+                        .font(WhoopType.caption(12))
+                        .foregroundStyle(WhoopleRestylePalette.secondaryText(colorScheme))
+                    Text("\(Int((fraction * 100).rounded()))% of today's goal")
+                        .font(WhoopType.caption(11))
+                        .foregroundStyle(WhoopleRestylePalette.secondaryText(colorScheme))
+                }
+                .frame(maxWidth: .infinity)
+            }
+            .padding(.horizontal, 20)
+
+            quickAddPills
+                .padding(.horizontal, 20)
+                .padding(.top, 14)
+                .padding(.bottom, 8)
+        }
+        .background {
+            WhoopleHeroBackground()
+                .ignoresSafeArea(edges: .top)
         }
     }
 
