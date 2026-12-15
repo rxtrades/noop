@@ -6,6 +6,7 @@ import StrandDesign
 struct WhoopleRestyleScreenshotHost<Content: View>: View {
     @Environment(\.colorScheme) private var colorScheme
     let chromeTab: Int
+    var scrollInsightsToDashboard: Bool = false
     @ViewBuilder var content: () -> Content
 
     @State private var selectedTab: Int
@@ -13,8 +14,14 @@ struct WhoopleRestyleScreenshotHost<Content: View>: View {
 
     private let tabBarInset = WhoopleRestyleChromeMetrics.floatingTabBarInset
 
-    init(chromeTab: Int, quickAddOpen: Bool = false, @ViewBuilder content: @escaping () -> Content) {
+    init(
+        chromeTab: Int,
+        quickAddOpen: Bool = false,
+        scrollInsightsToDashboard: Bool = false,
+        @ViewBuilder content: @escaping () -> Content
+    ) {
         self.chromeTab = chromeTab
+        self.scrollInsightsToDashboard = scrollInsightsToDashboard
         self.content = content
         _selectedTab = State(initialValue: chromeTab)
         _quickAddOpen = State(initialValue: quickAddOpen)
@@ -26,6 +33,11 @@ struct WhoopleRestyleScreenshotHost<Content: View>: View {
                 content()
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .environment(\.whoopleTabBarBottomInset, quickAddOpen ? 0 : tabBarInset)
+                    .task(id: scrollInsightsToDashboard) {
+                        guard scrollInsightsToDashboard else { return }
+                        try? await Task.sleep(nanoseconds: 1_200_000_000)
+                        NotificationCenter.default.post(name: .whoopleInsightsScrollToDashboard, object: nil)
+                    }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .toolbar(.hidden, for: .navigationBar)

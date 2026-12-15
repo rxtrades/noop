@@ -32,8 +32,8 @@ struct WhoopInsightsView: View {
     var body: some View {
         WhoopleRestyleTabScaffold(
             title: "Insights",
-            reserveHeroBand: false,
-            strongTabBarMask: true
+            strongTabBarMask: true,
+            reserveHeroBand: false
         ) {
             EmptyView()
         } sheet: {

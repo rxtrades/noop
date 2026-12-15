@@ -773,6 +773,14 @@ enum DemoScreens {
             return AnyView(WhoopleRestyleScreenshotHost(chromeTab: 1) { WhoopHealthTabView() })
         case "restyle-insights":
             return AnyView(WhoopleRestyleScreenshotHost(chromeTab: 2) { WhoopInsightsView() })
+        case "restyle-insights-dashboard":
+            return AnyView(
+                WhoopleRestyleScreenshotHost(chromeTab: 2, scrollInsightsToDashboard: true) {
+                    WhoopInsightsView()
+                }
+            )
+        case "restyle-settings":
+            return AnyView(WhoopleRestyleScreenshotHost(chromeTab: 0) { WhoopSettingsHubView() })
         default:         return nil
         }
     }
