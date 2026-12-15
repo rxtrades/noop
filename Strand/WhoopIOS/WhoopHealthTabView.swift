@@ -19,9 +19,14 @@ struct WhoopHealthTabView: View {
 
     var body: some View {
         WhoopleRestyleTabScaffold(title: "Health", strongTabBarMask: true, usesStackedHeroSheet: true) {
-            WhoopleGlassCard {
-                healthMonitorHero
+            NavigationLink {
+                WhoopleHealthMetricsView()
+            } label: {
+                WhoopleGlassCard {
+                    healthMonitorHero
+                }
             }
+            .buttonStyle(.plain)
         } sheet: {
             VStack(alignment: .leading, spacing: WhoopleRestyleLayout.cardStackSpacing) {
                 WhoopleCreamCard { advancedLabsContent }

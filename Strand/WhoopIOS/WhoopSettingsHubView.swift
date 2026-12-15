@@ -47,10 +47,6 @@ struct WhoopSettingsHubView: View {
                 }
 
                 section("Tools") {
-                    NavigationLink { WhoopInsightsView() } label: {
-                        settingsRow(icon: "sparkle.magnifyingglass", title: "INSIGHTS",
-                                    subtitle: "What moves your recovery, plus your weekly report")
-                    }
                     NavigationLink { SmartAlarmView() } label: {
                         settingsRow(icon: "alarm", title: "SMART ALARM", subtitle: "Wake in your lightest sleep window")
                     }
@@ -60,7 +56,7 @@ struct WhoopSettingsHubView: View {
                     NavigationLink { FoodSettingsView() } label: {
                         settingsRow(icon: "fork.knife", title: "FOOD LOG", subtitle: "Carb target, meal flag, Apple Health")
                     }
-                    NavigationLink { HydrationView() } label: {
+                    NavigationLink { WhoopleHydrationShell() } label: {
                         settingsRow(icon: "drop", title: "HYDRATION & CAFFEINE")
                     }
                     NavigationLink { LabBookView() } label: {

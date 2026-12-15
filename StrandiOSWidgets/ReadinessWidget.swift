@@ -19,7 +19,8 @@ struct ReadinessWidgetView: View {
     private var tint: Color {
         guard let r = recovery else { return .gray }
         if renderingMode != .fullColor { return .primary }
-        return r >= 67 ? Color(red: 0.086, green: 0.925, blue: 0.024)
+        let amber = Color(red: 232 / 255, green: 184 / 255, blue: 109 / 255)
+        return r >= 67 ? amber
             : (r >= 34 ? Color(red: 0.925, green: 0.659, blue: 0)
                : Color(red: 0.831, green: 0, blue: 0.11))
     }
@@ -30,18 +31,18 @@ struct ReadinessWidgetView: View {
             Gauge(value: Double(recovery ?? 0), in: 0...100) {
                 Text("REC")
             } currentValueLabel: {
-                Text(recovery.map(String.init) ?? "—")
+                Text(recovery.map(String.init) ?? "No data")
             }
             .gaugeStyle(.accessoryCircular)
             .tint(tint)
             .accessibilityLabel(Text("Recovery"))
             .accessibilityValue(Text(recovery.map { "\($0) percent" } ?? "unavailable"))
         case .accessoryInline:
-            Text("Recovery \(recovery.map { "\($0)%" } ?? "—") · \(verdict)")
+            Text("Recovery \(recovery.map { "\($0)%" } ?? "No data") · \(verdict)")
         case .accessoryRectangular:
             VStack(alignment: .leading, spacing: 2) {
                 Text("RECOVERY").font(.caption2).foregroundStyle(.secondary)
-                Text(recovery.map { "\($0)%" } ?? "—")
+                Text(recovery.map { "\($0)%" } ?? "No data")
                     .font(.system(size: 26, weight: .bold, design: .rounded))
                 Text(verdict).font(.caption)
             }
@@ -55,7 +56,7 @@ struct ReadinessWidgetView: View {
                     .font(.system(size: 10, weight: .semibold)).tracking(1.0)
                     .foregroundStyle(Color(red: 0.54, green: 0.58, blue: 0.6))
                 Spacer(minLength: 0)
-                Text(recovery.map { "\($0)%" } ?? "—")
+                Text(recovery.map { "\($0)%" } ?? "No data")
                     .font(.system(size: 40, weight: .bold, design: .rounded))
                     .foregroundStyle(tint)
                 Text(verdict)

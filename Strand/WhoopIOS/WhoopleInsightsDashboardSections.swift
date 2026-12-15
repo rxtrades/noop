@@ -283,10 +283,19 @@ struct WhoopleInsightsDashboardSections: View {
                             .font(WhoopType.body(14))
                             .foregroundStyle(WhoopleRestylePalette.secondaryText(colorScheme))
                     }
-                    ForEach(Array(todayWorkouts.prefix(3).enumerated()), id: \.offset) { _, w in
-                        Text(w.sport)
-                            .font(WhoopType.body(14))
-                            .foregroundStyle(WhoopleRestylePalette.secondaryText(colorScheme))
+                    ForEach(Array(todayWorkouts.prefix(3)), id: \.startTs) { w in
+                        NavigationLink(destination: WhoopWorkoutDetailView(workout: w)) {
+                            HStack {
+                                Text(w.sport)
+                                    .font(WhoopType.body(14))
+                                    .foregroundStyle(WhoopleRestylePalette.primaryText(colorScheme))
+                                Spacer()
+                                Image(systemName: "chevron.right")
+                                    .font(.system(size: 11, weight: .semibold))
+                                    .foregroundStyle(WhoopleRestylePalette.secondaryText(colorScheme))
+                            }
+                        }
+                        .buttonStyle(.plain)
                     }
                 }
             }

@@ -288,6 +288,15 @@ struct RootTabView: View {
             WhoopCoachSheet()
                 .environmentObject(coach)
         }
+        .sheet(isPresented: $showCoachHistory) {
+            NavigationStack {
+                WhoopleCoachHistoryView(onOpenCoach: {
+                    showCoachHistory = false
+                    showCoach = true
+                })
+                .environmentObject(coach)
+            }
+        }
         .sheet(isPresented: $showMoveBreak) {
             WhoopleMoveBreakView()
         }

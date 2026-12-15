@@ -12,6 +12,9 @@ struct WhoopleRestyleHomeView: View {
     @EnvironmentObject private var router: NavRouter
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.scrollToTopSignal) private var scrollToTopSignal
+    @Environment(\.whoopleSelectMainTab) private var whoopleSelectMainTab
+
+    @State private var showNotifications = false
 
     @AppStorage("noop.displayName") private var displayName = ""
     @AppStorage(UnitPrefs.effortScaleKey) private var effortScaleRaw = EffortScale.whoop.rawValue
@@ -118,6 +121,9 @@ struct WhoopleRestyleHomeView: View {
         .sheet(isPresented: $showSettings) {
             NavigationStack { WhoopSettingsHubView(showsClose: true, onClose: { showSettings = false }) }
         }
+        .sheet(isPresented: $showNotifications) {
+            NavigationStack { WhoopleNotificationsView() }
+        }
         .sheet(isPresented: $showMoveBreak) { WhoopleMoveBreakView() }
         .onChange(of: scrollToTopSignal) { _, _ in /* at-root re-tap handled by outer shell */ }
     }
@@ -140,7 +146,7 @@ struct WhoopleRestyleHomeView: View {
         HStack(spacing: 12) {
             WhoopleMark(size: 15.5)
             Spacer()
-            Button { } label: {
+            Button { showNotifications = true } label: {
                 ZStack(alignment: .topTrailing) {
                     Image(systemName: "bell")
                         .font(.system(size: 17, weight: .regular))
@@ -148,12 +154,15 @@ struct WhoopleRestyleHomeView: View {
                         .whoopleHeroGlassLegibility()
                         .frame(width: 40, height: 40)
                         .whoopleClearGlassCircle(interactive: true)
-                    Text("2")
-                        .font(.system(size: 10, weight: .bold))
-                        .foregroundStyle(.white)
-                        .frame(width: 16, height: 16)
-                        .background(Circle().fill(Color(hex: "#B2517A")))
-                        .offset(x: 4, y: -4)
+                    let badge = WhoopleNotificationsView.badgeCount()
+                    if badge > 0 {
+                        Text("\(badge)")
+                            .font(.system(size: 10, weight: .bold))
+                            .foregroundStyle(.white)
+                            .frame(minWidth: 16, minHeight: 16)
+                            .background(Circle().fill(Color(hex: "#B2517A")))
+                            .offset(x: 4, y: -4)
+                    }
                 }
             }
             .buttonStyle(.plain)
@@ -340,7 +349,9 @@ struct WhoopleRestyleHomeView: View {
                         .textCase(.uppercase)
                         .foregroundStyle(WhoopleRestylePalette.secondaryText(colorScheme))
 
-                    NavigationLink { WhoopFoodTabView() } label: {
+                    Button {
+                        whoopleSelectMainTab?(5)
+                    } label: {
                         WhoopleInsightCard(
                             title: foodInsightTitle,
                             subtitle: foodInsightBody,
