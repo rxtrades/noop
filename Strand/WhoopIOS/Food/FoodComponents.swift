@@ -19,17 +19,39 @@ enum FoodStyle {
     }
 }
 
+private struct FoodCardModifier: ViewModifier {
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.whoopleRestyleActive) private var whoopleRestyleActive
+    var padding: CGFloat
+
+    func body(content: Content) -> some View {
+        content
+            .padding(padding)
+            .background(
+                Group {
+                    if whoopleRestyleActive {
+                        RoundedRectangle(cornerRadius: 22, style: .continuous)
+                            .fill(Color.white.opacity(colorScheme == .dark ? 0.07 : 0.55))
+                            .overlay(
+                                RoundedRectangle(cornerRadius: 22, style: .continuous)
+                                    .stroke(WhoopleRestyleLayout.sheetCardBorder, lineWidth: 1)
+                            )
+                    } else {
+                        RoundedRectangle(cornerRadius: FoodStyle.cardRadius, style: .continuous)
+                            .fill(WhoopIOSDesign.card)
+                            .overlay(RoundedRectangle(cornerRadius: FoodStyle.cardRadius, style: .continuous)
+                                .stroke(Color.white.opacity(0.06), lineWidth: 0.5))
+                            .shadow(color: FoodStyle.shadow, radius: 18, x: 0, y: 10)
+                    }
+                }
+            )
+    }
+}
+
 extension View {
     /// The food card surface: raised dark fill, hairline edge, soft long shadow.
     func foodCard(padding: CGFloat = 18) -> some View {
-        self.padding(padding)
-            .background(
-                RoundedRectangle(cornerRadius: FoodStyle.cardRadius, style: .continuous)
-                    .fill(WhoopIOSDesign.card)
-                    .overlay(RoundedRectangle(cornerRadius: FoodStyle.cardRadius, style: .continuous)
-                        .stroke(Color.white.opacity(0.06), lineWidth: 0.5))
-                    .shadow(color: FoodStyle.shadow, radius: 18, x: 0, y: 10)
-            )
+        modifier(FoodCardModifier(padding: padding))
     }
 }
 

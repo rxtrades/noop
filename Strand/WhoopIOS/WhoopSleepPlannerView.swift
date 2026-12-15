@@ -8,6 +8,8 @@ import WhoopStore
 /// and links to last night's detail and the Smart Alarm that owns wake time and need.
 struct WhoopSleepPlannerView: View {
     @EnvironmentObject private var repo: Repository
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.whoopleRestyleActive) private var whoopleRestyleActive
     @State private var plan: WhoopleSleepPlan?
     @State private var nights: [SleepDebtNight] = []
 
@@ -18,22 +20,17 @@ struct WhoopSleepPlannerView: View {
     }
 
     var body: some View {
-        ScrollView {
-            VStack(spacing: 16) {
-                planCard
-                debtCard
-                NavigationLink { WhoopSleepDetailView() } label: { linkRow("moon.fill", "Last night's sleep", "Performance, stages and what shaped it") }
-                    .buttonStyle(.plain)
-                NavigationLink { SmartAlarmView() } label: { linkRow("alarm", "Smart Alarm", "Wake time, sleep need and wind-down reminder") }
-                    .buttonStyle(.plain)
+        Group {
+            if whoopleRestyleActive {
+                WhooplePushPageShell(contextLine: "SLEEP") { plannerContent }
+            } else {
+                ScrollView { plannerContent }
+                    .whoopPageBackground()
+                    .navigationTitle("Sleep")
+                    .navigationBarTitleDisplayMode(.inline)
+                    .toolbarColorScheme(.dark, for: .navigationBar)
             }
-            .padding(WhoopIOSDesign.pageMargin)
-            .padding(.bottom, 40)
         }
-        .whoopPageBackground()
-        .navigationTitle("Sleep")
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbarColorScheme(.dark, for: .navigationBar)
         .task(id: repo.refreshSeq) {
             plan = WhoopleSleepPlanProvider.plan(repo: repo)
             let series = repo.days.map { (day: $0.day, totalSleepMin: $0.totalSleepMin) }
@@ -41,11 +38,29 @@ struct WhoopSleepPlannerView: View {
         }
     }
 
+    private var plannerContent: some View {
+        VStack(spacing: 16) {
+            planCard
+            debtCard
+            NavigationLink { WhoopSleepDetailView() } label: {
+                linkRow("moon.fill", "Last night's sleep", "Performance, stages and what shaped it")
+            }
+            .buttonStyle(.plain)
+            NavigationLink { SmartAlarmView() } label: {
+                linkRow("alarm", "Smart Alarm", "Wake time, sleep need and wind-down reminder")
+            }
+            .buttonStyle(.plain)
+        }
+        .padding(whoopleRestyleActive ? 0 : WhoopIOSDesign.pageMargin)
+        .padding(.bottom, whoopleRestyleActive ? 8 : 40)
+    }
+
     @ViewBuilder private var planCard: some View {
         WhoopCard(raised: true) {
             if let plan {
                 VStack(alignment: .leading, spacing: 14) {
-                    Text("TONIGHT'S PLAN").font(WhoopType.rowCaps(12)).tracking(0.8).foregroundStyle(WhoopIOSDesign.textSecondary)
+                    Text("TONIGHT'S PLAN").font(WhoopType.rowCaps(12)).tracking(0.8)
+                        .foregroundStyle(WhoopIOSDesign.inkSecondary(colorScheme, whoople: whoopleRestyleActive))
                     HStack(alignment: .top) {
                         big("GO TO BED", WhoopleSleepPlanner.clockLabel(minutes: plan.targetBedtimeMin))
                         big("WAKE", WhoopleSleepPlanner.clockLabel(minutes: wakeMinutes))
@@ -59,18 +74,23 @@ struct WhoopSleepPlannerView: View {
                          ? (plan.isDebt ? "Bedtime includes about half of your debt, capped at one extra hour. The rest is paid back the next night."
                                         : "No meaningful debt. Bedtime covers your usual need.")
                          : "Needs three nights of sleep before debt can be worked out. Bedtime uses your base need.")
-                        .font(WhoopType.caption(12)).foregroundStyle(WhoopIOSDesign.textSecondary)
+                        .font(WhoopType.caption(12))
+                        .foregroundStyle(WhoopIOSDesign.inkSecondary(colorScheme, whoople: whoopleRestyleActive))
                 }
             } else {
-                Text("Planning…").font(WhoopType.body(14)).foregroundStyle(WhoopIOSDesign.textSecondary)
+                Text("Planning…").font(WhoopType.body(14))
+                    .foregroundStyle(WhoopIOSDesign.inkSecondary(colorScheme, whoople: whoopleRestyleActive))
             }
         }
     }
 
     private func big(_ title: String, _ value: String, size: CGFloat = 28) -> some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(title).font(WhoopType.caption(10)).tracking(0.8).foregroundStyle(WhoopIOSDesign.textSecondary)
-            Text(value).font(WhoopType.metric(size)).foregroundStyle(.white).monospacedDigit()
+            Text(title).font(WhoopType.caption(10)).tracking(0.8)
+                .foregroundStyle(WhoopIOSDesign.inkSecondary(colorScheme, whoople: whoopleRestyleActive))
+            Text(value).font(WhoopType.metric(size))
+                .foregroundStyle(WhoopIOSDesign.inkValue(colorScheme, whoople: whoopleRestyleActive))
+                .monospacedDigit()
                 .minimumScaleFactor(0.7).lineLimit(1)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -79,9 +99,11 @@ struct WhoopSleepPlannerView: View {
     private var debtCard: some View {
         WhoopCard {
             VStack(alignment: .leading, spacing: 12) {
-                Text("LAST 14 NIGHTS VS NEED").font(WhoopType.rowCaps(12)).tracking(0.8).foregroundStyle(WhoopIOSDesign.textSecondary)
+                Text("LAST 14 NIGHTS VS NEED").font(WhoopType.rowCaps(12)).tracking(0.8)
+                    .foregroundStyle(WhoopIOSDesign.inkSecondary(colorScheme, whoople: whoopleRestyleActive))
                 if nights.isEmpty {
-                    Text("No sleep recorded yet.").font(WhoopType.body(14)).foregroundStyle(WhoopIOSDesign.textBody)
+                    Text("No sleep recorded yet.").font(WhoopType.body(14))
+                        .foregroundStyle(WhoopIOSDesign.inkBody(colorScheme, whoople: whoopleRestyleActive))
                 } else {
                     let need = Double(WindDownNudge.sleepNeedMinutes)
                     let top = max(need * 1.25, nights.map(\.sleptMin).max() ?? need)
@@ -103,7 +125,8 @@ struct WhoopSleepPlannerView: View {
                         Spacer()
                         Text("Yellow = short night")
                     }
-                    .font(WhoopType.caption(11)).foregroundStyle(WhoopIOSDesign.textTertiary)
+                    .font(WhoopType.caption(11))
+                    .foregroundStyle(WhoopIOSDesign.inkTertiary(colorScheme, whoople: whoopleRestyleActive))
                 }
             }
         }
@@ -114,11 +137,14 @@ struct WhoopSleepPlannerView: View {
             HStack(spacing: 12) {
                 Image(systemName: icon).frame(width: 28).foregroundStyle(WhoopIOSDesign.sleepBlue)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(title).font(WhoopType.cardTitle(16)).foregroundStyle(.white)
-                    Text(detail).font(WhoopType.caption(12)).foregroundStyle(WhoopIOSDesign.textSecondary)
+                    Text(title).font(WhoopType.cardTitle(16))
+                        .foregroundStyle(WhoopIOSDesign.inkValue(colorScheme, whoople: whoopleRestyleActive))
+                    Text(detail).font(WhoopType.caption(12))
+                        .foregroundStyle(WhoopIOSDesign.inkSecondary(colorScheme, whoople: whoopleRestyleActive))
                 }
                 Spacer()
-                Image(systemName: "chevron.right").font(.system(size: 12, weight: .semibold)).foregroundStyle(WhoopIOSDesign.textTertiary)
+                Image(systemName: "chevron.right").font(.system(size: 12, weight: .semibold))
+                    .foregroundStyle(WhoopIOSDesign.inkTertiary(colorScheme, whoople: whoopleRestyleActive))
             }
         }
     }

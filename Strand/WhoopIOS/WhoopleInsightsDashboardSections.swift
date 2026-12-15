@@ -471,11 +471,13 @@ struct WhoopleInsightsDashboardSections: View {
 
     private func load() async {
         let selectedDayKey = todayKey
+        let restByDay = await WhoopleDayScores.sleepPerformanceByDay(repo: repo)
         scores = WhoopleDayScores.resolve(
             days: repo.days,
             today: repo.today,
             todayKey: selectedDayKey,
-            demo: WhoopleRestyleDemo.dayScoreDemo
+            demo: WhoopleRestyleDemo.dayScoreDemo,
+            sleepPerformanceByDay: restByDay
         )
         displayDay = scores.todayRow
             ?? repo.days.first(where: { $0.day == selectedDayKey })

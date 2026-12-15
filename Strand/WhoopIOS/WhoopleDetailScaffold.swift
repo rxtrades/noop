@@ -546,4 +546,56 @@ struct WhoopleDetailCoachCard: View {
     }
 }
 
+// MARK: - List / settings push pages (no hero gauge)
+
+struct WhooplePushPageShell<Content: View>: View {
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.dismiss) private var dismiss
+
+    var contextLine: String
+    var content: () -> Content
+
+    init(contextLine: String, @ViewBuilder content: @escaping () -> Content) {
+        self.contextLine = contextLine
+        self.content = content
+    }
+
+    var body: some View {
+        WhoopleDetailScaffold(contextLine: contextLine) {
+            EmptyView()
+                .frame(height: 0)
+        } content: {
+            content()
+        }
+    }
+}
+
+/// Cream sheet with grouped white rows (settings-style).
+struct WhoopleListPage<Content: View>: View {
+    @Environment(\.colorScheme) private var colorScheme
+    var title: LocalizedStringKey
+    var content: () -> Content
+
+    init(_ title: LocalizedStringKey, @ViewBuilder content: @escaping () -> Content) {
+        self.title = title
+        self.content = content
+    }
+
+    var body: some View {
+        WhooplePushPageShell(contextLine: String(localized: title).uppercased()) {
+            VStack(alignment: .leading, spacing: WhoopleRestyleLayout.cardStackSpacing) {
+                content()
+            }
+        }
+        .navigationBarBackButtonHidden(true)
+    }
+}
+
+extension View {
+    /// Dark-toolbar Whoop pages become readable on the cream restyle canvas.
+    func whoopleWhoopChromeText(_ colorScheme: ColorScheme) -> some View {
+        environment(\.whoopleRestyleActive, true)
+    }
+}
+
 #endif

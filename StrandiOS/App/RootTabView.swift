@@ -43,6 +43,7 @@ struct RootTabView: View {
     @State private var showDevices = false
     @State private var showCoach = false
     @State private var showQuickAdd = false
+    @State private var showCoachHistory = false
     @State private var showMoveBreak = false
     @State private var showHydration = false
     /// A routed v5 pillar screen (Insights hub / Lab Book / fused record / Rhythm) presented as a sheet
@@ -155,6 +156,10 @@ struct RootTabView: View {
                     guard coachEnabled else { return }
                     showCoach = true
                 },
+                onPastChats: {
+                    guard coachEnabled else { return }
+                    showCoachHistory = true
+                },
                 onDismiss: { showQuickAdd = false }
             )
             .transition(.opacity)
@@ -210,6 +215,10 @@ struct RootTabView: View {
             withAnimation(.timingCurve(0.22, 1, 0.36, 1, duration: 0.24)) {
                 selectedTab = tag
             }
+        }
+        .environment(\.whoopleRestyleActive, whoopHomeEnabled)
+        .environment(\.whoopleOpenQuickAdd) {
+            withAnimation(.spring(response: 0.38, dampingFraction: 0.82)) { showQuickAdd = true }
         }
         .toolbar(whoopHomeEnabled ? .hidden : .visible, for: .tabBar)
         // Whoople: the floating pill is the ONLY bar. Per-tab `.toolbar(.hidden, for: .tabBar)` covers

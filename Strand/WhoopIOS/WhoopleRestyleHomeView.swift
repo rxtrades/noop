@@ -428,11 +428,13 @@ struct WhoopleRestyleHomeView: View {
 
     private func load() async {
         await repo.refresh()
+        let restByDay = await WhoopleDayScores.sleepPerformanceByDay(repo: repo)
         scores = WhoopleDayScores.resolve(
             days: repo.days,
             today: repo.today,
             todayKey: todayKey,
-            demo: WhoopleRestyleDemo.dayScoreDemo
+            demo: WhoopleRestyleDemo.dayScoreDemo,
+            sleepPerformanceByDay: restByDay
         )
         if WhoopleRestyleDemo.isActive, carbTarget <= 0 {
             carbTarget = 150

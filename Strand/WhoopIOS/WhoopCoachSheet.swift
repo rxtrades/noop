@@ -7,6 +7,8 @@ import StrandDesign
 struct WhoopCoachSheet: View {
     @EnvironmentObject private var coach: AICoachEngine
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.whoopleRestyleActive) private var whoopleRestyleActive
 
     @State private var draft = ""
     @FocusState private var focused: Bool
@@ -22,7 +24,7 @@ struct WhoopCoachSheet: View {
                 inputBar
             }
             .whoopPageBackground()
-            .preferredColorScheme(.dark)
+            .preferredColorScheme(whoopleRestyleActive ? nil : .dark)
         }
         .presentationDetents([.medium, .large])
         .presentationDragIndicator(.visible)
@@ -34,7 +36,7 @@ struct WhoopCoachSheet: View {
                 WhoopleMark(size: 28)
                 Text("Coach")
                     .font(WhoopType.cardTitle(16))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(WhoopIOSDesign.inkValue(colorScheme, whoople: whoopleRestyleActive))
                 Text("v6")
                     .font(WhoopType.caption(10))
                     .foregroundStyle(WhoopIOSDesign.textSecondary)
@@ -45,7 +47,7 @@ struct WhoopCoachSheet: View {
             Spacer()
             Button { dismiss() } label: {
                 Image(systemName: "xmark")
-                    .foregroundStyle(.white)
+                    .foregroundStyle(WhoopIOSDesign.inkValue(colorScheme, whoople: whoopleRestyleActive))
                     .frame(width: 32, height: 32)
             }
             .buttonStyle(.plain)
@@ -158,7 +160,7 @@ private struct FlowChips: View {
                 Button { onTap(item) } label: {
                     Text(item)
                         .font(WhoopType.caption(13))
-                        .foregroundStyle(.white)
+                        .foregroundStyle(WhoopIOSDesign.inkValue(colorScheme, whoople: whoopleRestyleActive))
                         .padding(.horizontal, 12)
                         .padding(.vertical, 8)
                         .background(Capsule().fill(WhoopIOSDesign.cardRaised))

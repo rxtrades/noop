@@ -53,6 +53,26 @@ extension EnvironmentValues {
     }
 }
 
+private struct WhoopleRestyleActiveKey: EnvironmentKey {
+    static let defaultValue = false
+}
+
+private struct WhoopleOpenQuickAddKey: EnvironmentKey {
+    static let defaultValue: (() -> Void)? = nil
+}
+
+extension EnvironmentValues {
+    var whoopleRestyleActive: Bool {
+        get { self[WhoopleRestyleActiveKey.self] }
+        set { self[WhoopleRestyleActiveKey.self] = newValue }
+    }
+
+    var whoopleOpenQuickAdd: (() -> Void)? {
+        get { self[WhoopleOpenQuickAddKey.self] }
+        set { self[WhoopleOpenQuickAddKey.self] = newValue }
+    }
+}
+
 enum WhoopleRestyleChromeMetrics {
     /// Full-width fade behind the floating tab bar (matches `.safeAreaInset` chrome zone height).
     static let tabBarFadeHeight: CGFloat = 100
@@ -141,7 +161,8 @@ enum WhoopleRestylePalette {
     static let duskInk = Color(hex: "#121018")
 
     static let ringSleep = Color(hex: "#CFE6F5")
-    static let ringRecovery = Color(hex: "#B8F2CB")
+    /// Warm amber recovery accent (not green). Distinct from sleep cyan and strain blue in light, dusk and widgets.
+    static let ringRecovery = heroAmber
     static let ringStrain = Color(hex: "#86D7FF")
 
     static func glassFill(_ scheme: ColorScheme) -> Color {

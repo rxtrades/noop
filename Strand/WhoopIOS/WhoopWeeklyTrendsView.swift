@@ -8,6 +8,8 @@ import WhoopStore
 struct WhoopWeeklyTrendsView: View {
     @EnvironmentObject private var repo: Repository
     @Environment(\.scrollToTopSignal) private var scrollToTopSignal
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.whoopleRestyleActive) private var whoopleRestyleActive
 
     @State private var weekOffset = 0
     @State private var range: WhoopleTrendRange = .week
@@ -55,25 +57,53 @@ struct WhoopWeeklyTrendsView: View {
               let last = weekDays.last.flatMap({ date(from: $0.day) }) else {
             return "WEEK"
         }
-        return "\(f.string(from: first).uppercased()) – \(f.string(from: last).uppercased())"
+        return "\(f.string(from: first).uppercased()) TO \(f.string(from: last).uppercased())"
     }
 
     var body: some View {
+        if whoopleRestyleActive {
+            WhooplePushPageShell(contextLine: "WEEKLY TRENDS") {
+                weeklyStack
+            }
+        } else {
+            legacyWeeklyScroll
+        }
+    }
+
+    private var legacyWeeklyScroll: some View {
         ScrollViewReader { proxy in
             ScrollView {
-                VStack(alignment: .leading, spacing: 16) {
-                    Color.clear.frame(height: 1).id("whoopWeeklyTop")
-                    HStack {
-                        Text(range == .week ? "Weekly Trends" : "Trends")
-                            .font(WhoopType.title(28))
-                            .foregroundStyle(.white)
+                weeklyStack
+                    .padding(.horizontal, WhoopIOSDesign.pageMargin)
+                    .padding(.top, 8)
+                    .padding(.bottom, 110)
+            }
+            .whoopPageBackground()
+            .onChange(of: scrollToTopSignal) { _, _ in
+                withAnimation(.easeOut(duration: 0.35)) {
+                    proxy.scrollTo("whoopWeeklyTop", anchor: .top)
+                }
+            }
+        }
+        .toolbar(.hidden, for: .navigationBar)
+    }
+
+    private var weeklyStack: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            Color.clear.frame(height: 1).id("whoopWeeklyTop")
+            HStack {
+                if !whoopleRestyleActive {
+                    Text(range == .week ? "Weekly Trends" : "Trends")
+                        .font(WhoopType.title(28))
+                        .foregroundStyle(.white)
+                }
                         Spacer()
                         HStack(spacing: 10) {
                             if range == .week {
                             Button { weekOffset += 1 } label: {
                                 Image(systemName: "chevron.left")
                                     .font(.system(size: 13, weight: .bold))
-                                    .foregroundStyle(.white)
+                                    .foregroundStyle(WhoopIOSDesign.inkValue(colorScheme, whoople: whoopleRestyleActive))
                             }
                             .buttonStyle(.plain)
                             Button {
@@ -81,7 +111,7 @@ struct WhoopWeeklyTrendsView: View {
                             } label: {
                                 Image(systemName: "chevron.right")
                                     .font(.system(size: 13, weight: .bold))
-                                    .foregroundStyle(.white)
+                                    .foregroundStyle(WhoopIOSDesign.inkValue(colorScheme, whoople: whoopleRestyleActive))
                             }
                             .buttonStyle(.plain)
                             .disabled(weekOffset == 0)
@@ -101,7 +131,7 @@ struct WhoopWeeklyTrendsView: View {
                     Text(rangeLabel)
                         .font(WhoopType.labelCaps(12))
                         .tracking(0.8)
-                        .foregroundStyle(WhoopIOSDesign.textSecondary)
+                        .foregroundStyle(WhoopIOSDesign.inkSecondary(colorScheme, whoople: whoopleRestyleActive))
 
                     NavigationLink(value: TabRoute.whoopTrend("recovery")) {
                         WhoopWeeklyBarCard(
@@ -109,7 +139,11 @@ struct WhoopWeeklyTrendsView: View {
                             days: weekDays,
                             values: weekDays.map { $0.recovery },
                             highlightLast: weekOffset == 0,
-                            colorFor: { WhoopIOSDesign.recoveryAccent(score: $0) },
+                            colorFor: { score in
+                                whoopleRestyleActive
+                                    ? WhoopleRestylePalette.ringRecovery
+                                    : WhoopIOSDesign.recoveryAccent(score: score)
+                            },
                             format: { "\(Int($0.rounded()))" }
                         )
                     }
@@ -163,19 +197,8 @@ struct WhoopWeeklyTrendsView: View {
                     }
                     .buttonStyle(.plain)
                     }
-                }
-                .padding(.horizontal, WhoopIOSDesign.pageMargin)
-                .padding(.top, 8)
-                .padding(.bottom, 110)
-            }
-            .whoopPageBackground()
-            .onChange(of: scrollToTopSignal) { _, _ in
-                withAnimation(.easeOut(duration: 0.35)) {
-                    proxy.scrollTo("whoopWeeklyTop", anchor: .top)
-                }
-            }
         }
-        .toolbar(.hidden, for: .navigationBar)
+        .padding(.bottom, whoopleRestyleActive ? 8 : 0)
     }
 
     private struct RangeMetric {
@@ -185,7 +208,9 @@ struct WhoopWeeklyTrendsView: View {
     }
 
     private var rangeMetrics: [RangeMetric] {[
-        .init(title: "RECOVERY", route: "recovery", color: WhoopIOSDesign.recoveryGreen, decimals: 0, value: { $0.recovery }),
+        .init(title: "RECOVERY", route: "recovery",
+              color: whoopleRestyleActive ? WhoopleRestylePalette.ringRecovery : WhoopIOSDesign.recoveryGreen,
+              decimals: 0, value: { $0.recovery }),
         .init(title: "HEART RATE VARIABILITY", route: "hrv", color: WhoopIOSDesign.sleepBlue, decimals: 0, value: { $0.avgHrv }),
         .init(title: "RESTING HEART RATE", route: "rhr", color: Color(hex: "#FF6B6B"), decimals: 0, value: { $0.restingHr.map(Double.init) }),
         .init(title: "STRAIN", route: "strain", color: WhoopIOSDesign.strainBlue, decimals: 0, scaleEffort: true, value: { $0.strain }),
@@ -394,7 +419,7 @@ struct WhoopRangeCard: View {
             VStack(alignment: .leading, spacing: 12) {
                 WhoopSectionHeader(LocalizedStringKey(title), showsChevron: true)
                 HStack(alignment: .firstTextBaseline, spacing: 10) {
-                    Text(summary.currentMean.map(fmt) ?? "—")
+                    Text(summary.currentMean.map(fmt) ?? WhoopleRestyleCopy.noData)
                         .font(WhoopType.metric(30)).foregroundStyle(.white).monospacedDigit()
                     if let d = summary.deltaPct {
                         Text(String(format: "%@%.0f%% %@", d >= 0 ? "+" : "−", abs(d), range.previousLabel))

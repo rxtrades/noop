@@ -199,12 +199,27 @@ struct WhoopCardAppearModifier: ViewModifier {
 }
 
 struct WhoopPageBackground: ViewModifier {
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.whoopleRestyleActive) private var whoopleRestyleActive
+
     func body(content: Content) -> some View {
         content
-            .background(
-                WhoopIOSDesign.pageBackground
-                    .ignoresSafeArea()
-            )
+            .background {
+                if whoopleRestyleActive {
+                    ZStack {
+                        WhoopleRestylePalette.canvasBackground(colorScheme).ignoresSafeArea()
+                        VStack(spacing: 0) {
+                            WhoopleHeroBackground()
+                                .frame(height: 220)
+                                .ignoresSafeArea(edges: .top)
+                            Spacer(minLength: 0)
+                        }
+                    }
+                } else {
+                    WhoopIOSDesign.pageBackground.ignoresSafeArea()
+                }
+            }
+            .toolbarColorScheme(whoopleRestyleActive ? .automatic : .dark, for: .navigationBar)
     }
 }
 
@@ -214,6 +229,32 @@ extension View {
     }
     func whoopPageBackground() -> some View {
         modifier(WhoopPageBackground())
+    }
+}
+
+extension WhoopIOSDesign {
+    static func inkPrimary(_ colorScheme: ColorScheme, whoople: Bool) -> Color {
+        whoople ? WhoopleRestylePalette.primaryText(colorScheme) : textPrimary
+    }
+
+    static func inkSecondary(_ colorScheme: ColorScheme, whoople: Bool) -> Color {
+        whoople ? WhoopleRestylePalette.secondaryText(colorScheme) : textSecondary
+    }
+
+    static func inkTertiary(_ colorScheme: ColorScheme, whoople: Bool) -> Color {
+        whoople ? WhoopleRestylePalette.secondaryText(colorScheme).opacity(0.82) : textTertiary
+    }
+
+    static func inkBody(_ colorScheme: ColorScheme, whoople: Bool) -> Color {
+        whoople ? WhoopleRestylePalette.primaryText(colorScheme).opacity(0.92) : textBody
+    }
+
+    static func inkValue(_ colorScheme: ColorScheme, whoople: Bool) -> Color {
+        whoople ? WhoopleRestylePalette.primaryText(colorScheme) : .white
+    }
+
+    static func stressMediumTint(whoople: Bool) -> Color {
+        whoople ? WhoopleRestylePalette.ringRecovery : recoveryGreen
     }
 }
 

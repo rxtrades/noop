@@ -4,6 +4,8 @@ import UIKit
 import StrandDesign
 
 struct WhoopCard<Content: View>: View {
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.whoopleRestyleActive) private var whoopleRestyleActive
     var raised: Bool = false
     var content: () -> Content
 
@@ -16,14 +18,25 @@ struct WhoopCard<Content: View>: View {
         content()
             .padding(WhoopIOSDesign.cardPadding)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(
-                RoundedRectangle(cornerRadius: WhoopIOSDesign.cardRadius, style: .continuous)
-                    .fill(raised ? WhoopIOSDesign.cardRaised : WhoopIOSDesign.card)
-            )
+            .background {
+                if whoopleRestyleActive {
+                    RoundedRectangle(cornerRadius: 22, style: .continuous)
+                        .fill(Color.white.opacity(colorScheme == .dark ? (raised ? 0.1 : 0.07) : (raised ? 0.65 : 0.55)))
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 22, style: .continuous)
+                                .stroke(WhoopleRestyleLayout.sheetCardBorder, lineWidth: 1)
+                        )
+                } else {
+                    RoundedRectangle(cornerRadius: WhoopIOSDesign.cardRadius, style: .continuous)
+                        .fill(raised ? WhoopIOSDesign.cardRaised : WhoopIOSDesign.card)
+                }
+            }
     }
 }
 
 struct WhoopSectionHeader: View {
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.whoopleRestyleActive) private var whoopleRestyleActive
     var title: LocalizedStringKey
     var showsChevron: Bool
 
@@ -38,12 +51,12 @@ struct WhoopSectionHeader: View {
                 .font(WhoopType.rowCaps())
                 .tracking(WhoopType.rowTracking)
                 .textCase(.uppercase)
-                .foregroundStyle(WhoopIOSDesign.textPrimary.opacity(0.92))
+                .foregroundStyle(WhoopIOSDesign.inkPrimary(colorScheme, whoople: whoopleRestyleActive).opacity(0.92))
             Spacer(minLength: 0)
             if showsChevron {
                 Image(systemName: "chevron.right")
                     .font(.system(size: 11, weight: .semibold))
-                    .foregroundStyle(WhoopIOSDesign.textSecondary)
+                    .foregroundStyle(WhoopIOSDesign.inkSecondary(colorScheme, whoople: whoopleRestyleActive))
             }
         }
     }
@@ -225,6 +238,8 @@ struct WhoopStatusBanner: View {
 }
 
 struct WhoopDashboardMetricRow: View {
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.whoopleRestyleActive) private var whoopleRestyleActive
     var icon: String
     var title: String
     var value: String
@@ -235,38 +250,49 @@ struct WhoopDashboardMetricRow: View {
         HStack(spacing: 12) {
             Image(systemName: icon)
                 .font(.system(size: 16, weight: .semibold))
-                .foregroundStyle(WhoopIOSDesign.textSecondary)
+                .foregroundStyle(WhoopIOSDesign.inkSecondary(colorScheme, whoople: whoopleRestyleActive))
                 .frame(width: 28, height: 28)
             VStack(alignment: .leading, spacing: 2) {
                 Text(title)
                     .font(WhoopType.rowCaps(12))
                     .tracking(WhoopType.rowTracking)
-                    .foregroundStyle(WhoopIOSDesign.textPrimary.opacity(0.92))
+                    .foregroundStyle(WhoopIOSDesign.inkPrimary(colorScheme, whoople: whoopleRestyleActive).opacity(0.92))
                 if let baseline {
                     Text(baseline)
                         .font(WhoopType.caption())
-                        .foregroundStyle(WhoopIOSDesign.textSecondary)
+                        .foregroundStyle(WhoopIOSDesign.inkSecondary(colorScheme, whoople: whoopleRestyleActive))
                 }
             }
             Spacer(minLength: 8)
             HStack(spacing: 6) {
                 Text(value)
                     .font(WhoopType.metric(17))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(WhoopIOSDesign.inkValue(colorScheme, whoople: whoopleRestyleActive))
                     .monospacedDigit()
                 Image(systemName: trend.systemImage)
                     .font(.system(size: trend == .flat ? 5 : 11, weight: .bold))
                     .foregroundStyle(trend.tint)
                 Image(systemName: "chevron.right")
                     .font(.system(size: 11, weight: .semibold))
-                    .foregroundStyle(WhoopIOSDesign.textSecondary)
+                    .foregroundStyle(WhoopIOSDesign.inkSecondary(colorScheme, whoople: whoopleRestyleActive))
             }
         }
         .padding(.horizontal, 14)
         .frame(height: WhoopIOSDesign.rowHeight)
         .background(
-            RoundedRectangle(cornerRadius: WhoopIOSDesign.cardRadius, style: .continuous)
-                .fill(WhoopIOSDesign.card)
+            Group {
+                if whoopleRestyleActive {
+                    RoundedRectangle(cornerRadius: 22, style: .continuous)
+                        .fill(Color.white.opacity(colorScheme == .dark ? 0.07 : 0.55))
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 22, style: .continuous)
+                                .stroke(WhoopleRestyleLayout.sheetCardBorder, lineWidth: 1)
+                        )
+                } else {
+                    RoundedRectangle(cornerRadius: WhoopIOSDesign.cardRadius, style: .continuous)
+                        .fill(WhoopIOSDesign.card)
+                }
+            }
         )
     }
 }

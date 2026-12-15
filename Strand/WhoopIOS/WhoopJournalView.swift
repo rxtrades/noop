@@ -6,6 +6,8 @@ import StrandDesign
 struct WhoopJournalView: View {
     @EnvironmentObject private var repo: Repository
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.whoopleRestyleActive) private var whoopleRestyleActive
 
     @StateObject private var catalog = JournalCatalogStore()
 
@@ -45,13 +47,14 @@ struct WhoopJournalView: View {
                 .zIndex(2)
             }
         }
-        .preferredColorScheme(.dark)
+        .preferredColorScheme(whoopleRestyleActive ? nil : .dark)
         .task(id: dayOffset) { await reload() }
         .sheet(isPresented: $showCustomize) {
             NavigationStack {
                 WhoopJournalCustomizeView(catalog: catalog, importedQuestions: importedQuestions)
             }
-            .preferredColorScheme(.dark)
+            .environment(\.whoopleRestyleActive, whoopleRestyleActive)
+            .preferredColorScheme(whoopleRestyleActive ? nil : .dark)
         }
         .animation(.easeOut(duration: 0.25), value: showSaved)
     }

@@ -147,11 +147,13 @@ struct WhoopStrainDetailView: View {
     private func reload() async {
         await repo.refresh()
         let key = Repository.localDayKey(Repository.logicalDay(Date()))
+        let restByDay = await WhoopleDayScores.sleepPerformanceByDay(repo: repo)
         scores = WhoopleDayScores.resolve(
             days: repo.days,
             today: repo.today,
             todayKey: key,
-            demo: WhoopleRestyleDemo.dayScoreDemo
+            demo: WhoopleRestyleDemo.dayScoreDemo,
+            sleepPerformanceByDay: restByDay
         )
     }
 }

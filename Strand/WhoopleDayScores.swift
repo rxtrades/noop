@@ -43,11 +43,36 @@ public enum WhoopleDayScores {
         days.last(where: { ($0.totalSleepMin ?? 0) > 0 && $0.day < todayKey })
     }
 
+    /// Rest composite for display: prefers the persisted `sleep_performance` point, else the on-row
+    /// composite, else a neutral estimate when only total sleep minutes are banked (no efficiency yet).
+    public nonisolated static func sleepPerformance(
+        for row: DailyMetric,
+        seriesValue: Double? = nil
+    ) -> Double? {
+        if let seriesValue { return seriesValue }
+        if let composite = AnalyticsEngine.Rest.composite(daily: row) { return composite }
+        guard let tstMin = row.totalSleepMin, tstMin > 0 else { return nil }
+        let eff = row.efficiency ?? 0.88
+        let tstSec = tstMin * 60
+        let deepMin = row.deepMin ?? tstMin * 0.18
+        let remMin = row.remMin ?? tstMin * 0.22
+        return AnalyticsEngine.Rest.composite(
+            tstSeconds: tstSec,
+            inBedSeconds: tstSec / max(eff, 0.01),
+            efficiency: eff,
+            restorativeSeconds: (deepMin + remMin) * 60,
+            needHours: AnalyticsEngine.Rest.defaultNeedHours,
+            consistency: nil,
+            deepSeconds: deepMin * 60
+        )
+    }
+
     public nonisolated static func resolve(
         days: [DailyMetric],
         today: DailyMetric?,
         todayKey: String,
-        demo: DemoRingValues?
+        demo: DemoRingValues?,
+        sleepPerformanceByDay: [String: Double] = [:]
     ) -> Snapshot {
         let todayRow = today ?? days.first(where: { $0.day == todayKey })
 
@@ -69,12 +94,17 @@ public enum WhoopleDayScores {
         var sleepCarried = false
         var sleepPerf: Double?
         if let row = todayRow, (row.totalSleepMin ?? 0) > 0 {
-            sleepPerf = AnalyticsEngine.Rest.composite(daily: row)
-        }
-        if sleepPerf == nil, let banked = lastBankedSleepDay(days: days, todayKey: todayKey) {
+            sleepDay = row
+            sleepCarried = false
+            sleepPerf = sleepPerformance(for: row, seriesValue: sleepPerformanceByDay[row.day])
+        } else if let todayScore = sleepPerformanceByDay[todayKey] {
+            sleepDay = todayRow
+            sleepCarried = false
+            sleepPerf = todayScore
+        } else if let banked = lastBankedSleepDay(days: days, todayKey: todayKey) {
             sleepDay = banked
             sleepCarried = true
-            sleepPerf = AnalyticsEngine.Rest.composite(daily: banked)
+            sleepPerf = sleepPerformance(for: banked, seriesValue: sleepPerformanceByDay[banked.day])
         }
 
         var recoveryDay = todayRow

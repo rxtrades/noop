@@ -11,6 +11,7 @@ struct WhoopleQuickAddMenu: View {
     var onLogMeal: () -> Void
     var onLogWater: () -> Void
     var onAskCoach: () -> Void
+    var onPastChats: () -> Void = {}
     var onDismiss: () -> Void
 
     @State private var rowsVisible = false
@@ -161,7 +162,7 @@ struct WhoopleQuickAddMenu: View {
     private var bottomCoachBar: some View {
         VStack(spacing: 10) {
             HStack {
-                Button(action: onAskCoach) {
+                Button(action: onPastChats) {
                     HStack(spacing: 8) {
                         Image(systemName: "clock.arrow.circlepath")
                             .font(.system(size: 14, weight: .medium))

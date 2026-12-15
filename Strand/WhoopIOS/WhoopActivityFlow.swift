@@ -27,7 +27,7 @@ struct WhoopPlusMenuSheet: View {
                 menuRow("Add Activity", icon: "plus", tint: WhoopIOSDesign.mint, index: 1, action: onAddActivity)
                 menuRow("Journal", icon: "square.and.pencil", tint: WhoopIOSDesign.fabGlowPurple, index: 2, action: onJournal)
                 menuRow("Breathwork", icon: "wind", tint: WhoopIOSDesign.sleepBlue, index: 3, action: onBreathwork)
-                menuRow("Live", icon: "waveform.path.ecg", tint: WhoopIOSDesign.recoveryGreen, index: 4, action: onLive)
+                menuRow("Live", icon: "waveform.path.ecg", tint: WhoopleRestylePalette.ringRecovery, index: 4, action: onLive)
             }
             .padding(.horizontal, 16)
             Spacer(minLength: 8)
@@ -189,7 +189,7 @@ struct WhoopActivityPickerView: View {
                 }
             }
             .scrollContentBackground(.hidden)
-            .background(WhoopIOSDesign.pageBackground.ignoresSafeArea())
+            .whoopPageBackground()
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .principal) {

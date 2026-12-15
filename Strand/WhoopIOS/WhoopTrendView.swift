@@ -8,6 +8,8 @@ struct WhoopTrendView: View {
     var metricKey: String
 
     @EnvironmentObject private var repo: Repository
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.whoopleRestyleActive) private var whoopleRestyleActive
     @State private var selectedKey: String = ""
     @State private var period: Period = .month
     @State private var offset: Int = 0 // 0 = current window ending today; +1 = one window back
@@ -69,49 +71,26 @@ struct WhoopTrendView: View {
     }
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 18) {
-                metricDropdown
-                summaryRow
-                dateRangeRow
-                insightText
-                legendRow
-                WhoopBandLineChart(
-                    points: window,
-                    band: band,
-                    lineColor: metric.lineColor,
-                    valueFormat: metric.format
-                )
-                .frame(height: 220)
-                .padding(.top, 4)
-
-                WhoopCard {
-                    HStack(alignment: .top, spacing: 10) {
-                        Image(systemName: "info.circle")
-                            .foregroundStyle(WhoopIOSDesign.strainBlue)
-                        Text(String(localized: "Typical range is the middle 50% of values in this window. Tap the metric name to compare another signal."))
-                            .font(WhoopType.body(13))
-                            .foregroundStyle(WhoopIOSDesign.textBody)
+        Group {
+            if whoopleRestyleActive {
+                WhooplePushPageShell(contextLine: "TREND VIEW") { trendContent }
+            } else {
+                ScrollView { trendContent }
+                    .whoopPageBackground()
+                    .navigationBarTitleDisplayMode(.inline)
+                    .toolbar {
+                        ToolbarItem(placement: .principal) {
+                            Text("TREND VIEW")
+                                .font(WhoopType.labelCaps(13))
+                                .tracking(1.0)
+                                .foregroundStyle(.white)
+                        }
                     }
-                }
-            }
-            .padding(.horizontal, WhoopIOSDesign.pageMargin)
-            .padding(.top, 8)
-            .padding(.bottom, 40)
-        }
-        .whoopPageBackground()
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbar {
-            ToolbarItem(placement: .principal) {
-                Text("TREND VIEW")
-                    .font(WhoopType.labelCaps(13))
-                    .tracking(1.0)
-                    .foregroundStyle(.white)
+                    .toolbarBackground(WhoopIOSDesign.bgBase.opacity(0.92), for: .navigationBar)
+                    .toolbarBackground(.visible, for: .navigationBar)
+                    .toolbarColorScheme(.dark, for: .navigationBar)
             }
         }
-        .toolbarBackground(WhoopIOSDesign.bgBase.opacity(0.92), for: .navigationBar)
-        .toolbarBackground(.visible, for: .navigationBar)
-        .toolbarColorScheme(.dark, for: .navigationBar)
         .onAppear { if selectedKey.isEmpty { selectedKey = metricKey } }
         .sheet(isPresented: $showPicker) {
             WhoopTrendMetricPicker(selectedKey: $selectedKey, isPresented: $showPicker)
@@ -120,17 +99,55 @@ struct WhoopTrendView: View {
         }
     }
 
+    private var trendLineColor: Color {
+        if whoopleRestyleActive, metric.key == "recovery" {
+            return WhoopleRestylePalette.ringRecovery
+        }
+        return metric.lineColor
+    }
+
+    private var trendContent: some View {
+        VStack(alignment: .leading, spacing: 18) {
+            metricDropdown
+            summaryRow
+            dateRangeRow
+            insightText
+            legendRow
+            WhoopBandLineChart(
+                points: window,
+                band: band,
+                lineColor: trendLineColor,
+                valueFormat: metric.format
+            )
+            .frame(height: 220)
+            .padding(.top, 4)
+
+            WhoopCard {
+                HStack(alignment: .top, spacing: 10) {
+                    Image(systemName: "info.circle")
+                        .foregroundStyle(WhoopIOSDesign.strainBlue)
+                    Text(String(localized: "Typical range is the middle 50% of values in this window. Tap the metric name to compare another signal."))
+                        .font(WhoopType.body(13))
+                        .foregroundStyle(WhoopIOSDesign.inkBody(colorScheme, whoople: whoopleRestyleActive))
+                }
+            }
+        }
+        .padding(.horizontal, whoopleRestyleActive ? 0 : WhoopIOSDesign.pageMargin)
+        .padding(.top, whoopleRestyleActive ? 0 : 8)
+        .padding(.bottom, whoopleRestyleActive ? 8 : 40)
+    }
+
     private var metricDropdown: some View {
         Button { showPicker = true } label: {
             HStack(spacing: 12) {
                 Image(systemName: metric.icon)
                     .font(.system(size: 16, weight: .semibold))
-                    .foregroundStyle(WhoopIOSDesign.textSecondary)
+                    .foregroundStyle(WhoopIOSDesign.inkSecondary(colorScheme, whoople: whoopleRestyleActive))
                     .frame(width: 28)
                 Text(metric.title)
                     .font(WhoopType.rowCaps(13))
                     .tracking(0.8)
-                    .foregroundStyle(.white)
+                    .foregroundStyle(WhoopIOSDesign.inkValue(colorScheme, whoople: whoopleRestyleActive))
                 Spacer()
                 Image(systemName: "chevron.down")
                     .font(.system(size: 12, weight: .semibold))
@@ -154,9 +171,9 @@ struct WhoopTrendView: View {
                     .tracking(1)
                     .foregroundStyle(WhoopIOSDesign.textSecondary)
                 HStack(alignment: .firstTextBaseline, spacing: 4) {
-                    Text(average.map { metric.format($0) } ?? "—")
+                    Text(average.map { metric.format($0) } ?? WhoopleRestyleCopy.noData)
                         .font(WhoopType.metric(34))
-                        .foregroundStyle(.white)
+                        .foregroundStyle(WhoopIOSDesign.inkValue(colorScheme, whoople: whoopleRestyleActive))
                         .monospacedDigit()
                     if let unit = metric.unit, average != nil {
                         Text(unit)
@@ -247,7 +264,7 @@ struct WhoopTrendView: View {
         f.dateFormat = "MMM d"
         let y = DateFormatter()
         y.dateFormat = "yy"
-        return "\(f.string(from: start).uppercased()) – \(f.string(from: end).uppercased()), \(y.string(from: end))"
+        return "\(f.string(from: start).uppercased()) TO \(f.string(from: end).uppercased()), \(y.string(from: end))"
     }
 
     private var insightText: some View {
