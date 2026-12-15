@@ -63,7 +63,11 @@ struct WhoopleInsightsDashboardSections: View {
 
     private var sleepFraction: Double { (scores.sleepPerf ?? 0) / 100 }
     private var recoveryFraction: Double { (scores.recovery ?? 0) / 100 }
-    private var strainFraction: Double { WhoopleStrain.fraction(stored: scores.strain) }
+    private var strainFraction: Double {
+        guard let strain = scores.strain else { return 0 }
+        if WhoopleRestyleDemo.isActive { return WhoopleStrain.fraction(whoopScale: strain) }
+        return WhoopleStrain.fraction(stored: strain)
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: WhoopleRestyleLayout.cardStackSpacing) {
@@ -138,7 +142,7 @@ struct WhoopleInsightsDashboardSections: View {
         let has = strain != nil
         return WhoopleRestyleRingColumn(
             label: "Strain",
-            fraction: has ? WhoopleStrain.fraction(stored: strain) : 0,
+            fraction: has ? strainFraction : 0,
             displayValue: strain ?? 0,
             format: { has ? UnitFormatter.effortDisplay($0, scale: effortScale) : WhoopleRestyleCopy.noData },
             accent: WhoopleRestylePalette.ringStrain,

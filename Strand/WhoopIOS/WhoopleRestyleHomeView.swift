@@ -62,7 +62,7 @@ struct WhoopleRestyleHomeView: View {
     private var resolvedStrainStored: Double? { scores.strain }
 
     private func strainRingFraction(for value: Double) -> Double {
-        if scores.strain == nil {
+        if WhoopleRestyleDemo.isActive || scores.strain == nil {
             return WhoopleStrain.fraction(whoopScale: value)
         }
         return WhoopleStrain.fraction(stored: value)
