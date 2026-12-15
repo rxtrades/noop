@@ -696,14 +696,7 @@ struct WhoopleRestyleMetricRing: View {
                 .stroke(accent, style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))
                 .rotationEffect(.degrees(-90))
             HStack(alignment: .firstTextBaseline, spacing: 1) {
-                Text(centerText)
-                    .font(centerFont)
-                    .foregroundStyle(valueColor)
-                    .monospacedDigit(!isEmptyCenter)
-                    .minimumScaleFactor(isEmptyCenter ? 0.85 : 0.5)
-                    .lineLimit(isEmptyCenter ? 2 : 1)
-                    .multilineTextAlignment(.center)
-                    .padding(.horizontal, isEmptyCenter ? 10 : 0)
+                centerValueLabel
                 if let valueSuffix {
                     Text(valueSuffix)
                         .font(WhoopType.ringValueLight(14))
