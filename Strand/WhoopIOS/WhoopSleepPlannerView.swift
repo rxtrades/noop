@@ -53,7 +53,7 @@ struct WhoopSleepPlannerView: View {
                     HStack(alignment: .top) {
                         big("SLEEP NEED", WhoopleSleepPlanner.durationLabel(minutes: plan.needMin), size: 20)
                         big("WIND DOWN", WhoopleSleepPlanner.clockLabel(minutes: plan.windDownMin), size: 20)
-                        big("SLEEP DEBT", plan.hasEnoughData ? (plan.isDebt ? WhoopleSleepPlanner.durationLabel(minutes: plan.debtMin) : "None") : "—", size: 20)
+                        big("SLEEP DEBT", plan.hasEnoughData ? (plan.isDebt ? WhoopleSleepPlanner.durationLabel(minutes: plan.debtMin) : "None") : WhoopleRestyleCopy.noData, size: 20)
                     }
                     Text(plan.hasEnoughData
                          ? (plan.isDebt ? "Bedtime includes about half of your debt, capped at one extra hour. The rest is paid back the next night."

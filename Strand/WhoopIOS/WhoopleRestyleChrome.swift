@@ -651,13 +651,38 @@ struct WhoopleRestyleMetricRing: View {
     var diameter: CGFloat = 88
     var lineWidth: CGFloat = 3.5
     var animationToken: Int = 0
+    /// Glass hero (Home / Move / Hydration hero); cream sheet uses ink text and sand track when false.
+    var onHeroGlass: Bool = false
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var animatedFraction: Double = 0
     @State private var shownValue: Double = 0
 
+    private var centerText: String { format(shownValue) }
+    private var isEmptyCenter: Bool { centerText == WhoopleRestyleCopy.noData }
+
     private var track: Color {
-        colorScheme == .dark ? Color.white.opacity(0.14) : Color.white.opacity(0.52)
+        if onHeroGlass {
+            return colorScheme == .dark ? Color.white.opacity(0.14) : Color.white.opacity(0.52)
+        }
+        return WhoopleRestyleLayout.sheetCardBorder.opacity(colorScheme == .dark ? 0.55 : 1)
+    }
+
+    private var valueColor: Color {
+        onHeroGlass ? .white : WhoopleRestylePalette.primaryText(colorScheme)
+    }
+
+    private var suffixColor: Color {
+        onHeroGlass
+            ? Color.white.opacity(0.92)
+            : WhoopleRestylePalette.primaryText(colorScheme).opacity(0.88)
+    }
+
+    private var centerFont: Font {
+        if isEmptyCenter {
+            return .system(size: 14, weight: .medium, design: .rounded)
+        }
+        return WhoopType.ringValueLight(28)
     }
 
     private var targetFraction: Double { min(max(fraction, 0), 1) }
@@ -671,16 +696,18 @@ struct WhoopleRestyleMetricRing: View {
                 .stroke(accent, style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))
                 .rotationEffect(.degrees(-90))
             HStack(alignment: .firstTextBaseline, spacing: 1) {
-                Text(format(shownValue))
-                    .font(WhoopType.ringValueLight(28))
-                    .foregroundStyle(.white)
-                    .monospacedDigit()
-                    .minimumScaleFactor(0.5)
-                    .lineLimit(1)
+                Text(centerText)
+                    .font(centerFont)
+                    .foregroundStyle(valueColor)
+                    .monospacedDigit(!isEmptyCenter)
+                    .minimumScaleFactor(isEmptyCenter ? 0.85 : 0.5)
+                    .lineLimit(isEmptyCenter ? 2 : 1)
+                    .multilineTextAlignment(.center)
+                    .padding(.horizontal, isEmptyCenter ? 10 : 0)
                 if let valueSuffix {
                     Text(valueSuffix)
                         .font(WhoopType.ringValueLight(14))
-                        .foregroundStyle(.white.opacity(0.92))
+                        .foregroundStyle(suffixColor)
                 }
             }
         }
@@ -724,7 +751,8 @@ struct WhoopleRestyleRingColumn: View {
                 format: format,
                 accent: accent,
                 valueSuffix: valueSuffix,
-                animationToken: animationToken
+                animationToken: animationToken,
+                onHeroGlass: onHeroGlass
             )
             Text(label)
                 .font(WhoopType.labelCaps())

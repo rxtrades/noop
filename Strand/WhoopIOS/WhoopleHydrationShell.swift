@@ -89,7 +89,8 @@ struct WhoopleHydrationShell: View {
                         accent: WhoopleRestylePalette.ringStrain,
                         valueSuffix: displaySuffix,
                         diameter: 100,
-                        lineWidth: 3.5
+                        lineWidth: 3.5,
+                        onHeroGlass: true
                     )
                     Text("of \(HydrationGoal.formatTotal(ml: Double(goalML), system: volumeSystem))")
                         .font(WhoopType.caption(12))

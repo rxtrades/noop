@@ -168,14 +168,14 @@ struct WhoopWorkoutDetailView: View {
         return WhoopCard {
             VStack(spacing: 16) {
                 HStack {
-                    stat("EFFORT", workout.strain.map { UnitFormatter.effortDisplay($0, scale: scale) } ?? "—", WhoopIOSDesign.strainBlue)
-                    stat("DURATION", dur > 0 ? WhoopleSleepPlanner.durationLabel(minutes: dur / 60) : "—")
-                    stat("CALORIES", workout.energyKcal.map { "\(Int($0.rounded()))" } ?? "—")
+                    stat("EFFORT", workout.strain.map { UnitFormatter.effortDisplay($0, scale: scale) } ?? WhoopleRestyleCopy.noData, WhoopIOSDesign.strainBlue)
+                    stat("DURATION", dur > 0 ? WhoopleSleepPlanner.durationLabel(minutes: dur / 60) : WhoopleRestyleCopy.noData)
+                    stat("CALORIES", workout.energyKcal.map { "\(Int($0.rounded()))" } ?? WhoopleRestyleCopy.noData)
                 }
                 HStack {
-                    stat("AVG HR", avgHr.map(String.init) ?? "—")
-                    stat("MAX HR", maxHr.map(String.init) ?? "—")
-                    stat("DISTANCE", workout.distanceM.map { String(format: "%.2f km", $0 / 1000) } ?? "—")
+                    stat("AVG HR", avgHr.map(String.init) ?? WhoopleRestyleCopy.noData)
+                    stat("MAX HR", maxHr.map(String.init) ?? WhoopleRestyleCopy.noData)
+                    stat("DISTANCE", workout.distanceM.map { String(format: "%.2f km", $0 / 1000) } ?? WhoopleRestyleCopy.noData)
                 }
             }
         }

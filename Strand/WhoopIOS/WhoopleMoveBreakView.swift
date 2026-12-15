@@ -90,7 +90,8 @@ struct WhoopleMoveBreakView: View {
                         accent: WhoopleRestylePalette.heroAmberSoft,
                         valueSuffix: "min",
                         diameter: 76,
-                        lineWidth: 3
+                        lineWidth: 3,
+                        onHeroGlass: true
                     )
                     VStack(alignment: .leading, spacing: 6) {
                         Text("SEATED NOW")
