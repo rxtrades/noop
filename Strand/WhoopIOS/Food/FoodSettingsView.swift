@@ -14,7 +14,7 @@ struct FoodSettingsView: View {
     var body: some View {
         Group {
             if whoopleRestyleActive {
-                WhoopleListPage("Food log") {
+                WhoopleListPage(contextLine: "FOOD LOG") {
                     carbsCard
                     healthCard
                     aboutCard

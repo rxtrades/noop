@@ -573,16 +573,17 @@ struct WhooplePushPageShell<Content: View>: View {
 /// Cream sheet with grouped white rows (settings-style).
 struct WhoopleListPage<Content: View>: View {
     @Environment(\.colorScheme) private var colorScheme
-    var title: LocalizedStringKey
+    /// Uppercase navigation context (Whoople capsule); plain `String`, not `LocalizedStringKey`.
+    var contextLine: String
     var content: () -> Content
 
-    init(_ title: LocalizedStringKey, @ViewBuilder content: @escaping () -> Content) {
-        self.title = title
+    init(contextLine: String, @ViewBuilder content: @escaping () -> Content) {
+        self.contextLine = contextLine
         self.content = content
     }
 
     var body: some View {
-        WhooplePushPageShell(contextLine: String(localized: title).uppercased()) {
+        WhooplePushPageShell(contextLine: contextLine) {
             VStack(alignment: .leading, spacing: WhoopleRestyleLayout.cardStackSpacing) {
                 content()
             }

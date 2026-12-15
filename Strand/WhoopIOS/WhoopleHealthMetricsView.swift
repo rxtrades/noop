@@ -1,5 +1,6 @@
 #if os(iOS)
 import SwiftUI
+import StrandAnalytics
 import StrandDesign
 import WhoopStore
 
@@ -30,7 +31,7 @@ struct WhoopleHealthMetricsView: View {
     }
 
     var body: some View {
-        WhoopleListPage("Health metrics") {
+        WhoopleListPage(contextLine: "HEALTH METRICS") {
             WhoopleCreamCard {
                 VStack(alignment: .leading, spacing: 6) {
                     Text("Latest vitals")

@@ -11,7 +11,7 @@ struct WhoopleCoachHistoryView: View {
     var onOpenCoach: (() -> Void)?
 
     var body: some View {
-        WhoopleListPage("Coach history") {
+        WhoopleListPage(contextLine: "COACH HISTORY") {
             if coach.messages.isEmpty {
                 WhoopleCreamCard {
                     Text("No chats yet. Ask Coach from the + menu to start a thread.")

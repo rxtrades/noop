@@ -27,7 +27,7 @@ struct WhoopleNotificationsView: View {
     }
 
     var body: some View {
-        WhoopleListPage("Notifications") {
+        WhoopleListPage(contextLine: "NOTIFICATIONS") {
             if items.isEmpty {
                 WhoopleCreamCard {
                     Text("No alerts right now. Reminders for move breaks, journal and wake backup show here when they are due.")
