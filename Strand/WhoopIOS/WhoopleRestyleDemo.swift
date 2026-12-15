@@ -18,6 +18,19 @@ enum WhoopleRestyleDemo {
     static let ringRecoveryPct = 67.0
     static let ringStrainDisplay = 17.3
 
+    #if DEBUG
+    static var dayScoreDemo: WhoopleDayScores.DemoRingValues? {
+        guard isActive else { return nil }
+        return WhoopleDayScores.DemoRingValues(
+            sleepPct: ringSleepPct,
+            recoveryPct: ringRecoveryPct,
+            strain: ringStrainDisplay
+        )
+    }
+    #else
+    static var dayScoreDemo: WhoopleDayScores.DemoRingValues? { nil }
+    #endif
+
     /// Food hero summary (mockup 03).
     static let demoCarbsG = 123.0
     static let demoSugarG = 16.2

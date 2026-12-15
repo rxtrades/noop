@@ -4,15 +4,27 @@ import StrandDesign
 import StrandAnalytics
 import WhoopStore
 
-/// WHOOP-inspired Sleep Performance detail (Mobbin 032/030/035).
+/// Restyled Sleep Performance detail (Whoople cream sheet + tick gauge).
 struct WhoopSleepDetailView: View {
     @EnvironmentObject private var repo: Repository
     @EnvironmentObject private var router: NavRouter
+    @Environment(\.colorScheme) private var colorScheme
 
-    @State private var day: DailyMetric?
-    @State private var sleepPerf: Double?
+    @State private var scores = WhoopleDayScores.Snapshot(
+        todayRow: nil,
+        sleepDay: nil,
+        recoveryDay: nil,
+        sleepPerf: nil,
+        recovery: nil,
+        strain: nil,
+        steps: nil,
+        sleepCarriedForward: false,
+        recoveryCarriedForward: false
+    )
     @State private var ringToken = 0
 
+    private var day: DailyMetric? { scores.sleepDay }
+    private var sleepPerf: Double? { scores.sleepPerf }
     private var fraction: Double { (sleepPerf ?? 0) / 100 }
     private var band: Int {
         guard let sleepPerf else { return -1 }
@@ -21,73 +33,83 @@ struct WhoopSleepDetailView: View {
         return 0
     }
 
-    var body: some View {
-        ScrollView {
-            VStack(spacing: 16) {
-                WhoopDetailHeroRing(
-                    fraction: fraction,
-                    displayValue: sleepPerf ?? 0,
-                    format: { sleepPerf == nil ? "—" : "\(Int($0.rounded()))" },
-                    accent: WhoopIOSDesign.sleepBlue,
-                    label: "Sleep Performance",
-                    valueSuffix: sleepPerf == nil ? nil : "%",
-                    legend: WhoopSleepBandLegend(activeBand: band),
-                    animationToken: ringToken
-                )
-
-                WhoopMetricsBeakCard {
-                    WhoopSleepBarRow(
-                        icon: "moon.fill",
-                        label: "HOURS VS. NEEDED",
-                        percent: hoursVsNeeded,
-                        band: bandFor(hoursVsNeeded)
-                    )
-                    sleepDivider
-                    WhoopSleepBarRow(
-                        icon: "arrow.triangle.2.circlepath",
-                        label: "SLEEP CONSISTENCY",
-                        percent: consistency,
-                        band: bandFor(consistency)
-                    )
-                    sleepDivider
-                    WhoopSleepBarRow(
-                        icon: "bed.double.fill",
-                        label: "SLEEP EFFICIENCY",
-                        percent: efficiency,
-                        band: bandFor(efficiency)
-                    )
-                    HStack(spacing: 14) {
-                        legendSwatch(WhoopIOSDesign.trendDown, "Poor")
-                        legendSwatch(WhoopIOSDesign.textTertiary, "Sufficient")
-                        legendSwatch(WhoopIOSDesign.recoveryGreen, "Optimal")
-                    }
-                    .padding(.vertical, 10)
-                    .frame(maxWidth: .infinity)
-                }
-                .padding(.horizontal, WhoopIOSDesign.pageMargin)
-
-                lastNightSection
-                    .padding(.horizontal, WhoopIOSDesign.pageMargin)
-
-                WhoopContributorsCard(title: "What shaped your sleep", items: contributors)
-                    .padding(.horizontal, WhoopIOSDesign.pageMargin)
-
-                WhoopCoachCard(message: coachMessage) {
-                    router.openCoach()
-                }
-                .padding(.horizontal, WhoopIOSDesign.pageMargin)
-            }
-            .padding(.bottom, 40)
+    private var contextLine: String {
+        if scores.sleepCarriedForward {
+            return "SLEEP · LAST NIGHT"
         }
-        .whoopPageBackground()
-        .whoopDetailNav(
-            miniFraction: fraction,
-            miniAccent: WhoopIOSDesign.sleepBlue,
-            miniValue: sleepPerf.map { "\(Int($0.rounded()))%" } ?? "—"
-        )
+        return "SLEEP · TODAY"
+    }
+
+    var body: some View {
+        WhoopleDetailScaffold(
+            contextLine: contextLine,
+            editorialLine: editorialLine,
+            deltaPill: weekDeltaPill
+        ) {
+            WhoopleTickGauge(
+                fraction: fraction,
+                valueText: sleepPerf.map { "\(Int($0.rounded()))" } ?? WhoopleRestyleCopy.noData,
+                label: "Sleep performance",
+                accent: WhoopleRestylePalette.ringSleep
+            )
+            .id(ringToken)
+        } content: {
+            statTiles
+            metricsCard
+            lastNightSection
+            WhoopleDetailContributorsCard(title: "What shaped your sleep", items: contributors)
+            WhoopleDetailCoachCard(message: coachMessage) {
+                router.openCoach()
+            }
+        }
         .task(id: repo.refreshSeq) {
-            await load()
+            await reload()
             ringToken += 1
+        }
+    }
+
+    private var statTiles: some View {
+        HStack(spacing: 12) {
+            WhoopleStatTile(
+                title: "Hours vs needed",
+                value: hoursVsNeeded.map { "\(Int($0.rounded()))%" } ?? WhoopleRestyleCopy.noData
+            )
+            WhoopleStatTile(
+                title: "Sleep efficiency",
+                value: efficiency.map { "\(Int($0.rounded()))%" } ?? WhoopleRestyleCopy.noData
+            )
+        }
+    }
+
+    private var metricsCard: some View {
+        WhoopleDetailMetricsCard {
+            WhoopleDetailSleepBarRow(
+                icon: "moon.fill",
+                label: "HOURS VS. NEEDED",
+                percent: hoursVsNeeded,
+                band: bandFor(hoursVsNeeded)
+            )
+            divider
+            WhoopleDetailSleepBarRow(
+                icon: "arrow.triangle.2.circlepath",
+                label: "SLEEP CONSISTENCY",
+                percent: consistency,
+                band: bandFor(consistency)
+            )
+            divider
+            WhoopleDetailSleepBarRow(
+                icon: "bed.double.fill",
+                label: "SLEEP EFFICIENCY",
+                percent: efficiency,
+                band: bandFor(efficiency)
+            )
+            HStack(spacing: 14) {
+                legendSwatch(Color(hex: "#D4835C"), "Poor")
+                legendSwatch(WhoopleRestylePalette.secondaryText(colorScheme).opacity(0.45), "Sufficient")
+                legendSwatch(WhoopleRestylePalette.ringStrain, "Optimal")
+            }
+            .padding(.vertical, 10)
+            .frame(maxWidth: .infinity)
         }
     }
 
@@ -96,7 +118,7 @@ struct WhoopSleepDetailView: View {
             HStack {
                 Text("Last Night's Sleep")
                     .font(WhoopType.title(20))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(WhoopleRestylePalette.primaryText(colorScheme))
                 Spacer()
                 Button { router.openAlarms() } label: {
                     HStack(spacing: 4) {
@@ -106,38 +128,38 @@ struct WhoopSleepDetailView: View {
                         Image(systemName: "pencil")
                             .font(.system(size: 11, weight: .semibold))
                     }
-                    .foregroundStyle(WhoopIOSDesign.textSecondary)
+                    .foregroundStyle(WhoopleRestylePalette.secondaryText(colorScheme))
                 }
                 .buttonStyle(.plain)
             }
 
-            WhoopCard {
+            WhoopleCreamCard {
                 VStack(alignment: .leading, spacing: 14) {
                     HStack {
                         Text("ASLEEP")
                             .font(WhoopType.caption())
-                            .foregroundStyle(WhoopIOSDesign.textSecondary)
+                            .foregroundStyle(WhoopleRestylePalette.secondaryText(colorScheme))
                         Spacer()
                         Text(asleepLabel)
                             .font(WhoopType.metric(22))
-                            .foregroundStyle(.white)
+                            .foregroundStyle(WhoopleRestylePalette.primaryText(colorScheme))
                             .monospacedDigit()
                     }
 
-                    WhoopHypnogramView(
+                    WhoopleDetailHypnogram(
                         deepMin: day?.deepMin ?? 0,
                         remMin: day?.remMin ?? 0,
                         lightMin: day?.lightMin ?? 0,
-                        awakeMin: awakeMinutes
+                        awakeMin: 0
                     )
 
                     if let efficiency {
-                        WhoopEfficiencyBar(efficiency: efficiency)
+                        WhoopleDetailEfficiencyBar(efficiency: efficiency)
                     }
                     if let d = day?.disturbances {
                         Text("\(d) disturbance\(d == 1 ? "" : "s") logged")
                             .font(WhoopType.caption(12))
-                            .foregroundStyle(WhoopIOSDesign.textSecondary)
+                            .foregroundStyle(WhoopleRestylePalette.secondaryText(colorScheme))
                     }
                 }
             }
@@ -145,12 +167,9 @@ struct WhoopSleepDetailView: View {
     }
 
     private var asleepLabel: String {
-        guard let mins = day?.totalSleepMin else { return "—" }
+        guard let mins = day?.totalSleepMin else { return WhoopleRestyleCopy.noData }
         return String(format: "%d:%02d", Int(mins) / 60, Int(mins) % 60)
     }
-
-    /// No time-in-bed is stored, so the hypnogram shows only the stages we have.
-    private var awakeMinutes: Double { 0 }
 
     private var needMinutes: Double { Double(WindDownNudge.sleepNeedMinutes) }
 
@@ -159,7 +178,6 @@ struct WhoopSleepDetailView: View {
         return min(100, asleep / needMinutes * 100)
     }
 
-    /// 1 − coefficient of variation of the last 7 nights' totals; nil until three nights exist.
     private var consistency: Double? {
         let recent = repo.days.suffix(7).compactMap(\.totalSleepMin).filter { $0 > 0 }
         guard recent.count >= 3 else { return nil }
@@ -170,6 +188,29 @@ struct WhoopSleepDetailView: View {
 
     private var efficiency: Double? {
         WhoopleSleepPlanner.normalizedEfficiency([day?.efficiency]).map { $0 * 100 }
+    }
+
+    private var weekDeltaPill: String? {
+        guard let sleepPerf else { return nil }
+        let prior = repo.days.suffix(8).dropLast().compactMap { AnalyticsEngine.Rest.composite(daily: $0) }
+        guard prior.count >= 3 else { return nil }
+        let mean = prior.reduce(0, +) / Double(prior.count)
+        let delta = sleepPerf - mean
+        let sign = delta >= 0 ? "+" : ""
+        return String(format: "%@%.1f vs. recent nights", sign, delta)
+    }
+
+    private var editorialLine: String? {
+        guard let sleepPerf else {
+            return String(localized: "Wear \(WhoopleBranding.displayName) overnight to unlock Sleep Performance.")
+        }
+        if sleepPerf >= 85 {
+            return String(localized: "Last night delivered strong sleep performance. Keep the same bedtime window tonight.")
+        }
+        if sleepPerf >= 70 {
+            return String(localized: "Sleep was solid. A slightly earlier wind-down could push Hours vs Needed into Optimal.")
+        }
+        return String(localized: "Sleep landed short of need. Protect tonight's bedtime and ease late strain.")
     }
 
     private var contributors: [WhoopContributor] {
@@ -189,12 +230,12 @@ struct WhoopSleepDetailView: View {
             list.append(.init(name: "Hours vs needed", valueText: hm(asleep), detail: "Need \(hm(needMinutes))",
                               score: WhoopleContributors.score(value: asleep, baseline: needMinutes, higherIsBetter: true)))
         } else {
-            list.append(.init(name: "Hours vs needed", valueText: "—", detail: "No sleep recorded", score: nil))
+            list.append(.init(name: "Hours vs needed", valueText: WhoopleRestyleCopy.noData, detail: "No sleep recorded", score: nil))
         }
-        list.append(.init(name: "Consistency", valueText: consistency.map { "\(Int($0.rounded()))%" } ?? "—",
+        list.append(.init(name: "Consistency", valueText: consistency.map { "\(Int($0.rounded()))%" } ?? WhoopleRestyleCopy.noData,
                           detail: consistency == nil ? "Needs 3 nights" : "Last 7 nights",
                           score: consistency.map { $0 / 100 }))
-        list.append(.init(name: "Efficiency", valueText: efficiency.map { "\(Int($0.rounded()))%" } ?? "—",
+        list.append(.init(name: "Efficiency", valueText: efficiency.map { "\(Int($0.rounded()))%" } ?? WhoopleRestyleCopy.noData,
                           detail: efficiency == nil ? "Not reported by this source" : "Target 90%",
                           score: efficiency.map { WhoopleContributors.score(value: $0, baseline: 90, higherIsBetter: true) }))
         list.append(.vsBaseline(name: "Deep + REM", value: restorative, baseline: avg { d in
@@ -213,21 +254,12 @@ struct WhoopSleepDetailView: View {
     }
 
     private var coachMessage: String {
-        if let sleepPerf {
-            if sleepPerf >= 85 {
-                return String(localized: "Strong sleep performance. Keep the same bedtime window to lock in recovery.")
-            }
-            if sleepPerf >= 70 {
-                return String(localized: "Decent sleep — a slightly earlier wind-down could push Hours vs Needed into Optimal.")
-            }
-            return String(localized: "Sleep was short of need. Protect tonight's bedtime and cut late strain.")
-        }
-        return String(localized: "Wear \(WhoopleBranding.displayName) to sleep to unlock Sleep Performance.")
+        editorialLine ?? String(localized: "Ask Coach how to tighten your sleep routine.")
     }
 
-    private var sleepDivider: some View {
+    private var divider: some View {
         Rectangle()
-            .fill(WhoopIOSDesign.cardBorder)
+            .fill(WhoopleRestylePalette.secondaryText(colorScheme).opacity(0.15))
             .frame(height: 0.5)
             .padding(.leading, 44)
     }
@@ -237,21 +269,19 @@ struct WhoopSleepDetailView: View {
             Capsule().fill(color).frame(width: 14, height: 3)
             Text(title)
                 .font(WhoopType.caption(10))
-                .foregroundStyle(WhoopIOSDesign.textSecondary)
+                .foregroundStyle(WhoopleRestylePalette.secondaryText(colorScheme))
         }
     }
 
-    private func load() async {
-        // Demo seed can land after first paint — prefer any day with sleep minutes.
+    private func reload() async {
+        await repo.refresh()
         let key = Repository.localDayKey(Repository.logicalDay(Date()))
-        let candidate = repo.today
-            ?? repo.days.first(where: { $0.day == key })
-            ?? repo.days.last(where: { $0.totalSleepMin != nil })
-            ?? repo.days.last
-        day = candidate
-        if let day {
-            sleepPerf = AnalyticsEngine.Rest.composite(daily: day)
-        }
+        scores = WhoopleDayScores.resolve(
+            days: repo.days,
+            today: repo.today,
+            todayKey: key,
+            demo: WhoopleRestyleDemo.dayScoreDemo
+        )
     }
 }
 

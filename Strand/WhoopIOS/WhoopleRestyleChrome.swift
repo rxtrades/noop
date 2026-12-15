@@ -153,7 +153,7 @@ enum WhoopleRestylePalette {
     }
     static let glassRadius: CGFloat = 25
 
-    static let sheetTopRadius: CGFloat = 34
+    static let sheetTopRadius: CGFloat = 36
 
     static func canvasBackground(_ scheme: ColorScheme) -> Color {
         scheme == .dark ? duskInk : cream
@@ -313,37 +313,22 @@ private struct WhoopleClearGlassModifier<S: InsettableShape>: ViewModifier {
             )
             content
                 .background {
-                    if heroEdgeHighlight, colorScheme == .light {
-                        ZStack {
-                            shape.fill(WhoopleRestylePalette.heroGlassWarmSandSoft.opacity(0.55))
-                            shape.fill(WhoopleRestylePalette.heroGlassWarmSandLight.opacity(0.14))
-                        }
+                    if heroEdgeHighlight {
+                        shape.fill(Color.white.opacity(0.15))
                     }
                 }
                 .glassEffect(glass, in: shape)
                 .overlay {
                     if heroEdgeHighlight {
-                        shape.stroke(Color.white.opacity(0.55), lineWidth: 0.5)
+                        shape.stroke(Color.white.opacity(0.20), lineWidth: 1)
                     }
                 }
         } else {
             content.background {
                 if heroEdgeHighlight {
-                    if colorScheme == .light {
-                        shape
-                            .fill(.ultraThinMaterial.opacity(0.12))
-                            .background {
-                                ZStack {
-                                    shape.fill(WhoopleRestylePalette.heroGlassWarmSandSoft.opacity(0.55))
-                                    shape.fill(WhoopleRestylePalette.heroGlassWarmSandLight.opacity(0.14))
-                                }
-                            }
-                            .overlay(shape.stroke(Color.white.opacity(0.55), lineWidth: 0.5))
-                    } else {
-                        shape
-                            .fill(.ultraThinMaterial.opacity(0.35))
-                            .overlay(shape.stroke(Color.white.opacity(0.55), lineWidth: 0.5))
-                    }
+                    shape
+                        .fill(Color.white.opacity(0.15))
+                        .overlay(shape.stroke(Color.white.opacity(0.20), lineWidth: 1))
                 } else {
                     shape
                         .fill(.ultraThinMaterial)
@@ -356,9 +341,8 @@ private struct WhoopleClearGlassModifier<S: InsettableShape>: ViewModifier {
 
     @available(iOS 26.0, *)
     private func whoopleClearGlassStyle(interactive: Bool, legibilityTint: Bool, heroEdgeHighlight: Bool) -> Glass {
-        if heroEdgeHighlight, colorScheme == .light {
-            let warm = Glass.clear.tint(WhoopleRestylePalette.heroGlassWarmSand.opacity(0.45))
-            return interactive ? warm.interactive() : warm
+        if heroEdgeHighlight {
+            return interactive ? Glass.clear.interactive() : Glass.clear
         }
         if legibilityTint {
             return interactive
@@ -563,13 +547,17 @@ struct WhoopleCreamSheet<Content: View>: View {
             .padding(.horizontal, 20)
             .padding(.top, topPadding)
             .padding(.bottom, 28)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background {
-                WhoopleRestylePalette.sheetBackground(colorScheme)
-                    .clipShape(shape)
-                    .ignoresSafeArea(edges: .bottom)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            .background(alignment: .top) {
+                ZStack(alignment: .top) {
+                    WhoopleRestylePalette.sheetBackground(colorScheme)
+                        .ignoresSafeArea(edges: .bottom)
+                    shape
+                        .fill(WhoopleRestylePalette.sheetBackground(colorScheme))
+                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+                        .ignoresSafeArea(edges: .bottom)
+                }
             }
-            .clipShape(shape)
             .shadow(
                 color: Color.black.opacity(showsHomeLiftShadow ? 0.18 : 0),
                 radius: showsHomeLiftShadow ? 20 : 0,
@@ -1131,7 +1119,14 @@ struct WhoopleRestyleTabScaffold<Hero: View, Sheet: View>: View {
 
     private var stackedHeroSheetBody: some View {
         ZStack(alignment: .top) {
-            WhoopleHeroBackground().ignoresSafeArea()
+            WhoopleRestylePalette.canvasBackground(colorScheme).ignoresSafeArea()
+            VStack(spacing: 0) {
+                WhoopleHeroBackground()
+                    .frame(height: 380)
+                    .frame(maxWidth: .infinity)
+                    .ignoresSafeArea(edges: .top)
+                Spacer(minLength: 0)
+            }
             VStack(spacing: WhoopleRestyleLayout.cardStackSpacing) {
                 Text(title)
                     .font(WhoopType.title(28))
@@ -1148,6 +1143,7 @@ struct WhoopleRestyleTabScaffold<Hero: View, Sheet: View>: View {
                     scaffoldScrollSheet
                 }
                 .frame(maxHeight: .infinity)
+                .ignoresSafeArea(edges: .bottom)
             }
         }
     }
@@ -1162,7 +1158,14 @@ struct WhoopleRestyleTabScaffold<Hero: View, Sheet: View>: View {
                 return max(320, geo.size.height - titleBlock - tabBarInset)
             }()
             ZStack(alignment: .top) {
-                WhoopleHeroBackground().ignoresSafeArea()
+                WhoopleRestylePalette.canvasBackground(colorScheme).ignoresSafeArea()
+                VStack(spacing: 0) {
+                    WhoopleHeroBackground()
+                        .frame(height: min(geo.size.height * (reserveHeroBand ? 0.38 : 0.48), 400))
+                        .frame(maxWidth: .infinity)
+                        .ignoresSafeArea(edges: .top)
+                    Spacer(minLength: 0)
+                }
 
                 VStack(spacing: 0) {
                     Text(title)
@@ -1187,6 +1190,7 @@ struct WhoopleRestyleTabScaffold<Hero: View, Sheet: View>: View {
                         scaffoldScrollSheet
                     }
                     .frame(height: sheetHeight)
+                    .ignoresSafeArea(edges: .bottom)
                 }
             }
         }

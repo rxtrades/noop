@@ -17,8 +17,17 @@ struct WhoopleRestyleHomeView: View {
     @AppStorage(UnitPrefs.effortScaleKey) private var effortScaleRaw = EffortScale.whoop.rawValue
 
     @ObservedObject private var food = FoodLogController.shared
-    @State private var displayDay: DailyMetric?
-    @State private var restScore: Double?
+    @State private var scores = WhoopleDayScores.Snapshot(
+        todayRow: nil,
+        sleepDay: nil,
+        recoveryDay: nil,
+        sleepPerf: nil,
+        recovery: nil,
+        strain: nil,
+        steps: nil,
+        sleepCarriedForward: false,
+        recoveryCarriedForward: false
+    )
     @State private var showSettings = false
     @State private var captureSource: FoodCaptureSource?
     @State private var showMoveBreak = false
@@ -48,26 +57,12 @@ struct WhoopleRestyleHomeView: View {
         return String(c).uppercased()
     }
 
-    private var resolvedSleepPerf: Double? {
-        if WhoopleRestyleDemo.isActive { return WhoopleRestyleDemo.ringSleepPct }
-        if let p = restScore ?? displayDay.flatMap({ AnalyticsEngine.Rest.composite(daily: $0) }) { return p }
-        return nil
-    }
-
-    private var resolvedRecovery: Double? {
-        if WhoopleRestyleDemo.isActive { return WhoopleRestyleDemo.ringRecoveryPct }
-        if let r = displayDay?.recovery { return r }
-        return nil
-    }
-
-    private var resolvedStrainStored: Double? {
-        if WhoopleRestyleDemo.isActive { return WhoopleRestyleDemo.ringStrainDisplay }
-        if let s = displayDay?.strain { return s }
-        return nil
-    }
+    private var resolvedSleepPerf: Double? { scores.sleepPerf }
+    private var resolvedRecovery: Double? { scores.recovery }
+    private var resolvedStrainStored: Double? { scores.strain }
 
     private func strainRingFraction(for value: Double) -> Double {
-        if WhoopleRestyleDemo.isActive || displayDay?.strain == nil {
+        if scores.strain == nil {
             return WhoopleStrain.fraction(whoopScale: value)
         }
         return WhoopleStrain.fraction(stored: value)
@@ -90,15 +85,15 @@ struct WhoopleRestyleHomeView: View {
         return (flags, "")
     }
 
-    private let sheetGapBelowLogMeal: CGFloat = 16
-
     var body: some View {
-        VStack(spacing: sheetGapBelowLogMeal) {
-            heroColumn
-                .zIndex(1)
-            insightsSheet
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .zIndex(0)
+        ZStack(alignment: .top) {
+            WhoopleHeroBackground().ignoresSafeArea()
+            VStack(spacing: 0) {
+                heroColumn
+                insightsSheet
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .offset(y: -12)
+            }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(WhoopleRestylePalette.canvasBackground(colorScheme).ignoresSafeArea())
@@ -137,11 +132,8 @@ struct WhoopleRestyleHomeView: View {
         }
         .padding(.horizontal, 14)
         .padding(.top, 4)
+        .padding(.bottom, 12)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background {
-            WhoopleHeroBackground()
-                .ignoresSafeArea(edges: .top)
-        }
     }
 
     private var topChrome: some View {
@@ -431,31 +423,17 @@ struct WhoopleRestyleHomeView: View {
 
     @ViewBuilder private var sleepDestination: some View { WhoopSleepDetailView() }
 
-    private var recoveryDestination: some View {
-        WhoopRecoveryDetailView(
-            recovery: displayDay?.recovery,
-            hrv: displayDay?.avgHrv,
-            rhr: displayDay?.restingHr,
-            respRate: displayDay?.respRateBpm,
-            sleepPerf: restScore ?? displayDay.flatMap { AnalyticsEngine.Rest.composite(daily: $0) },
-            hrvBaseline: repo.chargeBaselines?.hrv.baseline,
-            rhrBaseline: repo.chargeBaselines.map { Int($0.restingHR.baseline.rounded()) },
-            respBaseline: repo.chargeBaselines?.resp.baseline,
-            sleepBaseline: nil
-        )
-    }
-
-    private var strainDestination: some View {
-        WhoopStrainDetailView(strain: displayDay?.strain, steps: displayDay?.steps)
-    }
+    private var recoveryDestination: some View { WhoopRecoveryDetailView() }
+    private var strainDestination: some View { WhoopStrainDetailView() }
 
     private func load() async {
         await repo.refresh()
-        let key = todayKey
-        displayDay = repo.days.first { $0.day == key } ?? repo.today
-        if let d = displayDay {
-            restScore = AnalyticsEngine.Rest.composite(daily: d)
-        }
+        scores = WhoopleDayScores.resolve(
+            days: repo.days,
+            today: repo.today,
+            todayKey: todayKey,
+            demo: WhoopleRestyleDemo.dayScoreDemo
+        )
         if WhoopleRestyleDemo.isActive, carbTarget <= 0 {
             carbTarget = 150
         }

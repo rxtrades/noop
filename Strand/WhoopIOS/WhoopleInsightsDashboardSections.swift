@@ -16,7 +16,17 @@ struct WhoopleInsightsDashboardSections: View {
 
     @State private var displayDay: DailyMetric?
     @State private var vitalsDay: DailyMetric?
-    @State private var restScore: Double?
+    @State private var scores = WhoopleDayScores.Snapshot(
+        todayRow: nil,
+        sleepDay: nil,
+        recoveryDay: nil,
+        sleepPerf: nil,
+        recovery: nil,
+        strain: nil,
+        steps: nil,
+        sleepCarriedForward: false,
+        recoveryCarriedForward: false
+    )
     @State private var todayWorkouts: [WorkoutRow] = []
     @State private var stressLevelValue: Double?
     @State private var stressHours: [Double?] = []
@@ -44,19 +54,16 @@ struct WhoopleInsightsDashboardSections: View {
                 cards.append((title, body))
             }
         }
-        if let sleep = restScore ?? displayDay.flatMap({ AnalyticsEngine.Rest.composite(daily: $0) }), sleep >= 80 {
+        if let sleep = scores.sleepPerf, sleep >= 80 {
             cards.append((String(localized: "Solid sleep performance"),
                           String(localized: "Last night's sleep performance hit \(Int(sleep.rounded()))%. Keep the same bedtime window tonight.")))
         }
         return cards
     }
 
-    private var sleepFraction: Double {
-        let perf = restScore ?? displayDay.flatMap { AnalyticsEngine.Rest.composite(daily: $0) }
-        return (perf ?? 0) / 100
-    }
-    private var recoveryFraction: Double { (displayDay?.recovery ?? 0) / 100 }
-    private var strainFraction: Double { WhoopleStrain.fraction(stored: displayDay?.strain) }
+    private var sleepFraction: Double { (scores.sleepPerf ?? 0) / 100 }
+    private var recoveryFraction: Double { (scores.recovery ?? 0) / 100 }
+    private var strainFraction: Double { WhoopleStrain.fraction(stored: scores.strain) }
 
     var body: some View {
         VStack(alignment: .leading, spacing: WhoopleRestyleLayout.cardStackSpacing) {
@@ -99,7 +106,7 @@ struct WhoopleInsightsDashboardSections: View {
     // MARK: - Rings
 
     private var sleepRing: some View {
-        let perf = restScore ?? displayDay.flatMap { AnalyticsEngine.Rest.composite(daily: $0) }
+        let perf = scores.sleepPerf
         let has = perf != nil
         return WhoopleRestyleRingColumn(
             label: "Sleep",
@@ -113,7 +120,7 @@ struct WhoopleInsightsDashboardSections: View {
     }
 
     private var recoveryRing: some View {
-        let rec = displayDay?.recovery
+        let rec = scores.recovery
         let has = rec != nil
         return WhoopleRestyleRingColumn(
             label: "Recovery",
@@ -127,7 +134,7 @@ struct WhoopleInsightsDashboardSections: View {
     }
 
     private var strainRing: some View {
-        let strain = displayDay?.strain
+        let strain = scores.strain
         let has = strain != nil
         return WhoopleRestyleRingColumn(
             label: "Strain",
@@ -139,30 +146,8 @@ struct WhoopleInsightsDashboardSections: View {
         )
     }
 
-    private var recoveryDestination: some View {
-        WhoopRecoveryDetailView(
-            recovery: displayDay?.recovery,
-            hrv: displayDay?.avgHrv ?? vitalsDay?.avgHrv,
-            rhr: displayDay?.restingHr ?? vitalsDay?.restingHr,
-            respRate: displayDay?.respRateBpm ?? vitalsDay?.respRateBpm,
-            sleepPerf: restScore ?? displayDay.flatMap { AnalyticsEngine.Rest.composite(daily: $0) },
-            hrvBaseline: repo.chargeBaselines?.hrv.baseline,
-            rhrBaseline: repo.chargeBaselines.map { Int($0.restingHR.baseline.rounded()) },
-            respBaseline: repo.chargeBaselines?.resp.baseline,
-            sleepBaseline: nil
-        )
-    }
-
-    private var strainDestination: some View {
-        WhoopStrainDetailView(
-            strain: displayDay?.strain,
-            steps: displayDay?.steps,
-            hrZoneMinutes: nil,
-            hrZone45Minutes: nil,
-            strengthMinutes: nil,
-            stepsBaseline: stepsAverage
-        )
-    }
+    private var recoveryDestination: some View { WhoopRecoveryDetailView() }
+    private var strainDestination: some View { WhoopStrainDetailView() }
 
     private var stepsAverage: Int? {
         let v = repo.days.suffix(14).compactMap(\.steps)
@@ -482,9 +467,16 @@ struct WhoopleInsightsDashboardSections: View {
 
     private func load() async {
         let selectedDayKey = todayKey
-        displayDay = repo.days.first(where: { $0.day == selectedDayKey }) ?? repo.today
+        scores = WhoopleDayScores.resolve(
+            days: repo.days,
+            today: repo.today,
+            todayKey: selectedDayKey,
+            demo: WhoopleRestyleDemo.dayScoreDemo
+        )
+        displayDay = scores.todayRow
+            ?? repo.days.first(where: { $0.day == selectedDayKey })
+            ?? repo.today
         vitalsDay = Repository.lastVitalsDay(days: repo.days, todayKey: selectedDayKey)
-        restScore = displayDay.flatMap { AnalyticsEngine.Rest.composite(daily: $0) }
         insightIndex = 0
 
         let rows = await repo.workoutRows(days: 14)
