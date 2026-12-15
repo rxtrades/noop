@@ -342,7 +342,7 @@ struct WhoopAboutView: View {
         }
     }
 
-  @ViewBuilder private func aboutCard<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
+    @ViewBuilder private func aboutCard<Content: View>(@ViewBuilder content: @escaping () -> Content) -> some View {
         if whoopleRestyleActive {
             WhoopleCreamCard(content: content)
         } else {
