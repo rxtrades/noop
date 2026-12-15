@@ -33,10 +33,9 @@ struct WhoopleRestyleScreenshotHost<Content: View>: View {
                 content()
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .environment(\.whoopleTabBarBottomInset, quickAddOpen ? 0 : tabBarInset)
-                    .task(id: scrollInsightsToDashboard) {
+                    .onAppear {
                         guard scrollInsightsToDashboard else { return }
-                        try? await Task.sleep(nanoseconds: 1_200_000_000)
-                        NotificationCenter.default.post(name: .whoopleInsightsScrollToDashboard, object: nil)
+                        WhoopleInsightsNavigation.requestScroll(to: WhoopleInsightsNavigation.ringsAnchorID)
                     }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)

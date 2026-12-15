@@ -60,10 +60,9 @@ struct WhoopleInsightsDashboardSections: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: WhoopleRestyleLayout.cardStackSpacing) {
-            Color.clear.frame(height: 1).id("insightsDashboard")
-
             WhoopleSectionHeader(title: "Today's rings")
                 .padding(.top, WhoopleRestyleLayout.sectionHeaderTop)
+                .id(WhoopleInsightsNavigation.ringsAnchorID)
 
             WhoopleCreamCard {
                 HStack(alignment: .top, spacing: 8) {
@@ -106,7 +105,7 @@ struct WhoopleInsightsDashboardSections: View {
             label: "Sleep",
             fraction: has ? (perf! / 100) : 0,
             displayValue: perf ?? 0,
-            format: { has ? "\(Int($0.rounded()))" : "—" },
+            format: { has ? "\(Int($0.rounded()))" : WhoopleRestyleCopy.noData },
             accent: WhoopleRestylePalette.ringSleep,
             valueSuffix: has ? "%" : nil,
             animationToken: ringAnimationToken
@@ -120,7 +119,7 @@ struct WhoopleInsightsDashboardSections: View {
             label: "Recovery",
             fraction: has ? (rec! / 100) : 0,
             displayValue: rec ?? 0,
-            format: { has ? "\(Int($0.rounded()))" : "—" },
+            format: { has ? "\(Int($0.rounded()))" : WhoopleRestyleCopy.noData },
             accent: WhoopleRestylePalette.ringRecovery,
             valueSuffix: has ? "%" : nil,
             animationToken: ringAnimationToken
@@ -134,7 +133,7 @@ struct WhoopleInsightsDashboardSections: View {
             label: "Strain",
             fraction: has ? WhoopleStrain.fraction(stored: strain) : 0,
             displayValue: strain ?? 0,
-            format: { has ? UnitFormatter.effortDisplay($0, scale: effortScale) : "—" },
+            format: { has ? UnitFormatter.effortDisplay($0, scale: effortScale) : WhoopleRestyleCopy.noData },
             accent: WhoopleRestylePalette.ringStrain,
             animationToken: ringAnimationToken
         )
@@ -386,19 +385,19 @@ struct WhoopleInsightsDashboardSections: View {
 
         return [
             DashRow(id: "rhr", metricKey: "rhr", icon: "heart.fill", title: "RESTING HEART RATE",
-                    value: rhr.map { "\($0) bpm" } ?? "—",
+                    value: rhr.map { "\($0) bpm" } ?? WhoopleRestyleCopy.noData,
                     baseline: rhrBase.map { "Baseline \($0) bpm" },
                     trend: trend(current: rhr.map(Double.init), baseline: rhrBase.map(Double.init), higherIsBetter: false)),
             DashRow(id: "steps", metricKey: "steps", icon: "figure.walk", title: "STEPS",
-                    value: steps.map { Self.intFormatter.string(from: NSNumber(value: $0)) ?? "\($0)" } ?? "—",
+                    value: steps.map { Self.intFormatter.string(from: NSNumber(value: $0)) ?? "\($0)" } ?? WhoopleRestyleCopy.noData,
                     baseline: "Goal \(Self.intFormatter.string(from: NSNumber(value: stepGoal)) ?? "\(stepGoal)")",
                     trend: trend(current: steps.map(Double.init), baseline: Double(stepGoal), higherIsBetter: true)),
             DashRow(id: "hrv", metricKey: "hrv", icon: "waveform.path.ecg", title: "HEART RATE VARIABILITY",
-                    value: hrv.map { "\(Int($0.rounded())) ms" } ?? "—",
+                    value: hrv.map { "\(Int($0.rounded())) ms" } ?? WhoopleRestyleCopy.noData,
                     baseline: hrvBase.map { "Baseline \(Int($0.rounded())) ms" },
                     trend: trend(current: hrv, baseline: hrvBase, higherIsBetter: true)),
             DashRow(id: "kcal", metricKey: "energy_kcal", icon: "flame.fill", title: "CALORIES",
-                    value: kcal.map { Self.intFormatter.string(from: NSNumber(value: Int($0.rounded()))) ?? "\(Int($0))" } ?? "—",
+                    value: kcal.map { Self.intFormatter.string(from: NSNumber(value: Int($0.rounded()))) ?? "\(Int($0))" } ?? WhoopleRestyleCopy.noData,
                     baseline: kcalAvg.map { "14-day avg \(Self.intFormatter.string(from: NSNumber(value: Int($0.rounded()))) ?? "\(Int($0))")" },
                     trend: trend(current: kcal, baseline: kcalAvg, higherIsBetter: true)),
         ]

@@ -21,8 +21,25 @@ enum WhoopleRestyleLayout {
     static let sheetCardBorder = Color(hex: "#DAD5CB")
 }
 
-extension Notification.Name {
-    static let whoopleInsightsScrollToDashboard = Notification.Name("whoopleInsightsScrollToDashboard")
+/// Cross-tab pending scroll into Insights (survives tab switch; consumed when the sheet scroll view appears).
+enum WhoopleInsightsNavigation {
+    private static let targetKey = "whoople.insights.scrollTarget"
+    private static let tokenKey = "whoople.insights.scrollToken"
+
+    static let ringsAnchorID = "insightsRings"
+
+    static var scrollToken: Int { UserDefaults.standard.integer(forKey: tokenKey) }
+
+    static func requestScroll(to anchorID: String) {
+        UserDefaults.standard.set(anchorID, forKey: targetKey)
+        UserDefaults.standard.set(scrollToken + 1, forKey: tokenKey)
+    }
+
+    static func consumePendingTarget() -> String? {
+        guard let id = UserDefaults.standard.string(forKey: targetKey), !id.isEmpty else { return nil }
+        UserDefaults.standard.removeObject(forKey: targetKey)
+        return id
+    }
 }
 
 private struct WhoopleSelectMainTabKey: EnvironmentKey {
@@ -1027,10 +1044,51 @@ struct WhoopleRestyleTabScaffold<Hero: View, Sheet: View>: View {
     var strongTabBarMask: Bool = false
     /// When false, the cream sheet grows to fill the tab (compact hero band only).
     var reserveHeroBand: Bool = true
+    /// Title + hero stacked above the sheet with ~10pt gap (Health, Insights). Avoids a large empty hero band.
+    var usesStackedHeroSheet: Bool = false
     @ViewBuilder var hero: () -> Hero
     @ViewBuilder var sheet: () -> Sheet
 
+    @AppStorage("whoople.insights.scrollToken") private var insightsScrollToken = 0
+
     var body: some View {
+        Group {
+            if usesStackedHeroSheet {
+                stackedHeroSheetBody
+            } else {
+                overlayHeroSheetBody
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(WhoopleRestylePalette.canvasBackground(colorScheme).ignoresSafeArea())
+        .modifier(WhoopleTabScaffoldBarVeil(strong: strongTabBarMask))
+        .toolbar(.hidden, for: .navigationBar)
+    }
+
+    private var stackedHeroSheetBody: some View {
+        ZStack(alignment: .top) {
+            WhoopleHeroBackground().ignoresSafeArea()
+            VStack(spacing: WhoopleRestyleLayout.cardStackSpacing) {
+                Text(title)
+                    .font(WhoopType.title(28))
+                    .foregroundStyle(.white)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, 20)
+                    .padding(.top, 8)
+                    .padding(.bottom, 4)
+
+                hero()
+                    .padding(.horizontal, 14)
+
+                WhoopleCreamSheet(topPadding: 12) {
+                    scaffoldScrollSheet
+                }
+                .frame(maxHeight: .infinity)
+            }
+        }
+    }
+
+    private var overlayHeroSheetBody: some View {
         GeometryReader { geo in
             let titleBlock: CGFloat = 52
             let sheetHeight: CGFloat = {
@@ -1062,30 +1120,39 @@ struct WhoopleRestyleTabScaffold<Hero: View, Sheet: View>: View {
                 VStack {
                     Spacer(minLength: reserveHeroBand ? 0 : titleBlock)
                     WhoopleCreamSheet {
-                        ScrollViewReader { proxy in
-                            ScrollView {
-                                VStack(alignment: .leading, spacing: WhoopleRestyleLayout.cardStackSpacing) {
-                                    sheet()
-                                }
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                            }
-                            .scrollIndicators(.hidden)
-                            .onReceive(NotificationCenter.default.publisher(for: .whoopleInsightsScrollToDashboard)) { _ in
-                                withAnimation(.easeOut(duration: 0.45)) {
-                                    proxy.scrollTo("insightsDashboard", anchor: .top)
-                                }
-                            }
-                        }
-                        .modifier(WhoopleTabScaffoldScrollClearance(strong: strongTabBarMask))
+                        scaffoldScrollSheet
                     }
                     .frame(height: sheetHeight)
                 }
             }
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(WhoopleRestylePalette.canvasBackground(colorScheme).ignoresSafeArea())
-        .modifier(WhoopleTabScaffoldBarVeil(strong: strongTabBarMask))
-        .toolbar(.hidden, for: .navigationBar)
+    }
+
+    private var scaffoldScrollSheet: some View {
+        ScrollViewReader { proxy in
+            ScrollView {
+                VStack(alignment: .leading, spacing: WhoopleRestyleLayout.cardStackSpacing) {
+                    sheet()
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .scrollIndicators(.hidden)
+            .onAppear { consumePendingInsightsScroll(using: proxy) }
+            .onChange(of: insightsScrollToken) { _, _ in
+                consumePendingInsightsScroll(using: proxy)
+            }
+        }
+        .modifier(WhoopleTabScaffoldScrollClearance(strong: strongTabBarMask))
+    }
+
+    private func consumePendingInsightsScroll(using proxy: ScrollViewProxy) {
+        guard let anchor = WhoopleInsightsNavigation.consumePendingTarget() else { return }
+        Task { @MainActor in
+            try? await Task.sleep(nanoseconds: 150_000_000)
+            withAnimation(.easeOut(duration: 0.45)) {
+                proxy.scrollTo(anchor, anchor: .top)
+            }
+        }
     }
 }
 
@@ -1137,10 +1204,19 @@ struct WhoopleCreamCard<Content: View>: View {
 }
 
 enum WhoopleRestyleCopy {
+    static let noData = "No data"
+
     static func title(_ scheme: ColorScheme) -> Color { WhoopleRestylePalette.primaryText(scheme) }
     static func body(_ scheme: ColorScheme) -> Color { WhoopleRestylePalette.secondaryText(scheme) }
     static func caps(_ scheme: ColorScheme) -> Color {
         scheme == .dark ? Color.white.opacity(0.72) : WhoopleRestylePalette.secondary
+    }
+}
+
+extension View {
+    /// Settings and other non-Health scroll roots above the floating tab bar (92pt).
+    func whoopleScrollFloatingTabBarClearance() -> some View {
+        contentMargins(.bottom, 92, for: .scrollContent)
     }
 }
 

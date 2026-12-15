@@ -269,7 +269,7 @@ struct WhoopleRestyleHomeView: View {
             label: label,
             fraction: 0,
             displayValue: 0,
-            format: { _ in "—" },
+            format: { _ in WhoopleRestyleCopy.noData },
             accent: accent,
             valueSuffix: nil,
             onHeroGlass: true
@@ -391,7 +391,7 @@ struct WhoopleRestyleHomeView: View {
 
     private var dashboardsChip: some View {
         Button {
-            NotificationCenter.default.post(name: .whoopleInsightsScrollToDashboard, object: nil)
+            WhoopleInsightsNavigation.requestScroll(to: WhoopleInsightsNavigation.ringsAnchorID)
             whoopleSelectMainTab?(2)
         } label: {
             WhoopleCreamCard {

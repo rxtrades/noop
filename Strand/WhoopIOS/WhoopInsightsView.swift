@@ -33,36 +33,14 @@ struct WhoopInsightsView: View {
         WhoopleRestyleTabScaffold(
             title: "Insights",
             strongTabBarMask: true,
-            reserveHeroBand: false
+            usesStackedHeroSheet: true
         ) {
             EmptyView()
         } sheet: {
-            if let line = heroMoverLine {
-                WhoopleCreamCard {
-                    VStack(alignment: .leading, spacing: 8) {
-                        Text("What moves you")
-                            .font(WhoopType.labelCaps())
-                            .tracking(WhoopType.labelTracking)
-                            .textCase(.uppercase)
-                            .foregroundStyle(WhoopleRestylePalette.secondaryText(colorScheme))
-                        Text(line)
-                            .font(WhoopType.cardTitle(17))
-                            .foregroundStyle(WhoopleRestyleCopy.title(colorScheme))
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                }
-            }
-            WhoopWeeklyReportCard()
-            moversSection
-            NavigationLink { WeeklyDigestView() } label: {
-                linkRow("Full week in review", "Monday-to-Sunday digest", "calendar")
-            }
-            .buttonStyle(.plain)
-            NavigationLink { WhoopWeeklyTrendsView() } label: {
-                linkRow("Trends", "Week, month and year vs previous", "chart.line.uptrend.xyaxis")
-            }
-            .buttonStyle(.plain)
-            WhoopleInsightsDashboardSections()
+            WhoopInsightsSheetStack(
+                heroMoverLine: heroMoverLine,
+                moversSection: AnyView(moversSection)
+            )
         }
         .task(id: repo.refreshSeq) {
             await vm.load(repo: repo)
@@ -217,6 +195,78 @@ struct WhoopInsightsView: View {
     }
 }
 
+/// Single scroll column for the Insights cream sheet (avoids ViewBuilder limits and keeps every section in hierarchy).
+private struct WhoopInsightsSheetStack: View {
+    @Environment(\.colorScheme) private var colorScheme
+    var heroMoverLine: String?
+    var moversSection: AnyView
+
+    var body: some View {
+        Group {
+            if let line = heroMoverLine {
+                WhoopleCreamCard {
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text("What moves you")
+                            .font(WhoopType.labelCaps())
+                            .tracking(WhoopType.labelTracking)
+                            .textCase(.uppercase)
+                            .foregroundStyle(WhoopleRestylePalette.secondaryText(colorScheme))
+                        Text(line)
+                            .font(WhoopType.cardTitle(17))
+                            .foregroundStyle(WhoopleRestyleCopy.title(colorScheme))
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+            }
+            WhoopleInsightsDashboardSections()
+            WhoopWeeklyReportCard()
+            moversSection
+            NavigationLink { WeeklyDigestView() } label: {
+                WhoopInsightsLinkRow(
+                    title: "Full week in review",
+                    detail: "Monday-to-Sunday digest",
+                    systemImage: "calendar"
+                )
+            }
+            .buttonStyle(.plain)
+            NavigationLink { WhoopWeeklyTrendsView() } label: {
+                WhoopInsightsLinkRow(
+                    title: "Trends",
+                    detail: "Week, month and year vs previous",
+                    systemImage: "chart.line.uptrend.xyaxis"
+                )
+            }
+            .buttonStyle(.plain)
+        }
+    }
+}
+
+private struct WhoopInsightsLinkRow: View {
+    @Environment(\.colorScheme) private var colorScheme
+    var title: String
+    var detail: String
+    var systemImage: String
+
+    var body: some View {
+        WhoopleCreamCard {
+            HStack(spacing: 14) {
+                Image(systemName: systemImage)
+                    .font(.system(size: 18))
+                    .foregroundStyle(WhoopleRestylePalette.accentCyan)
+                    .frame(width: 26)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(title).font(WhoopType.cardTitle(16)).foregroundStyle(WhoopleRestyleCopy.title(colorScheme))
+                    Text(detail).font(WhoopType.caption(12)).foregroundStyle(WhoopleRestyleCopy.body(colorScheme))
+                }
+                Spacer()
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundStyle(WhoopleRestyleCopy.body(colorScheme))
+            }
+        }
+    }
+}
+
 // MARK: - Weekly report
 
 /// Last 7 days vs the 7 before, per metric, from the same stored daily rows the rest of the app reads.
@@ -245,15 +295,15 @@ struct WhoopWeeklyReportCard: View {
         let hrv = week { $0.avgHrv }, rhr = week { $0.restingHr.map(Double.init) }
         return [
             Line(id: "rec", title: "RECOVERY", icon: "bolt.heart.fill", tint: WhoopleRestylePalette.accentCyan,
-                 value: rec.currentMean.map { "\(Int($0.rounded()))%" } ?? "—", delta: rec.deltaPct, higherIsBetter: true),
+                 value: rec.currentMean.map { "\(Int($0.rounded()))%" } ?? WhoopleRestyleCopy.noData, delta: rec.deltaPct, higherIsBetter: true),
             Line(id: "slp", title: "SLEEP", icon: "moon.fill", tint: WhoopleRestylePalette.accentCyan,
-                 value: slp.currentMean.map { WhoopleSleepPlanner.durationLabel(minutes: $0) } ?? "—", delta: slp.deltaPct, higherIsBetter: true),
+                 value: slp.currentMean.map { WhoopleSleepPlanner.durationLabel(minutes: $0) } ?? WhoopleRestyleCopy.noData, delta: slp.deltaPct, higherIsBetter: true),
             Line(id: "str", title: "EFFORT", icon: "flame.fill", tint: WhoopleRestylePalette.heroAmber,
-                 value: str.currentMean.map { UnitFormatter.effortDisplay($0, scale: scale) } ?? "—", delta: str.deltaPct, higherIsBetter: true),
+                 value: str.currentMean.map { UnitFormatter.effortDisplay($0, scale: scale) } ?? WhoopleRestyleCopy.noData, delta: str.deltaPct, higherIsBetter: true),
             Line(id: "hrv", title: "HRV", icon: "waveform.path.ecg", tint: WhoopleRestylePalette.accentCyan,
-                 value: hrv.currentMean.map { "\(Int($0.rounded())) ms" } ?? "—", delta: hrv.deltaPct, higherIsBetter: true),
+                 value: hrv.currentMean.map { "\(Int($0.rounded())) ms" } ?? WhoopleRestyleCopy.noData, delta: hrv.deltaPct, higherIsBetter: true),
             Line(id: "rhr", title: "RESTING HR", icon: "heart.fill", tint: WhoopleRestylePalette.heroAmberSoft,
-                 value: rhr.currentMean.map { "\(Int($0.rounded())) bpm" } ?? "—", delta: rhr.deltaPct, higherIsBetter: false),
+                 value: rhr.currentMean.map { "\(Int($0.rounded())) bpm" } ?? WhoopleRestyleCopy.noData, delta: rhr.deltaPct, higherIsBetter: false),
         ]
     }
 
@@ -302,7 +352,7 @@ struct WhoopWeeklyReportCard: View {
             .foregroundStyle(good ? WhoopleRestylePalette.accentCyan : WhoopleRestylePalette.heroAmber)
             .frame(width: 52, alignment: .trailing)
         } else {
-            Text(l.delta == nil ? "—" : "flat")
+            Text(l.delta == nil ? WhoopleRestyleCopy.noData : "flat")
                 .font(WhoopType.caption(11))
                 .foregroundStyle(WhoopleRestyleCopy.body(colorScheme))
                 .frame(width: 52, alignment: .trailing)

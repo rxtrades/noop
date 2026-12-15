@@ -6,11 +6,13 @@ import WhoopStore
 // MARK: - Get set up checklist (real state; disappears when everything is done)
 
 struct WhoopSetupChecklistCard: View {
+    @Environment(\.colorScheme) private var colorScheme
     @EnvironmentObject private var repo: Repository
     @EnvironmentObject private var model: AppModel
     @EnvironmentObject private var router: NavRouter
     @State private var journalDays = 0
     @State private var showJournal = false
+    var usesRestyleChrome: Bool = true
 
     private var items: [WhoopleSetupChecklist.Item] {
         let nights = repo.days.filter { $0.recovery != nil }.count
@@ -24,14 +26,24 @@ struct WhoopSetupChecklistCard: View {
         let list = items
         Group {
             if WhoopleSetupChecklist.shouldShow(list) {
-                WhoopCard {
+                checklistCard {
                     VStack(alignment: .leading, spacing: 12) {
                         HStack {
-                            WhoopSectionHeader("Get set up", showsChevron: false)
+                            if usesRestyleChrome {
+                                Text("Get set up")
+                                    .font(WhoopType.cardTitle(17))
+                                    .foregroundStyle(WhoopleRestylePalette.primaryText(colorScheme))
+                            } else {
+                                WhoopSectionHeader("Get set up", showsChevron: false)
+                            }
                             Spacer()
                             Text("\(list.filter(\.done).count)/\(list.count)")
                                 .font(WhoopType.caption(11))
-                                .foregroundStyle(WhoopIOSDesign.textSecondary)
+                                .foregroundStyle(
+                                    usesRestyleChrome
+                                        ? WhoopleRestylePalette.secondaryText(colorScheme)
+                                        : WhoopIOSDesign.textSecondary
+                                )
                                 .monospacedDigit()
                         }
                         ForEach(list) { item in row(item) }
@@ -45,15 +57,35 @@ struct WhoopSetupChecklistCard: View {
         }
     }
 
+    @ViewBuilder private func checklistCard<Content: View>(@ViewBuilder content: () -> Content) -> some View {
+        if usesRestyleChrome {
+            WhoopleCreamCard { content() }
+        } else {
+            WhoopCard { content() }
+        }
+    }
+
     @ViewBuilder private func row(_ item: WhoopleSetupChecklist.Item) -> some View {
+        let doneTint: Color = usesRestyleChrome
+            ? WhoopleRestylePalette.heroAmberSoft
+            : WhoopIOSDesign.recoveryGreen
+        let pendingTint: Color = usesRestyleChrome
+            ? WhoopleRestylePalette.secondaryText(colorScheme)
+            : WhoopIOSDesign.textTertiary
+        let titleColor: Color = usesRestyleChrome
+            ? WhoopleRestylePalette.primaryText(colorScheme)
+            : .white
+        let detailColor: Color = usesRestyleChrome
+            ? WhoopleRestylePalette.secondaryText(colorScheme)
+            : WhoopIOSDesign.textSecondary
         let content = HStack(spacing: 12) {
             Image(systemName: item.done ? "checkmark.circle.fill" : "circle")
                 .font(.system(size: 20))
-                .foregroundStyle(item.done ? WhoopIOSDesign.recoveryGreen : WhoopIOSDesign.textTertiary)
+                .foregroundStyle(item.done ? doneTint : pendingTint)
             VStack(alignment: .leading, spacing: 2) {
-                Text(item.title).font(WhoopType.body(15)).foregroundStyle(.white)
-                    .strikethrough(item.done, color: WhoopIOSDesign.textTertiary)
-                Text(item.detail).font(WhoopType.caption(12)).foregroundStyle(WhoopIOSDesign.textSecondary)
+                Text(item.title).font(WhoopType.body(15)).foregroundStyle(titleColor)
+                    .strikethrough(item.done, color: pendingTint)
+                Text(item.detail).font(WhoopType.caption(12)).foregroundStyle(detailColor)
                     .multilineTextAlignment(.leading)
             }
             Spacer(minLength: 0)
@@ -85,7 +117,9 @@ struct WhoopSetupChecklistCard: View {
 // MARK: - Backup status (protects the on-device database)
 
 struct WhoopBackupStatusTile: View {
-    @State private var sizeText = "—"
+    @Environment(\.colorScheme) private var colorScheme
+    var usesRestyleChrome: Bool = true
+    @State private var sizeText = WhoopleRestyleCopy.noData
 
     private var lastText: String {
         let ms = FolderBackup.lastBackupMs
@@ -97,29 +131,58 @@ struct WhoopBackupStatusTile: View {
 
     var body: some View {
         NavigationLink { BackupSyncView() } label: {
-            WhoopCard {
+            backupTile {
                 HStack(spacing: 14) {
-                    Image(systemName: FolderBackup.lastBackupMs > 0 ? "externaldrive.badge.checkmark" : "externaldrive.badge.exclamationmark")
+                    let ok = FolderBackup.lastBackupMs > 0
+                    Image(systemName: ok ? "externaldrive.badge.checkmark" : "externaldrive.badge.exclamationmark")
                         .font(.system(size: 22))
-                        .foregroundStyle(FolderBackup.lastBackupMs > 0 ? WhoopIOSDesign.recoveryGreen : WhoopIOSDesign.recoveryYellow)
+                        .foregroundStyle(
+                            usesRestyleChrome
+                                ? (ok ? WhoopleRestylePalette.heroAmberSoft : WhoopleRestylePalette.heroAmber)
+                                : (ok ? WhoopIOSDesign.recoveryGreen : WhoopIOSDesign.recoveryYellow)
+                        )
                     VStack(alignment: .leading, spacing: 3) {
-                        Text("BACKUP").font(WhoopType.rowCaps(13)).tracking(0.8).foregroundStyle(.white)
+                        Text("BACKUP")
+                            .font(WhoopType.rowCaps(13))
+                            .tracking(0.8)
+                            .foregroundStyle(
+                                usesRestyleChrome ? WhoopleRestylePalette.primaryText(colorScheme) : .white
+                            )
                         Text("Last backup: \(lastText)  ·  Database: \(sizeText)")
-                            .font(WhoopType.caption(12)).foregroundStyle(WhoopIOSDesign.textSecondary)
+                            .font(WhoopType.caption(12))
+                            .foregroundStyle(
+                                usesRestyleChrome
+                                    ? WhoopleRestylePalette.secondaryText(colorScheme)
+                                    : WhoopIOSDesign.textSecondary
+                            )
                     }
                     Spacer(minLength: 0)
                     Image(systemName: "chevron.right").font(.system(size: 11, weight: .semibold))
-                        .foregroundStyle(WhoopIOSDesign.textTertiary)
+                        .foregroundStyle(
+                            usesRestyleChrome
+                                ? WhoopleRestylePalette.secondaryText(colorScheme)
+                                : WhoopIOSDesign.textTertiary
+                        )
                 }
             }
         }
         .buttonStyle(.plain)
-        .task {
-            if let path = try? StorePaths.defaultDatabasePath(),
-               let attrs = try? FileManager.default.attributesOfItem(atPath: path),
-               let bytes = attrs[.size] as? Int64 {
-                sizeText = ByteCountFormatter.string(fromByteCount: bytes, countStyle: .file)
-            }
+        .task { loadSize() }
+    }
+
+    @ViewBuilder private func backupTile<Content: View>(@ViewBuilder content: () -> Content) -> some View {
+        if usesRestyleChrome {
+            WhoopleCreamCard { content() }
+        } else {
+            WhoopCard { content() }
+        }
+    }
+
+    private func loadSize() {
+        if let path = try? StorePaths.defaultDatabasePath(),
+           let attrs = try? FileManager.default.attributesOfItem(atPath: path),
+           let bytes = attrs[.size] as? Int64 {
+            sizeText = ByteCountFormatter.string(fromByteCount: bytes, countStyle: .file)
         }
     }
 }

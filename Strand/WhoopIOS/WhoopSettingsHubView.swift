@@ -10,6 +10,7 @@ struct WhoopSettingsHubView: View {
     var showsClose: Bool = false
     var onClose: (() -> Void)? = nil
 
+    @Environment(\.colorScheme) private var colorScheme
     @Environment(\.dismiss) private var dismiss
     @EnvironmentObject private var model: AppModel
     @EnvironmentObject private var repo: Repository
@@ -25,7 +26,7 @@ struct WhoopSettingsHubView: View {
                 WhoopSetupChecklistCard()
                 WhoopBackupStatusTile()
 
-                section("ACCOUNT & SETTINGS") {
+                section("Account & settings") {
                     NavigationLink { WhoopProfileView() } label: {
                         settingsRow(icon: "person.crop.circle", title: "MY PROFILE",
                                     subtitle: "Streaks, records and goals")
@@ -45,7 +46,7 @@ struct WhoopSettingsHubView: View {
                     }
                 }
 
-                section("TOOLS") {
+                section("Tools") {
                     NavigationLink { WhoopInsightsView() } label: {
                         settingsRow(icon: "sparkle.magnifyingglass", title: "INSIGHTS",
                                     subtitle: "What moves your recovery, plus your weekly report")
@@ -79,7 +80,7 @@ struct WhoopSettingsHubView: View {
                     }
                 }
 
-                section("SUPPORT") {
+                section("Support") {
                     NavigationLink { WhoopTutorialsView() } label: {
                         settingsRow(icon: "graduationcap", title: "TUTORIALS",
                                     subtitle: "How scores work, and your first week")
@@ -89,45 +90,48 @@ struct WhoopSettingsHubView: View {
                     }
                 }
 
-                VStack(spacing: 10) {
+                VStack(spacing: WhoopleRestyleLayout.cardStackSpacing) {
                     Button { confirmErase = true } label: {
                         Text(erasing ? "ERASING…" : "ERASE LOCAL DATA")
                             .font(WhoopType.labelCaps(13))
                             .tracking(1.4)
-                            .foregroundStyle(WhoopIOSDesign.recoveryRed)
+                            .foregroundStyle(WhoopleRestylePalette.heroAmber)
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 16)
-                            .overlay(Capsule().stroke(WhoopIOSDesign.recoveryRed.opacity(0.8), lineWidth: 1.2))
+                            .background(
+                                Capsule()
+                                    .stroke(WhoopleRestylePalette.heroAmber.opacity(0.85), lineWidth: 1.2)
+                            )
                     }
                     .disabled(erasing)
                     if let eraseResult {
                         Text(eraseResult)
                             .font(WhoopType.caption(12))
-                            .foregroundStyle(WhoopIOSDesign.textSecondary)
+                            .foregroundStyle(WhoopleRestylePalette.secondaryText(colorScheme))
                             .multilineTextAlignment(.center)
                     }
                 }
-                .padding(.top, 10)
+                .padding(.top, WhoopleRestyleLayout.sectionHeaderTop)
 
                 Text("APP VERSION: \(appVersionLabel)")
                     .font(WhoopType.caption(11))
                     .tracking(0.6)
-                    .foregroundStyle(WhoopIOSDesign.textTertiary)
+                    .foregroundStyle(WhoopleRestylePalette.secondaryText(colorScheme))
                     .frame(maxWidth: .infinity)
-                    .padding(.bottom, 48)
             }
             .buttonStyle(.plain)
-            .padding(.horizontal, WhoopIOSDesign.pageMargin)
+            .padding(.horizontal, 20)
             .padding(.top, 8)
         }
-        .whoopPageBackground()
+        .scrollIndicators(.hidden)
+        .whoopleScrollFloatingTabBarClearance()
+        .background(WhoopleRestylePalette.canvasBackground(colorScheme).ignoresSafeArea())
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .principal) {
-                Text("SETTINGS")
-                    .font(WhoopType.labelCaps(13))
-                    .tracking(1.4)
-                    .foregroundStyle(.white)
+                Text("Settings")
+                    .font(WhoopType.title(20))
+                    .foregroundStyle(WhoopleRestylePalette.primaryText(colorScheme))
             }
             if showsClose {
                 ToolbarItem(placement: .cancellationAction) {
@@ -136,14 +140,12 @@ struct WhoopSettingsHubView: View {
                     } label: {
                         Image(systemName: "xmark")
                             .font(.system(size: 13, weight: .semibold))
-                            .foregroundStyle(.white)
+                            .foregroundStyle(WhoopleRestylePalette.primaryText(colorScheme))
                     }
                 }
             }
         }
-        .toolbarBackground(WhoopIOSDesign.bgBase.opacity(0.96), for: .navigationBar)
-        .toolbarBackground(.visible, for: .navigationBar)
-        .toolbarColorScheme(.dark, for: .navigationBar)
+        .toolbarBackground(.hidden, for: .navigationBar)
         .alert("Erase all local data?", isPresented: $confirmErase) {
             Button("Cancel", role: .cancel) {}
             Button("Erase", role: .destructive) { Task { await erase() } }
@@ -174,52 +176,45 @@ struct WhoopSettingsHubView: View {
     }
 
     private var appVersionLabel: String {
-        let v = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "—"
-        let b = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "—"
+        let v = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? WhoopleRestyleCopy.noData
+        let b = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? WhoopleRestyleCopy.noData
         return "\(v) (BUILD \(b))"
     }
 
     private func section<Content: View>(_ title: String, @ViewBuilder content: () -> Content) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text(title)
-                .font(WhoopType.rowCaps(12))
-                .tracking(1)
-                .foregroundStyle(WhoopIOSDesign.textSecondary)
-            VStack(spacing: 8) { content() }
+        VStack(alignment: .leading, spacing: WhoopleRestyleLayout.cardStackSpacing) {
+            WhoopleSectionHeader(title: LocalizedStringKey(title))
+                .padding(.top, WhoopleRestyleLayout.sectionHeaderTop)
+            VStack(spacing: WhoopleRestyleLayout.cardStackSpacing) { content() }
         }
     }
 
     private func settingsRow(icon: String, title: String, subtitle: String? = nil) -> some View {
-        HStack(spacing: 14) {
-            Image(systemName: icon)
-                .font(.system(size: 18, weight: .regular))
-                .foregroundStyle(.white)
-                .frame(width: 28, alignment: .center)
-            VStack(alignment: .leading, spacing: 3) {
-                Text(title)
-                    .font(WhoopType.rowCaps(14))
-                    .tracking(0.7)
-                    .foregroundStyle(.white)
-                if let subtitle {
-                    Text(subtitle)
-                        .font(WhoopType.caption(12))
-                        .foregroundStyle(WhoopIOSDesign.textSecondary)
-                        .multilineTextAlignment(.leading)
+        WhoopleCreamCard {
+            HStack(spacing: 14) {
+                Image(systemName: icon)
+                    .font(.system(size: 18, weight: .regular))
+                    .foregroundStyle(WhoopleRestylePalette.primaryText(colorScheme))
+                    .frame(width: 28, alignment: .center)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(title)
+                        .font(WhoopType.rowCaps(14))
+                        .tracking(0.7)
+                        .foregroundStyle(WhoopleRestylePalette.primaryText(colorScheme))
+                    if let subtitle {
+                        Text(subtitle)
+                            .font(WhoopType.caption(12))
+                            .foregroundStyle(WhoopleRestylePalette.secondaryText(colorScheme))
+                            .multilineTextAlignment(.leading)
+                    }
                 }
+                Spacer(minLength: 0)
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundStyle(WhoopleRestylePalette.secondaryText(colorScheme))
             }
-            Spacer(minLength: 0)
-            Image(systemName: "chevron.right")
-                .font(.system(size: 11, weight: .semibold))
-                .foregroundStyle(WhoopIOSDesign.textTertiary)
+            .contentShape(Rectangle())
         }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 15)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(
-            RoundedRectangle(cornerRadius: WhoopIOSDesign.cardRadius, style: .continuous)
-                .fill(WhoopIOSDesign.surfaceList)
-        )
-        .contentShape(Rectangle())
     }
 }
 
