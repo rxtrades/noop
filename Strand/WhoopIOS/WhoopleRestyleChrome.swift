@@ -545,7 +545,17 @@ struct WhoopleCreamSheet<Content: View>: View {
     @Environment(\.colorScheme) private var colorScheme
     var topPadding: CGFloat = 20
     var showsHomeLiftShadow: Bool = false
-    @ViewBuilder var content: () -> Content
+    private var content: () -> Content
+
+    init(
+        topPadding: CGFloat = 20,
+        showsHomeLiftShadow: Bool = false,
+        @ViewBuilder content: @escaping () -> Content
+    ) {
+        self.topPadding = topPadding
+        self.showsHomeLiftShadow = showsHomeLiftShadow
+        self.content = content
+    }
 
     var body: some View {
         let shape = WhoopleSheetChrome.topShape
@@ -1046,10 +1056,28 @@ struct WhoopleRestyleTabScaffold<Hero: View, Sheet: View>: View {
     var reserveHeroBand: Bool = true
     /// Title + hero stacked above the sheet with ~10pt gap (Health, Insights). Avoids a large empty hero band.
     var usesStackedHeroSheet: Bool = false
-    @ViewBuilder var hero: () -> Hero
-    @ViewBuilder var sheet: () -> Sheet
+    private var hero: () -> Hero
+    private var sheet: () -> Sheet
 
     @AppStorage("whoople.insights.scrollToken") private var insightsScrollToken = 0
+
+    init(
+        title: LocalizedStringKey,
+        sheetFraction: CGFloat = 0.46,
+        strongTabBarMask: Bool = false,
+        reserveHeroBand: Bool = true,
+        usesStackedHeroSheet: Bool = false,
+        @ViewBuilder hero: @escaping () -> Hero,
+        @ViewBuilder sheet: @escaping () -> Sheet
+    ) {
+        self.title = title
+        self.sheetFraction = sheetFraction
+        self.strongTabBarMask = strongTabBarMask
+        self.reserveHeroBand = reserveHeroBand
+        self.usesStackedHeroSheet = usesStackedHeroSheet
+        self.hero = hero
+        self.sheet = sheet
+    }
 
     var body: some View {
         Group {
@@ -1137,15 +1165,15 @@ struct WhoopleRestyleTabScaffold<Hero: View, Sheet: View>: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
             .scrollIndicators(.hidden)
-            .onAppear { consumePendingInsightsScroll(using: proxy) }
+            .onAppear { performPendingInsightsScroll(using: proxy) }
             .onChange(of: insightsScrollToken) { _, _ in
-                consumePendingInsightsScroll(using: proxy)
+                performPendingInsightsScroll(using: proxy)
             }
         }
         .modifier(WhoopleTabScaffoldScrollClearance(strong: strongTabBarMask))
     }
 
-    private func consumePendingInsightsScroll(using proxy: ScrollViewProxy) {
+    private func performPendingInsightsScroll(using proxy: ScrollViewProxy) {
         guard let anchor = WhoopleInsightsNavigation.consumePendingTarget() else { return }
         Task { @MainActor in
             try? await Task.sleep(nanoseconds: 150_000_000)
@@ -1181,7 +1209,11 @@ private struct WhoopleTabScaffoldBarVeil: ViewModifier {
 /// Rounded card surface on the cream sheet (light and dark variants).
 struct WhoopleCreamCard<Content: View>: View {
     @Environment(\.colorScheme) private var colorScheme
-    @ViewBuilder var content: () -> Content
+    private var content: () -> Content
+
+    init(@ViewBuilder content: @escaping () -> Content) {
+        self.content = content
+    }
 
     var body: some View {
         content()

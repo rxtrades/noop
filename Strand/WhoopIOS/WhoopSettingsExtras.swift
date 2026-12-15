@@ -57,11 +57,11 @@ struct WhoopSetupChecklistCard: View {
         }
     }
 
-    @ViewBuilder private func checklistCard<Content: View>(@ViewBuilder content: () -> Content) -> some View {
+    @ViewBuilder private func checklistCard<Content: View>(@ViewBuilder content: @escaping () -> Content) -> some View {
         if usesRestyleChrome {
-            WhoopleCreamCard { content() }
+            WhoopleCreamCard(content: content)
         } else {
-            WhoopCard { content() }
+            WhoopCard(content: content)
         }
     }
 
@@ -170,11 +170,11 @@ struct WhoopBackupStatusTile: View {
         .task { loadSize() }
     }
 
-    @ViewBuilder private func backupTile<Content: View>(@ViewBuilder content: () -> Content) -> some View {
+    @ViewBuilder private func backupTile<Content: View>(@ViewBuilder content: @escaping () -> Content) -> some View {
         if usesRestyleChrome {
-            WhoopleCreamCard { content() }
+            WhoopleCreamCard(content: content)
         } else {
-            WhoopCard { content() }
+            WhoopCard(content: content)
         }
     }
 
