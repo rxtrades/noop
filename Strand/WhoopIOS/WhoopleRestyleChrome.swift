@@ -352,7 +352,7 @@ private struct WhoopleClearGlassModifier<S: InsettableShape>: ViewModifier {
                         .overlay(shape.stroke(Color.white.opacity(0.20), lineWidth: 1))
                 } else {
                     shape
-                        .fill(.ultraThinMaterial)
+                        .fill(Color.white.opacity(0.15))
                         .background(shape.fill(WhoopleRestylePalette.glassFill(colorScheme)))
                         .overlay(shape.stroke(WhoopleRestylePalette.glassBorder(colorScheme), lineWidth: 0.8))
                 }
@@ -495,8 +495,7 @@ private struct WhoopleQuickAddDarkGlassModifier<S: InsettableShape>: ViewModifie
         } else {
             content.background {
                 shape
-                    .fill(.ultraThinMaterial)
-                    .background(shape.fill(Color.black.opacity(0.42)))
+                    .fill(Color.black.opacity(0.42))
                     .overlay(shape.stroke(Color.white.opacity(0.22), lineWidth: 0.5))
             }
         }

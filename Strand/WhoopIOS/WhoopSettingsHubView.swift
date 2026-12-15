@@ -216,36 +216,60 @@ struct WhoopSettingsHubView: View {
 
 /// Lightweight privacy surface (Whoople-branded).
 struct WhoopPrivacySettingsView: View {
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.whoopleRestyleActive) private var whoopleRestyleActive
+
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 14) {
-                Text("Your metrics stay on this device unless you explicitly export or ask Coach (your own API key).")
-                    .font(WhoopType.body(15))
-                    .foregroundStyle(WhoopIOSDesign.textBody)
-                WhoopCard {
-                    VStack(alignment: .leading, spacing: 8) {
-                        Text("ON-DEVICE FIRST")
-                            .font(WhoopType.rowCaps(12))
-                            .foregroundStyle(WhoopIOSDesign.textSecondary)
-                        Text("No Whoople cloud account is required for core recovery, strain, and sleep.")
-                            .font(WhoopType.body(14))
+        Group {
+            if whoopleRestyleActive {
+                WhooplePushPageShell(contextLine: "PRIVACY SETTINGS") {
+                    privacyContent
+                }
+                .navigationBarBackButtonHidden(true)
+            } else {
+                ScrollView {
+                    privacyContent
+                        .padding(WhoopIOSDesign.pageMargin)
+                }
+                .whoopPageBackground()
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar {
+                    ToolbarItem(placement: .principal) {
+                        Text("PRIVACY SETTINGS")
+                            .font(WhoopType.labelCaps(13))
+                            .tracking(1.2)
                             .foregroundStyle(.white)
                     }
                 }
-            }
-            .padding(WhoopIOSDesign.pageMargin)
-        }
-        .whoopPageBackground()
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbar {
-            ToolbarItem(placement: .principal) {
-                Text("PRIVACY SETTINGS")
-                    .font(WhoopType.labelCaps(13))
-                    .tracking(1.2)
-                    .foregroundStyle(.white)
+                .toolbarColorScheme(.dark, for: .navigationBar)
             }
         }
-        .toolbarColorScheme(.dark, for: .navigationBar)
+    }
+
+    private var privacyContent: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            Text("Your metrics stay on this device unless you explicitly export or ask Coach (your own API key).")
+                .font(WhoopType.body(15))
+                .foregroundStyle(WhoopIOSDesign.inkSecondary(colorScheme, whoople: whoopleRestyleActive))
+            if whoopleRestyleActive {
+                WhoopleCreamCard {
+                    privacyCardBody
+                }
+            } else {
+                WhoopCard { privacyCardBody }
+            }
+        }
+    }
+
+    private var privacyCardBody: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("ON-DEVICE FIRST")
+                .font(WhoopType.rowCaps(12))
+                .foregroundStyle(WhoopIOSDesign.inkSecondary(colorScheme, whoople: whoopleRestyleActive))
+            Text("No Whoople cloud account is required for core recovery, strain, and sleep.")
+                .font(WhoopType.body(14))
+                .foregroundStyle(WhoopIOSDesign.inkValue(colorScheme, whoople: whoopleRestyleActive))
+        }
     }
 }
 

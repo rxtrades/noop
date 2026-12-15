@@ -287,6 +287,7 @@ struct RootTabView: View {
         .sheet(isPresented: $showCoach) {
             WhoopCoachSheet()
                 .environmentObject(coach)
+                .environment(\.whoopleRestyleActive, whoopHomeEnabled)
         }
         .sheet(isPresented: $showCoachHistory) {
             NavigationStack {
@@ -296,12 +297,15 @@ struct RootTabView: View {
                 })
                 .environmentObject(coach)
             }
+            .environment(\.whoopleRestyleActive, whoopHomeEnabled)
         }
         .sheet(isPresented: $showMoveBreak) {
             WhoopleMoveBreakView()
+                .environment(\.whoopleRestyleActive, whoopHomeEnabled)
         }
         .sheet(isPresented: $showHydration) {
             NavigationStack { WhoopleHydrationShell() }
+                .environment(\.whoopleRestyleActive, whoopHomeEnabled)
         }
         // v5 pillar deep-links (Insights hub / Lab Book / fused record / Rhythm) present as a sheet in
         // their own nav stack — the same idiom the quick-action + Devices screens use on iPhone.

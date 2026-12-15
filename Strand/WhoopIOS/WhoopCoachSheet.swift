@@ -17,13 +17,25 @@ struct WhoopCoachSheet: View {
 
     var body: some View {
         NavigationStack {
-            VStack(spacing: 0) {
-                header
-                Divider().overlay(WhoopIOSDesign.cardBorder)
-                chatBody
-                inputBar
+            Group {
+                if whoopleRestyleActive {
+                    VStack(spacing: 0) {
+                        header
+                        Divider().overlay(WhoopleRestyleLayout.sheetCardBorder)
+                        chatBody
+                        inputBar
+                    }
+                    .background(WhoopleRestylePalette.canvasBackground(colorScheme).ignoresSafeArea())
+                } else {
+                    VStack(spacing: 0) {
+                        header
+                        Divider().overlay(WhoopIOSDesign.cardBorder)
+                        chatBody
+                        inputBar
+                    }
+                    .whoopPageBackground()
+                }
             }
-            .whoopPageBackground()
             .preferredColorScheme(whoopleRestyleActive ? nil : .dark)
         }
         .presentationDetents([.medium, .large])

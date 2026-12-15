@@ -173,7 +173,26 @@ struct FoodPhoto: View {
 /// Frosted-glass food label: name, grams, carbs.
 struct FoodGlassLabel: View {
     let item: MealItem
+    @Environment(\.whoopleRestyleActive) private var whoopleRestyleActive
+
     var body: some View {
+        Group {
+            if whoopleRestyleActive {
+                labelContent
+                    .background(Capsule().fill(Color.white.opacity(0.15)))
+                    .overlay(Capsule().stroke(Color.white.opacity(0.20), lineWidth: 1))
+            } else {
+                labelContent
+                    .background(.ultraThinMaterial, in: Capsule())
+                    .environment(\.colorScheme, .dark)
+                    .overlay(Capsule().stroke(Color.white.opacity(0.25), lineWidth: 0.5))
+                    .shadow(color: .black.opacity(0.35), radius: 8, y: 4)
+            }
+        }
+        .fixedSize()
+    }
+
+    private var labelContent: some View {
         VStack(alignment: .leading, spacing: 1) {
             Text(item.name).font(.system(size: 13, weight: .semibold)).foregroundStyle(.white).lineLimit(1)
             HStack(spacing: 6) {
@@ -185,11 +204,6 @@ struct FoodGlassLabel: View {
             .lineLimit(1)
         }
         .padding(.horizontal, 10).padding(.vertical, 6)
-        .background(.ultraThinMaterial, in: Capsule())
-        .environment(\.colorScheme, .dark)
-        .overlay(Capsule().stroke(Color.white.opacity(0.25), lineWidth: 0.5))
-        .shadow(color: .black.opacity(0.35), radius: 8, y: 4)
-        .fixedSize()
     }
 }
 

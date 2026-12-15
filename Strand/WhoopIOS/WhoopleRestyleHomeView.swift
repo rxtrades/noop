@@ -120,11 +120,16 @@ struct WhoopleRestyleHomeView: View {
         .foodCapture(source: $captureSource) { _ in }
         .sheet(isPresented: $showSettings) {
             NavigationStack { WhoopSettingsHubView(showsClose: true, onClose: { showSettings = false }) }
+                .environment(\.whoopleRestyleActive, true)
         }
         .sheet(isPresented: $showNotifications) {
             NavigationStack { WhoopleNotificationsView() }
+                .environment(\.whoopleRestyleActive, true)
         }
-        .sheet(isPresented: $showMoveBreak) { WhoopleMoveBreakView() }
+        .sheet(isPresented: $showMoveBreak) {
+            WhoopleMoveBreakView()
+                .environment(\.whoopleRestyleActive, true)
+        }
         .onChange(of: scrollToTopSignal) { _, _ in /* at-root re-tap handled by outer shell */ }
     }
 
@@ -389,8 +394,6 @@ struct WhoopleRestyleHomeView: View {
         }
         return "No move data yet today."
     }
-
-    @Environment(\.whoopleSelectMainTab) private var whoopleSelectMainTab
 
     private var dashboardsChip: some View {
         Button {

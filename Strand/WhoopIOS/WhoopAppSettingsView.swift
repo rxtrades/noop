@@ -5,11 +5,36 @@ import StrandDesign
 
 /// App Settings list (Mobbin 134) + AI Settings with Coach API key (Mobbin 131 / Phase 9 pull-forward).
 struct WhoopAppSettingsView: View {
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.whoopleRestyleActive) private var whoopleRestyleActive
     @AppStorage("noop.coachEnabled") private var coachEnabled = true
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 10) {
+        Group {
+            if whoopleRestyleActive {
+                WhooplePushPageShell(contextLine: "APP SETTINGS") {
+                    appSettingsContent
+                }
+                .navigationBarBackButtonHidden(true)
+            } else {
+                ScrollView { appSettingsContent }
+                    .whoopPageBackground()
+                    .navigationBarTitleDisplayMode(.inline)
+                    .toolbar {
+                        ToolbarItem(placement: .principal) {
+                            Text("APP SETTINGS")
+                                .font(WhoopType.labelCaps(13))
+                                .tracking(1.2)
+                                .foregroundStyle(.white)
+                        }
+                    }
+                    .toolbarColorScheme(.dark, for: .navigationBar)
+            }
+        }
+    }
+
+    private var appSettingsContent: some View {
+        VStack(alignment: .leading, spacing: 10) {
                 NavigationLink { SettingsView() } label: {
                     rowLabel("ACTIVITY SETTINGS", "heart.text.square")
                 }
@@ -53,39 +78,27 @@ struct WhoopAppSettingsView: View {
                                 .foregroundStyle(WhoopIOSDesign.textSecondary)
                         }
                     }
-                    .tint(WhoopIOSDesign.recoveryGreen)
+                    .tint(WhoopleRestylePalette.accentCyan)
                     .onChange(of: coachEnabled) { _, on in
                         CoachBriefScheduler.applyMasterSwitch(on)
                     }
                 }
             }
             .buttonStyle(.plain)
-            .padding(WhoopIOSDesign.pageMargin)
+            .padding(.horizontal, whoopleRestyleActive ? 0 : WhoopIOSDesign.pageMargin)
             .padding(.bottom, 40)
-        }
-        .whoopPageBackground()
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbar {
-            ToolbarItem(placement: .principal) {
-                Text("APP SETTINGS")
-                    .font(WhoopType.labelCaps(13))
-                    .tracking(1.2)
-                    .foregroundStyle(.white)
-            }
-        }
-        .toolbarColorScheme(.dark, for: .navigationBar)
     }
 
     private func rowLabel(_ title: String, _ icon: String) -> some View {
         HStack(spacing: 14) {
             Image(systemName: icon)
                 .font(.system(size: 17, weight: .regular))
-                .foregroundStyle(WhoopIOSDesign.textSecondary)
+                .foregroundStyle(WhoopIOSDesign.inkSecondary(colorScheme, whoople: whoopleRestyleActive))
                 .frame(width: 28, alignment: .center)
             Text(title)
                 .font(WhoopType.rowCaps(13))
                 .tracking(0.8)
-                .foregroundStyle(.white)
+                .foregroundStyle(WhoopIOSDesign.inkValue(colorScheme, whoople: whoopleRestyleActive))
             Spacer(minLength: 0)
             Image(systemName: "chevron.right").font(.system(size: 11, weight: .semibold))
                 .foregroundStyle(WhoopIOSDesign.textTertiary)
@@ -104,13 +117,38 @@ struct WhoopAppSettingsView: View {
 /// AI Settings (Mobbin 131) + Coach API key — moved out of Coach tab / W sheet into Settings.
 struct WhoopCoachAPIKeySettingsView: View {
     @EnvironmentObject private var coach: AICoachEngine
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.whoopleRestyleActive) private var whoopleRestyleActive
     @AppStorage("noop.coachMemoryEnabled") private var memoryEnabled = true
     @State private var keyDraft = ""
     @State private var status = ""
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 18) {
+        Group {
+            if whoopleRestyleActive {
+                WhooplePushPageShell(contextLine: "AI SETTINGS") {
+                    coachKeyContent
+                }
+                .navigationBarBackButtonHidden(true)
+            } else {
+                ScrollView { coachKeyContent }
+                    .whoopPageBackground()
+                    .navigationBarTitleDisplayMode(.inline)
+                    .toolbar {
+                        ToolbarItem(placement: .principal) {
+                            Text("AI SETTINGS")
+                                .font(WhoopType.labelCaps(13))
+                                .tracking(1.2)
+                                .foregroundStyle(.white)
+                        }
+                    }
+                    .toolbarColorScheme(.dark, for: .navigationBar)
+            }
+        }
+    }
+
+    private var coachKeyContent: some View {
+        VStack(alignment: .leading, spacing: 18) {
                 HStack(alignment: .top) {
                     VStack(alignment: .leading, spacing: 8) {
                         Text("MEMORY")
@@ -209,20 +247,8 @@ struct WhoopCoachAPIKeySettingsView: View {
                     }
                 }
             }
-            .padding(WhoopIOSDesign.pageMargin)
+            .padding(.horizontal, whoopleRestyleActive ? 0 : WhoopIOSDesign.pageMargin)
             .padding(.bottom, 40)
-        }
-        .whoopPageBackground()
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbar {
-            ToolbarItem(placement: .principal) {
-                Text("AI SETTINGS")
-                    .font(WhoopType.labelCaps(13))
-                    .tracking(1.2)
-                    .foregroundStyle(.white)
-            }
-        }
-        .toolbarColorScheme(.dark, for: .navigationBar)
     }
 }
 
@@ -262,34 +288,71 @@ struct WhoopLinkListPage: View {
     let title: String
     let rows: [Row]
 
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.whoopleRestyleActive) private var whoopleRestyleActive
+
     var body: some View {
-        ScrollView {
-            VStack(spacing: 10) {
-                ForEach(rows) { r in
-                    NavigationLink { r.destination() } label: {
-                        HStack(spacing: 14) {
-                            Image(systemName: r.icon).font(.system(size: 18)).foregroundStyle(WhoopIOSDesign.textSecondary).frame(width: 28)
-                            VStack(alignment: .leading, spacing: 3) {
-                                Text(r.title).font(WhoopType.rowCaps(13)).tracking(0.8).foregroundStyle(.white)
-                                Text(r.subtitle).font(WhoopType.caption(12)).foregroundStyle(WhoopIOSDesign.textSecondary)
-                                    .multilineTextAlignment(.leading)
-                            }
-                            Spacer(minLength: 0)
-                            Image(systemName: "chevron.right").font(.system(size: 11, weight: .semibold)).foregroundStyle(WhoopIOSDesign.textTertiary)
-                        }
-                        .padding(.horizontal, 16).padding(.vertical, 15)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .background(RoundedRectangle(cornerRadius: WhoopIOSDesign.cardRadius, style: .continuous).fill(WhoopIOSDesign.surfaceList))
-                    }
-                    .buttonStyle(.plain)
+        Group {
+            if whoopleRestyleActive {
+                WhooplePushPageShell(contextLine: title) {
+                    linkRows
                 }
+                .navigationBarBackButtonHidden(true)
+            } else {
+                ScrollView {
+                    linkRows
+                        .padding(WhoopIOSDesign.pageMargin)
+                }
+                .whoopPageBackground()
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar {
+                    ToolbarItem(placement: .principal) {
+                        Text(title).font(WhoopType.labelCaps(13)).tracking(1.2).foregroundStyle(.white)
+                    }
+                }
+                .toolbarColorScheme(.dark, for: .navigationBar)
             }
-            .padding(WhoopIOSDesign.pageMargin)
         }
-        .whoopPageBackground()
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbar { ToolbarItem(placement: .principal) { Text(title).font(WhoopType.labelCaps(13)).tracking(1.2).foregroundStyle(.white) } }
-        .toolbarColorScheme(.dark, for: .navigationBar)
+    }
+
+    private var linkRows: some View {
+        VStack(spacing: WhoopleRestyleLayout.cardStackSpacing) {
+            ForEach(rows) { r in
+                NavigationLink { r.destination() } label: {
+                    if whoopleRestyleActive {
+                        WhoopleCreamCard { linkRowLabel(r) }
+                    } else {
+                        linkRowLabel(r)
+                            .padding(.horizontal, 16).padding(.vertical, 15)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .background(RoundedRectangle(cornerRadius: WhoopIOSDesign.cardRadius, style: .continuous).fill(WhoopIOSDesign.surfaceList))
+                    }
+                }
+                .buttonStyle(.plain)
+            }
+        }
+    }
+
+    private func linkRowLabel(_ r: Row) -> some View {
+        HStack(spacing: 14) {
+            Image(systemName: r.icon)
+                .font(.system(size: 18))
+                .foregroundStyle(WhoopIOSDesign.inkSecondary(colorScheme, whoople: whoopleRestyleActive))
+                .frame(width: 28)
+            VStack(alignment: .leading, spacing: 3) {
+                Text(r.title)
+                    .font(WhoopType.rowCaps(13)).tracking(0.8)
+                    .foregroundStyle(WhoopIOSDesign.inkValue(colorScheme, whoople: whoopleRestyleActive))
+                Text(r.subtitle)
+                    .font(WhoopType.caption(12))
+                    .foregroundStyle(WhoopIOSDesign.inkSecondary(colorScheme, whoople: whoopleRestyleActive))
+                    .multilineTextAlignment(.leading)
+            }
+            Spacer(minLength: 0)
+            Image(systemName: "chevron.right")
+                .font(.system(size: 11, weight: .semibold))
+                .foregroundStyle(WhoopIOSDesign.inkTertiary(colorScheme, whoople: whoopleRestyleActive))
+        }
     }
 }
 
