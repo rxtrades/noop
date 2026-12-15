@@ -219,7 +219,7 @@ struct WhoopPageBackground: ViewModifier {
                     WhoopIOSDesign.pageBackground.ignoresSafeArea()
                 }
             }
-            .toolbarColorScheme(whoopleRestyleActive ? .automatic : .dark, for: .navigationBar)
+            .toolbarColorScheme(whoopleRestyleActive ? nil : .dark, for: .navigationBar)
     }
 }
 

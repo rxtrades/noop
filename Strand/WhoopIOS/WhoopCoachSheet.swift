@@ -165,6 +165,8 @@ struct WhoopCoachSheet: View {
 private struct FlowChips: View {
     var items: [String]
     var onTap: (String) -> Void
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.whoopleRestyleActive) private var whoopleRestyleActive
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {

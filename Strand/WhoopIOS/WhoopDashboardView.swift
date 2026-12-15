@@ -200,9 +200,13 @@ struct WhoopDashboardCustomizeSheet: View {
             }
             .environment(\.editMode, .constant(.active))
             .scrollContentBackground(.hidden)
-            .background(whoopleRestyleActive
-                          ? WhoopleRestylePalette.canvasBackground(colorScheme).ignoresSafeArea()
-                          : WhoopIOSDesign.bgBase)
+            .background {
+                if whoopleRestyleActive {
+                    WhoopleRestylePalette.canvasBackground(colorScheme).ignoresSafeArea()
+                } else {
+                    WhoopIOSDesign.bgBase
+                }
+            }
             .navigationTitle("Customize")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

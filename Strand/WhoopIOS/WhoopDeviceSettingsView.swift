@@ -139,7 +139,7 @@ struct WhoopDeviceSettingsView: View {
             }
         }
         .toolbarBackground(whoopleRestyleActive ? .hidden : .visible, for: .navigationBar)
-        .toolbarColorScheme(whoopleRestyleActive ? .automatic : .dark, for: .navigationBar)
+        .toolbarColorScheme(whoopleRestyleActive ? nil : .dark, for: .navigationBar)
         .onAppear {
             hrBroadcaster.bind(to: live)
             if phoneBroadcastHr { hrBroadcaster.start() }
