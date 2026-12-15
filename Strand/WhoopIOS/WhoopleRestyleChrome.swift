@@ -687,6 +687,21 @@ struct WhoopleRestyleMetricRing: View {
 
     private var targetFraction: Double { min(max(fraction, 0), 1) }
 
+    @ViewBuilder private var centerValueLabel: some View {
+        let text = Text(centerText)
+            .font(centerFont)
+            .foregroundStyle(valueColor)
+            .minimumScaleFactor(isEmptyCenter ? 0.85 : 0.5)
+            .lineLimit(isEmptyCenter ? 2 : 1)
+            .multilineTextAlignment(.center)
+            .padding(.horizontal, isEmptyCenter ? 10 : 0)
+        if isEmptyCenter {
+            text
+        } else {
+            text.monospacedDigit()
+        }
+    }
+
     var body: some View {
         ZStack {
             Circle()
