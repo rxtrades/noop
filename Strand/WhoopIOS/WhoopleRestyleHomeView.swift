@@ -92,16 +92,23 @@ struct WhoopleRestyleHomeView: View {
     }
 
     var body: some View {
-        ZStack(alignment: .top) {
-            WhoopleHeroBackground().ignoresSafeArea()
-            VStack(spacing: 0) {
-                heroColumn
-                insightsSheet
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .offset(y: -12)
-            }
+        // One column: the sheet starts after the hero (greeting, rings, move breaks,
+        // Log a meal). A safe-area-ignoring hero sibling plus a fixed upward offset
+        // pulled the sheet over the meal button.
+        VStack(spacing: 0) {
+            heroColumn
+                .layoutPriority(1)
+                .zIndex(1)
+            insightsSheet
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .zIndex(0)
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .background {
+            // Top only: a full ignoresSafeArea() here expands the column into the
+            // tab-bar inset and hides the last insight row under the glass.
+            WhoopleHeroBackground().ignoresSafeArea(edges: .top)
+        }
         .background(WhoopleRestylePalette.canvasBackground(colorScheme).ignoresSafeArea())
         .toolbar(.hidden, for: .navigationBar)
         .accessibilityElement(children: .contain)
@@ -151,7 +158,7 @@ struct WhoopleRestyleHomeView: View {
         }
         .padding(.horizontal, 14)
         .padding(.top, 4)
-        .padding(.bottom, 12)
+        .padding(.bottom, 16)
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
