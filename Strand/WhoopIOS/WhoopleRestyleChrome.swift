@@ -545,6 +545,28 @@ private enum WhoopleSheetChrome {
     }
 }
 
+/// Paints `fill` downward from a 1pt anchor through the bottom safe area only.
+/// The anchor stays on the sheet's bottom edge, so the rounded top cannot move up.
+private struct WhoopleBottomContainerBleed: View {
+    var fill: Color
+
+    var body: some View {
+        fill
+            .frame(maxWidth: .infinity)
+            .frame(height: 1)
+            .background(alignment: .top) {
+                // Proposed height is the 1pt anchor plus the bottom container inset,
+                // so the fill grows down into the home-indicator band and not up.
+                fill
+                    .frame(maxWidth: .infinity, alignment: .top)
+                    .ignoresSafeArea(.container, edges: .bottom)
+            }
+            .background(fill, ignoresSafeAreaEdges: .bottom)
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+    }
+}
+
 struct WhoopleCreamSheet<Content: View>: View {
     @Environment(\.colorScheme) private var colorScheme
     var topPadding: CGFloat = 20
@@ -563,20 +585,19 @@ struct WhoopleCreamSheet<Content: View>: View {
 
     var body: some View {
         let shape = WhoopleSheetChrome.topShape
+        let fill = WhoopleRestylePalette.sheetBackground(colorScheme)
         content()
             .padding(.horizontal, 20)
             .padding(.top, topPadding)
             .padding(.bottom, 28)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             .background(alignment: .top) {
-                ZStack(alignment: .top) {
-                    WhoopleRestylePalette.sheetBackground(colorScheme)
-                        .ignoresSafeArea(edges: .bottom)
-                    shape
-                        .fill(WhoopleRestylePalette.sheetBackground(colorScheme))
-                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-                        .ignoresSafeArea(edges: .bottom)
-                }
+                shape
+                    .fill(fill)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+            }
+            .background(alignment: .bottom) {
+                WhoopleBottomContainerBleed(fill: fill)
             }
             .shadow(
                 color: Color.black.opacity(showsHomeLiftShadow ? 0.18 : 0),
@@ -955,6 +976,7 @@ struct WhoopleTabBarScrollFadeStrip: View {
 
 /// Bottom safe-area inset: backdrop fade + floating chrome on material.
 struct WhoopleFloatingTabBarInset<Chrome: View>: View {
+    @Environment(\.colorScheme) private var colorScheme
     @ViewBuilder var chrome: () -> Chrome
 
     var body: some View {
@@ -964,6 +986,13 @@ struct WhoopleFloatingTabBarInset<Chrome: View>: View {
         }
         .frame(height: WhoopleRestyleChromeMetrics.tabBarFadeHeight)
         .frame(maxWidth: .infinity)
+        // The inset sits above the home indicator. Extend the page color through that
+        // band only, so the hero gradient cannot show under the floating tab bar.
+        .background(alignment: .bottom) {
+            WhoopleBottomContainerBleed(
+                fill: WhoopleRestylePalette.sheetBackground(colorScheme)
+            )
+        }
     }
 }
 
@@ -1133,6 +1162,11 @@ struct WhoopleRestyleTabScaffold<Hero: View, Sheet: View>: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(WhoopleRestylePalette.canvasBackground(colorScheme).ignoresSafeArea())
+        .overlay(alignment: .bottom) {
+            WhoopleBottomContainerBleed(
+                fill: WhoopleRestylePalette.sheetBackground(colorScheme)
+            )
+        }
         .modifier(WhoopleTabScaffoldBarVeil(strong: strongTabBarMask))
         .toolbar(.hidden, for: .navigationBar)
     }
@@ -1163,7 +1197,7 @@ struct WhoopleRestyleTabScaffold<Hero: View, Sheet: View>: View {
                     scaffoldScrollSheet
                 }
                 .frame(maxHeight: .infinity)
-                .ignoresSafeArea(edges: .bottom)
+                .ignoresSafeArea(.container, edges: .bottom)
             }
         }
     }
@@ -1210,7 +1244,7 @@ struct WhoopleRestyleTabScaffold<Hero: View, Sheet: View>: View {
                         scaffoldScrollSheet
                     }
                     .frame(height: sheetHeight)
-                    .ignoresSafeArea(edges: .bottom)
+                    .ignoresSafeArea(.container, edges: .bottom)
                 }
             }
         }
