@@ -9,14 +9,46 @@ import WhoopStore
 /// Reads the same stores as `WhoopLatestWorkoutsCard`, the Live Activity and the Live HR banner; it adds no new data path.
 struct WhoopWorkoutsListView: View {
     @EnvironmentObject private var repo: Repository
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.whoopleRestyleActive) private var whoopleRestyleActive
     @AppStorage(UnitPrefs.effortScaleKey) private var effortScaleRaw = EffortScale.whoop.rawValue
     @State private var rows: [WorkoutRow] = []
     @State private var loaded = false
     @State private var showAdd = false
 
     var body: some View {
-        ScrollView {
-            VStack(spacing: 10) {
+        Group {
+            if whoopleRestyleActive {
+                WhooplePushPageShell(contextLine: "WORKOUTS") {
+                    workoutsList
+                }
+                .navigationBarBackButtonHidden(true)
+            } else {
+                ScrollView { workoutsList
+                    .padding(WhoopIOSDesign.pageMargin)
+                    .padding(.bottom, 40)
+                }
+                .whoopPageBackground()
+                .navigationTitle("Workouts")
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbarColorScheme(.dark, for: .navigationBar)
+            }
+        }
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                Button { showAdd = true } label: { Image(systemName: "plus") }
+            }
+        }
+        .sheet(isPresented: $showAdd) {
+            ManualWorkoutSheet(editing: nil) { row, replacing in
+                Task { await repo.saveManualWorkout(row, replacing: replacing); await load() }
+            }
+        }
+        .task(id: repo.refreshSeq) { await load() }
+    }
+
+    private var workoutsList: some View {
+        VStack(spacing: 10) {
                 if rows.isEmpty {
                     WhoopCard {
                         Text(loaded ? "No workouts yet. Start an activity from Home, or add one by hand."
@@ -34,25 +66,6 @@ struct WhoopWorkoutsListView: View {
                     }
                 }
             }
-            .padding(WhoopIOSDesign.pageMargin)
-            .padding(.bottom, 40)
-        }
-        .whoopPageBackground()
-        .navigationTitle("Workouts")
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbarColorScheme(.dark, for: .navigationBar)
-        .toolbar {
-            ToolbarItem(placement: .topBarTrailing) {
-                Button { showAdd = true } label: { Image(systemName: "plus") }
-            }
-        }
-        .sheet(isPresented: $showAdd) {
-            ManualWorkoutSheet(editing: nil) { row, replacing in
-                Task { await repo.saveManualWorkout(row, replacing: replacing); await load() }
-            }
-            .preferredColorScheme(.dark)
-        }
-        .task(id: repo.refreshSeq) { await load() }
     }
 
     private func load() async {
@@ -106,6 +119,8 @@ struct WhoopWorkoutDetailView: View {
 
     @EnvironmentObject private var repo: Repository
     @EnvironmentObject private var profileStore: ProfileStore
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.whoopleRestyleActive) private var whoopleRestyleActive
     @AppStorage(UnitPrefs.effortScaleKey) private var effortScaleRaw = EffortScale.whoop.rawValue
     @State private var buckets: [HRBucket] = []
     @State private var zoneMinutes: [Double]?
@@ -137,21 +152,34 @@ struct WhoopWorkoutDetailView: View {
     }
 
     var body: some View {
-        ScrollView {
-            VStack(spacing: 16) {
-                header
-                statsCard
-                graphCard
-                zonesCard
+        Group {
+            if whoopleRestyleActive {
+                WhooplePushPageShell(contextLine: workout.sport.uppercased()) {
+                    workoutDetail
+                }
+                .navigationBarBackButtonHidden(true)
+            } else {
+                ScrollView {
+                    workoutDetail
+                        .padding(WhoopIOSDesign.pageMargin)
+                        .padding(.bottom, 40)
+                }
+                .whoopPageBackground()
+                .navigationTitle(workout.sport.capitalized)
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbarColorScheme(.dark, for: .navigationBar)
             }
-            .padding(WhoopIOSDesign.pageMargin)
-            .padding(.bottom, 40)
         }
-        .whoopPageBackground()
-        .navigationTitle(workout.sport.capitalized)
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbarColorScheme(.dark, for: .navigationBar)
         .task { await load() }
+    }
+
+    private var workoutDetail: some View {
+        VStack(spacing: 16) {
+            header
+            statsCard
+            graphCard
+            zonesCard
+        }
     }
 
     private var header: some View {
@@ -168,14 +196,14 @@ struct WhoopWorkoutDetailView: View {
         return WhoopCard {
             VStack(spacing: 16) {
                 HStack {
-                    stat("EFFORT", workout.strain.map { UnitFormatter.effortDisplay($0, scale: scale) } ?? "—", WhoopIOSDesign.strainBlue)
-                    stat("DURATION", dur > 0 ? WhoopleSleepPlanner.durationLabel(minutes: dur / 60) : "—")
-                    stat("CALORIES", workout.energyKcal.map { "\(Int($0.rounded()))" } ?? "—")
+                    stat("EFFORT", workout.strain.map { UnitFormatter.effortDisplay($0, scale: scale) } ?? WhoopleRestyleCopy.noData, WhoopIOSDesign.strainBlue)
+                    stat("DURATION", dur > 0 ? WhoopleSleepPlanner.durationLabel(minutes: dur / 60) : WhoopleRestyleCopy.noData)
+                    stat("CALORIES", workout.energyKcal.map { "\(Int($0.rounded()))" } ?? WhoopleRestyleCopy.noData)
                 }
                 HStack {
-                    stat("AVG HR", avgHr.map(String.init) ?? "—")
-                    stat("MAX HR", maxHr.map(String.init) ?? "—")
-                    stat("DISTANCE", workout.distanceM.map { String(format: "%.2f km", $0 / 1000) } ?? "—")
+                    stat("AVG HR", avgHr.map(String.init) ?? WhoopleRestyleCopy.noData)
+                    stat("MAX HR", maxHr.map(String.init) ?? WhoopleRestyleCopy.noData)
+                    stat("DISTANCE", workout.distanceM.map { String(format: "%.2f km", $0 / 1000) } ?? WhoopleRestyleCopy.noData)
                 }
             }
         }

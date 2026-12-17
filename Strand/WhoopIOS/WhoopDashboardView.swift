@@ -7,6 +7,8 @@ import WhoopStore
 /// WHOOP "My Dashboard" — one card per metric with baseline + trend (Mobbin 079).
 struct WhoopDashboardView: View {
     @EnvironmentObject private var repo: Repository
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.whoopleRestyleActive) private var whoopleRestyleActive
     @AppStorage("whoople.goal.steps") private var stepGoal = 8000
     @AppStorage("whoople.dashboard.order") private var orderRaw = ""
     @AppStorage("whoople.dashboard.hidden") private var hiddenRaw = ""
@@ -14,59 +16,69 @@ struct WhoopDashboardView: View {
     @State private var customizing = false
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: WhoopIOSDesign.cardGap) {
-                HStack {
-                    Text("My Dashboard")
-                        .font(WhoopType.title(20))
-                        .foregroundStyle(WhoopIOSDesign.textPrimary)
-                    Spacer()
-                    Button { customizing = true } label: {
-                        HStack(spacing: 4) {
-                            Text("CUSTOMIZE")
-                                .font(WhoopType.labelCaps(11))
-                                .tracking(0.8)
-                            Image(systemName: "pencil")
-                                .font(.system(size: 11, weight: .semibold))
-                        }
-                        .foregroundStyle(WhoopIOSDesign.textSecondary)
-                    }
-                    .buttonStyle(.plain)
-                }
-                .padding(.bottom, 4)
-
-                ForEach(visibleRows) { row in
-                    NavigationLink(value: TabRoute.whoopTrend(row.key)) {
-                        WhoopDashboardMetricRow(
-                            icon: row.icon,
-                            title: row.title,
-                            value: row.value,
-                            baseline: row.baseline,
-                            trend: row.trend
-                        )
-                    }
-                    .buttonStyle(.plain)
-                }
-
-                NavigationLink(value: TabRoute.metricExplorer) {
-                    WhoopCard {
-                        WhoopSectionHeader("Explore all metrics")
-                    }
-                }
-                .buttonStyle(.plain)
-                .padding(.top, 8)
+        Group {
+            if whoopleRestyleActive {
+                WhooplePushPageShell(contextLine: "MY DASHBOARD") { dashboardContent }
+            } else {
+                ScrollView { dashboardContent }
+                    .whoopPageBackground()
+                    .navigationTitle("Dashboard")
+                    .navigationBarTitleDisplayMode(.inline)
             }
-            .padding(.horizontal, WhoopIOSDesign.pageMargin)
-            .padding(.top, 12)
-            .padding(.bottom, 110)
         }
-        .whoopPageBackground()
-        .navigationTitle("Dashboard")
-        .navigationBarTitleDisplayMode(.inline)
         .sheet(isPresented: $customizing) {
             WhoopDashboardCustomizeSheet(rows: rows.map { ($0.id, $0.title) }, orderRaw: $orderRaw, hiddenRaw: $hiddenRaw)
-                .preferredColorScheme(.dark)
+                .preferredColorScheme(whoopleRestyleActive ? nil : .dark)
         }
+    }
+
+    private var dashboardContent: some View {
+        VStack(alignment: .leading, spacing: WhoopIOSDesign.cardGap) {
+            HStack {
+                if !whoopleRestyleActive {
+                    Text("My Dashboard")
+                        .font(WhoopType.title(20))
+                        .foregroundStyle(WhoopIOSDesign.inkPrimary(colorScheme, whoople: whoopleRestyleActive))
+                }
+                Spacer()
+                Button { customizing = true } label: {
+                    HStack(spacing: 4) {
+                        Text("CUSTOMIZE")
+                            .font(WhoopType.labelCaps(11))
+                            .tracking(0.8)
+                        Image(systemName: "pencil")
+                            .font(.system(size: 11, weight: .semibold))
+                    }
+                    .foregroundStyle(WhoopIOSDesign.inkSecondary(colorScheme, whoople: whoopleRestyleActive))
+                }
+                .buttonStyle(.plain)
+            }
+            .padding(.bottom, whoopleRestyleActive ? 0 : 4)
+
+            ForEach(visibleRows) { row in
+                NavigationLink(value: TabRoute.whoopTrend(row.key)) {
+                    WhoopDashboardMetricRow(
+                        icon: row.icon,
+                        title: row.title,
+                        value: row.value,
+                        baseline: row.baseline,
+                        trend: row.trend
+                    )
+                }
+                .buttonStyle(.plain)
+            }
+
+            NavigationLink(value: TabRoute.metricExplorer) {
+                WhoopCard {
+                    WhoopSectionHeader("Explore all metrics")
+                }
+            }
+            .buttonStyle(.plain)
+            .padding(.top, 8)
+        }
+        .padding(.horizontal, whoopleRestyleActive ? 0 : WhoopIOSDesign.pageMargin)
+        .padding(.top, whoopleRestyleActive ? 0 : 12)
+        .padding(.bottom, whoopleRestyleActive ? 8 : 110)
     }
 
     private var visibleRows: [Row] {
@@ -107,31 +119,31 @@ struct WhoopDashboardView: View {
 
         return [
             Row(id: "rhr", key: "rhr", icon: "heart.fill", title: "RESTING HEART RATE",
-                value: rhr.map { "\($0)" } ?? "—",
+                value: rhr.map { "\($0)" } ?? WhoopleRestyleCopy.noData,
                 baseline: rhrBase.map { "\($0)" },
                 trend: trend(current: rhr.map(Double.init), baseline: rhrBase.map(Double.init), higherIsBetter: false)),
             Row(id: "steps", key: "steps", icon: "figure.walk", title: "STEPS",
-                value: today?.steps.map { formatted($0) } ?? "—",
+                value: today?.steps.map { formatted($0) } ?? WhoopleRestyleCopy.noData,
                 baseline: formatted(stepGoal) + " goal",
                 trend: trend(current: today?.steps.map(Double.init), baseline: Double(stepGoal), higherIsBetter: true)),
             Row(id: "hrv", key: "hrv", icon: "waveform.path.ecg", title: "HEART RATE VARIABILITY",
-                value: hrv.map { String(format: "%.0f", $0) } ?? "—",
+                value: hrv.map { String(format: "%.0f", $0) } ?? WhoopleRestyleCopy.noData,
                 baseline: hrvBase.map { String(format: "%.0f", $0) },
                 trend: trend(current: hrv, baseline: hrvBase, higherIsBetter: true)),
             Row(id: "kcal", key: "energy_kcal", icon: "flame.fill", title: "CALORIES",
-                value: today?.activeKcalEst.map { formatted(Int($0.rounded())) } ?? "—",
+                value: today?.activeKcalEst.map { formatted(Int($0.rounded())) } ?? WhoopleRestyleCopy.noData,
                 baseline: kcalBaseline.map { formatted(Int($0.rounded())) },
                 trend: trend(current: today?.activeKcalEst, baseline: kcalBaseline, higherIsBetter: true)),
             Row(id: "recovery", key: "recovery", icon: "heart.circle", title: "RECOVERY",
-                value: today?.recovery.map { "\(Int($0.rounded()))%" } ?? "—",
+                value: today?.recovery.map { "\(Int($0.rounded()))%" } ?? WhoopleRestyleCopy.noData,
                 baseline: nil,
                 trend: .flat),
             Row(id: "strain", key: "strain", icon: "flame", title: "STRAIN",
-                value: today?.strain.map { UnitFormatter.effortDisplay($0, scale: UnitPrefs.resolveEffortScale(effortScaleRaw)) } ?? "—",
+                value: today?.strain.map { UnitFormatter.effortDisplay($0, scale: UnitPrefs.resolveEffortScale(effortScaleRaw)) } ?? WhoopleRestyleCopy.noData,
                 baseline: nil,
                 trend: .flat),
             Row(id: "sleep", key: "sleep_total_min", icon: "moon.zzz", title: "ASLEEP TIME",
-                value: today?.totalSleepMin.map { formatSleep($0) } ?? "—",
+                value: today?.totalSleepMin.map { formatSleep($0) } ?? WhoopleRestyleCopy.noData,
                 baseline: nil,
                 trend: .flat),
         ]
@@ -162,6 +174,8 @@ struct WhoopDashboardCustomizeSheet: View {
     @Binding var orderRaw: String
     @Binding var hiddenRaw: String
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.whoopleRestyleActive) private var whoopleRestyleActive
     @State private var order: [String] = []
 
     private var titles: [String: String] { Dictionary(uniqueKeysWithValues: rows) }
@@ -186,7 +200,13 @@ struct WhoopDashboardCustomizeSheet: View {
             }
             .environment(\.editMode, .constant(.active))
             .scrollContentBackground(.hidden)
-            .background(WhoopIOSDesign.bgBase)
+            .background {
+                if whoopleRestyleActive {
+                    WhoopleRestylePalette.canvasBackground(colorScheme).ignoresSafeArea()
+                } else {
+                    WhoopIOSDesign.bgBase
+                }
+            }
             .navigationTitle("Customize")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

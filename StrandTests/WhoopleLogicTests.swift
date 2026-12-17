@@ -302,8 +302,8 @@ final class WhoopleLogicTests: XCTestCase {
         XCTAssertEqual(WhoopleStress.band(1.4), .medium)
         XCTAssertEqual(WhoopleStress.band(2.0), .high)
         XCTAssertEqual(WhoopleStress.band(nil), .noData)
-        XCTAssertEqual(WhoopleStress.label(nil), "—")
-        XCTAssertEqual(WhoopleStress.valueText(nil), "—")
+        XCTAssertEqual(WhoopleStress.label(nil), "NO DATA")
+        XCTAssertEqual(WhoopleStress.valueText(nil), "No data")
         XCTAssertEqual(WhoopleStress.valueText(1.26), "1.3")
     }
 

@@ -1,0 +1,65 @@
+name: Whoople restyle screenshots
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - whoople/restyle-v1
+
+concurrency:
+  group: whoople-restyle-screenshots-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  # Fast gate on every push: restyle assets + harness present (no macOS runner).
+  verify-restyle-assets:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Restyle screenshot set and harness
+        run: |
+          set -euo pipefail
+          test -s screenshots/restyle/meal-placeholder.jpg
+          test -s Strand/WhoopIOS/Resources/WhoopleMealPlaceholder.jpg
+          test -f Tools/whoople-restyle-screenshot.sh
+          bash -n Tools/whoople-restyle-screenshot.sh
+
+  # macOS capture is manual/dispatch-only on forks: queued mac jobs often cancel with runner_id 0.
+  capture-simulator-screenshots:
+    needs: verify-restyle-assets
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: macos-latest
+    timeout-minutes: 90
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Install XcodeGen and xcbeautify
+        run: |
+          brew install xcodegen xcbeautify
+
+      - name: Capture restyle screenshots
+        run: |
+          chmod +x Tools/whoople-restyle-screenshot.sh
+          Tools/whoople-restyle-screenshot.sh "$GITHUB_WORKSPACE/screenshots/restyle"
+
+      - name: Upload screenshot artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: whoople-restyle-screenshots
+          path: screenshots/restyle/*.png
+
+      - name: Commit screenshots (branch only)
+        if: github.ref == 'refs/heads/whoople/restyle-v1'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add screenshots/restyle/*.png || true
+          if git diff --staged --quiet; then
+            echo "No new screenshots"
+          else
+            git commit -m "Add Whoople restyle simulator screenshots"
+            git push
+          fi

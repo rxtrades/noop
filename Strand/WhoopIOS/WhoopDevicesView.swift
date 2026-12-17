@@ -8,6 +8,8 @@ struct WhoopDevicesView: View {
     @EnvironmentObject private var model: AppModel
     @EnvironmentObject private var live: LiveState
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.whoopleRestyleActive) private var whoopleRestyleActive
 
     @State private var showPairing = false
     @State private var showClassicWizard = false
@@ -18,18 +20,76 @@ struct WhoopDevicesView: View {
     }
 
     var body: some View {
-        NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 16) {
+        Group {
+            if whoopleRestyleActive {
+                WhooplePushPageShell(contextLine: "DEVICES") {
+                    devicesBody
+                }
+                .navigationBarBackButtonHidden(true)
+                .toolbar {
+                    ToolbarItem(placement: .cancellationAction) {
+                        Button { dismiss() } label: {
+                            Image(systemName: "xmark")
+                                .foregroundStyle(WhoopleRestylePalette.primaryText(colorScheme))
+                        }
+                    }
+                }
+            } else {
+                NavigationStack {
+                    ScrollView { devicesBody
+                        .padding(.horizontal, WhoopIOSDesign.pageMargin)
+                        .padding(.top, 12)
+                        .padding(.bottom, 40)
+                    }
+                    .whoopPageBackground()
+                    .toolbar {
+                        ToolbarItem(placement: .cancellationAction) {
+                            Button { dismiss() } label: {
+                                Image(systemName: "xmark")
+                                    .font(.system(size: 13, weight: .semibold))
+                                    .foregroundStyle(.white)
+                            }
+                        }
+                    }
+                    .toolbarBackground(WhoopIOSDesign.bgBase.opacity(0.95), for: .navigationBar)
+                    .toolbarBackground(.visible, for: .navigationBar)
+                    .toolbarColorScheme(.dark, for: .navigationBar)
+                }
+            }
+        }
+        .sheet(item: $settingsDevice) { device in
+            NavigationStack {
+                WhoopDeviceSettingsView(device: device)
+                    .environment(\.whoopleRestyleActive, whoopleRestyleActive)
+            }
+        }
+        .fullScreenCover(isPresented: $showPairing) {
+            WhoopPairingFlowView(
+                onFinished: { showPairing = false },
+                onOpenClassicWizard: {
+                    showPairing = false
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
+                        showClassicWizard = true
+                    }
+                }
+            )
+        }
+        .sheet(isPresented: $showClassicWizard) {
+            AddDeviceWizard(live: live, onClose: { showClassicWizard = false })
+        }
+    }
+
+    private var devicesBody: some View {
+        VStack(alignment: .leading, spacing: 16) {
                     Text("DEVICES")
                         .font(WhoopType.labelCaps(13))
                         .tracking(1.4)
-                        .foregroundStyle(.white)
+                        .foregroundStyle(WhoopIOSDesign.inkValue(colorScheme, whoople: whoopleRestyleActive))
                         .frame(maxWidth: .infinity)
 
                     Text("Manage paired straps and open Device Settings.")
                         .font(WhoopType.body(14))
-                        .foregroundStyle(WhoopIOSDesign.textSecondary)
+                        .foregroundStyle(WhoopIOSDesign.inkSecondary(colorScheme, whoople: whoopleRestyleActive))
                         .multilineTextAlignment(.center)
                         .frame(maxWidth: .infinity)
 
@@ -65,45 +125,6 @@ struct WhoopDevicesView: View {
                         .padding(.top, 12)
                     otherDevicesSection
                         .padding(.top, 12)
-                }
-                .padding(.horizontal, WhoopIOSDesign.pageMargin)
-                .padding(.top, 12)
-                .padding(.bottom, 40)
-            }
-            .whoopPageBackground()
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button { dismiss() } label: {
-                        Image(systemName: "xmark")
-                            .font(.system(size: 13, weight: .semibold))
-                            .foregroundStyle(.white)
-                    }
-                }
-            }
-            .toolbarBackground(WhoopIOSDesign.bgBase.opacity(0.95), for: .navigationBar)
-            .toolbarBackground(.visible, for: .navigationBar)
-            .toolbarColorScheme(.dark, for: .navigationBar)
-            .sheet(item: $settingsDevice) { device in
-                NavigationStack {
-                    WhoopDeviceSettingsView(device: device)
-                }
-                .preferredColorScheme(.dark)
-            }
-            .fullScreenCover(isPresented: $showPairing) {
-                WhoopPairingFlowView(
-                    onFinished: { showPairing = false },
-                    onOpenClassicWizard: {
-                        showPairing = false
-                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
-                            showClassicWizard = true
-                        }
-                    }
-                )
-            }
-            .sheet(isPresented: $showClassicWizard) {
-                AddDeviceWizard(live: live, onClose: { showClassicWizard = false })
-                    .preferredColorScheme(.dark)
-            }
         }
     }
 
@@ -229,12 +250,24 @@ struct WhoopDevicesView: View {
 /// The classic NOOP Devices manager (every paired band incl. Oura ring: pair, sync, make active),
 /// pushed under Whoople chrome with the same wrapper the pre-Whoople Devices sheet used.
 struct WhoopOtherDevicesDestination: View {
+    @Environment(\.whoopleRestyleActive) private var whoopleRestyleActive
+    @Environment(\.colorScheme) private var colorScheme
+
     var body: some View {
-        DevicesView()
-            .background(StrandPalette.surfaceBase.ignoresSafeArea())
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbarBackground(.hidden, for: .navigationBar)
-            .preferredColorScheme(.dark)
+        Group {
+            if whoopleRestyleActive {
+                WhooplePushPageShell(contextLine: "OTHER DEVICES") {
+                    DevicesView()
+                }
+                .navigationBarBackButtonHidden(true)
+            } else {
+                DevicesView()
+                    .background(StrandPalette.surfaceBase.ignoresSafeArea())
+                    .navigationBarTitleDisplayMode(.inline)
+                    .toolbarBackground(.hidden, for: .navigationBar)
+                    .preferredColorScheme(.dark)
+            }
+        }
     }
 }
 

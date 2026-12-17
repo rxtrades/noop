@@ -42,6 +42,10 @@ struct RootTabView: View {
     /// Presents the Devices manager (pair / switch bands) when a screen asks the shell to open it.
     @State private var showDevices = false
     @State private var showCoach = false
+    @State private var showQuickAdd = false
+    @State private var showCoachHistory = false
+    @State private var showMoveBreak = false
+    @State private var showHydration = false
     /// A routed v5 pillar screen (Insights hub / Lab Book / fused record / Rhythm) presented as a sheet
     /// when a hub row deep-links to it via NavRouter. nil = closed.
     @State private var routedPillar: NavRouter.Destination?
@@ -82,7 +86,7 @@ struct RootTabView: View {
     @ViewBuilder private var todayTabRoot: some View {
         // Phase 0: Whoople has one Home. Classic Today / Liquid Today are retired from the tab root
         // (still reachable from Settings / demo harness if needed, not as parallel homes).
-        WhoopHomeView()
+        WhoopleRestyleHomeView()
     }
 
     /// Native tab selection binding. SwiftUI sends taps on the already-selected item through the
@@ -127,7 +131,7 @@ struct RootTabView: View {
                 guard abs(dx) > 60, abs(dx) > abs(dy) * 1.6 else { return }
                 // Whoople's pill orders the tabs Home · Food · Health · Insights · More (Food is tag 5), so
                 // swipe follows that visual order; the classic shell keeps its numeric order.
-                let order = whoopHomeEnabled ? [0, 5, 1, 2, 4] : [0, 1, 2, 3, 4]
+                let order = whoopHomeEnabled ? [0, 5, 1, 2] : [0, 1, 2, 3, 4]
                 let idx = order.firstIndex(of: selectedTab) ?? 0
                 let next = order[min(order.count - 1, max(0, idx + (dx < 0 ? 1 : -1)))]
                 if next != selectedTab {
@@ -137,6 +141,34 @@ struct RootTabView: View {
     }
 
     var body: some View {
+        ZStack {
+        whoopTabShell
+        if whoopHomeEnabled, showQuickAdd {
+            WhoopleQuickAddMenu(
+                isOpen: $showQuickAdd,
+                moveBreakDue: WhoopleSeatedMinutes.current() >= InactivityPrefs.loadConfig().thresholdMinutes,
+                onMoveBreak: { showMoveBreak = true },
+                onLogMeal: {
+                    withAnimation(Self.sheetEase) { selectedTab = 5 }
+                },
+                onLogWater: { showHydration = true },
+                onAskCoach: {
+                    guard coachEnabled else { return }
+                    showCoach = true
+                },
+                onPastChats: {
+                    guard coachEnabled else { return }
+                    showCoachHistory = true
+                },
+                onDismiss: { showQuickAdd = false }
+            )
+            .transition(.opacity)
+            .zIndex(20)
+        }
+        }
+    }
+
+    private var whoopTabShell: some View {
         // The platform tab bar is intentionally left fully native. iOS 26 supplies Liquid Glass and
         // its dynamic interaction with scrolling content automatically; older supported releases use
         // the corresponding system material and safe-area behaviour from the same TabView.
@@ -179,6 +211,15 @@ struct RootTabView: View {
                 tab(WhoopFoodTabView(), "Food", "fork.knife", path: $tabPaths[5], scrollSignal: scrollTop[5]).tag(5)
             }
         }
+        .environment(\.whoopleSelectMainTab) { tag in
+            withAnimation(.timingCurve(0.22, 1, 0.36, 1, duration: 0.24)) {
+                selectedTab = tag
+            }
+        }
+        .environment(\.whoopleRestyleActive, whoopHomeEnabled)
+        .environment(\.whoopleOpenQuickAdd) {
+            withAnimation(.spring(response: 0.38, dampingFraction: 0.82)) { showQuickAdd = true }
+        }
         .toolbar(whoopHomeEnabled ? .hidden : .visible, for: .tabBar)
         // Whoople: the floating pill is the ONLY bar. Per-tab `.toolbar(.hidden, for: .tabBar)` covers
         // each root; this UIKit fallback also catches pushed screens that would otherwise re-show it.
@@ -187,9 +228,7 @@ struct RootTabView: View {
             UITabBar.appearance().isHidden = on
             if !on && selectedTab == 5 { selectedTab = 0 }   // Food exists only in the Whoople shell
         }
-        // Whoople: lock this shell (and every pushed screen under it) to dark so Trends/Sleep/Coach/More
-        // cannot render the light StrandPalette tokens while Home hard-codes true black.
-        .preferredColorScheme(whoopHomeEnabled ? .dark : nil)
+        // Whoople restyle v1 follows system light/dark (mockup 01 + 06-home-dusk).
         .tint(StrandPalette.accent)
         // Switching Coach off while STANDING on it leaves `selectedTab` pointing at a tag no tab claims
         // any more, which renders as an empty tab rather than as an error. Send that wearer to Today, and
@@ -248,7 +287,25 @@ struct RootTabView: View {
         .sheet(isPresented: $showCoach) {
             WhoopCoachSheet()
                 .environmentObject(coach)
-                .preferredColorScheme(.dark)
+                .environment(\.whoopleRestyleActive, whoopHomeEnabled)
+        }
+        .sheet(isPresented: $showCoachHistory) {
+            NavigationStack {
+                WhoopleCoachHistoryView(onOpenCoach: {
+                    showCoachHistory = false
+                    showCoach = true
+                })
+                .environmentObject(coach)
+            }
+            .environment(\.whoopleRestyleActive, whoopHomeEnabled)
+        }
+        .sheet(isPresented: $showMoveBreak) {
+            WhoopleMoveBreakView()
+                .environment(\.whoopleRestyleActive, whoopHomeEnabled)
+        }
+        .sheet(isPresented: $showHydration) {
+            NavigationStack { WhoopleHydrationShell() }
+                .environment(\.whoopleRestyleActive, whoopHomeEnabled)
         }
         // v5 pillar deep-links (Insights hub / Lab Book / fused record / Rhythm) present as a sheet in
         // their own nav stack — the same idiom the quick-action + Devices screens use on iPhone.
@@ -311,7 +368,11 @@ struct RootTabView: View {
         // A screen's top-bar "+" routes here: open the quick-action sheet, then clear the flag.
         .onChange(of: router.quickActionsRequested) { _, req in
             if req {
-                withAnimation(Self.sheetEase) { quickAction = .menu }
+                if whoopHomeEnabled {
+                    withAnimation(.spring(response: 0.38, dampingFraction: 0.82)) { showQuickAdd = true }
+                } else {
+                    withAnimation(Self.sheetEase) { quickAction = .menu }
+                }
                 router.quickActionsRequested = false
             }
         }
@@ -337,13 +398,19 @@ struct RootTabView: View {
                         .padding(.bottom, 8)
                         .transition(.move(edge: .bottom).combined(with: .opacity))
                 }
-                if whoopHomeEnabled, !liftSession.isActive {
-                    WhoopFloatingTabBar(
-                        selectedTab: $selectedTab,
-                        coachEnabled: coachEnabled,
-                        onReselect: reselectTab,
-                        onFAB: { showCoach = true }
-                    )
+                if whoopHomeEnabled, !liftSession.isActive, !showQuickAdd {
+                    WhoopleFloatingTabBarInset {
+                        WhoopleFloatingChrome(
+                            selectedTab: $selectedTab,
+                            quickAddOpen: $showQuickAdd,
+                            onReselect: reselectTab,
+                            onPlus: {
+                                withAnimation(.spring(response: 0.38, dampingFraction: 0.82)) {
+                                    showQuickAdd.toggle()
+                                }
+                            }
+                        )
+                    }
                     .transition(.move(edge: .bottom).combined(with: .opacity))
                 }
             }
@@ -552,14 +619,17 @@ struct RootTabView: View {
         // TabRoute values, registered here ONCE per stack (a double registration double-pushes, #38).
         NavigationStack(path: path) {
             view
+                .environment(
+                    \.whoopleTabBarBottomInset,
+                    whoopHomeEnabled ? WhoopleRestyleChromeMetrics.floatingTabBarInset : 0
+                )
                 .background {
-                    if whoopHomeEnabled { WhoopIOSDesign.pageBackground.ignoresSafeArea() }
+                    if whoopHomeEnabled { WhoopleTabStackBackground() }
                     else { StrandPalette.surfaceBase.ignoresSafeArea() }
                 }
                 .toolbar(.hidden, for: .navigationBar)
                 .toolbar(whoopHomeEnabled ? .hidden : .visible, for: .tabBar)
-                .toolbarBackground(whoopHomeEnabled ? WhoopIOSDesign.background : StrandPalette.surfaceBase, for: .navigationBar)
-                .toolbarColorScheme(whoopHomeEnabled ? .dark : nil, for: .navigationBar)
+                .toolbarBackground(.hidden, for: .navigationBar)
                 .tabRouteDestinations()
         }
         // Drive this tab's root scroll-to-top on an at-root re-tap (#198 follow-up); read by ScreenScaffold
@@ -728,6 +798,14 @@ struct RootTabView: View {
 /// (#198): a closure-destination push would bypass the path and be un-poppable on tab re-tap. The
 /// per-screen chrome the old inline links applied lives at the single `navigationDestination(for:)`
 /// registration in `moreTab`.
+/// Neutral canvas behind Whoople tab `NavigationStack` roots (restyle screens paint hero + sheet on top).
+private struct WhoopleTabStackBackground: View {
+    @Environment(\.colorScheme) private var colorScheme
+    var body: some View {
+        WhoopleRestylePalette.canvasBackground(colorScheme).ignoresSafeArea()
+    }
+}
+
 private struct MoreSettingsDestination: View {
     @AppStorage("noop.whoopHomeEnabled") private var whoopHomeEnabled = true
     var body: some View {

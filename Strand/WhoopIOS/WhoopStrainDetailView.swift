@@ -1,115 +1,133 @@
 #if os(iOS)
 import SwiftUI
 import StrandDesign
+import WhoopStore
 
-/// WHOOP-inspired strain detail: blue hero ring + zone/steps rows with baselines + Coach card.
+/// Restyled strain detail: cream sheet hero gauge + zone/steps rows + Coach.
 struct WhoopStrainDetailView: View {
-    var strain: Double?
-    var steps: Int?
-    var hrZoneMinutes: Int?
-    var hrZone45Minutes: Int?
-    var strengthMinutes: Int?
-    /// Baselines are nil unless the caller derived a real one; nothing here is a placeholder number.
+    var strain: Double? = nil
+    var steps: Int? = nil
+    var hrZoneMinutes: Int? = nil
+    var hrZone45Minutes: Int? = nil
+    var strengthMinutes: Int? = nil
     var zone13BaselineMin: Int? = nil
     var zone45BaselineMin: Int? = nil
     var strengthBaselineMin: Int? = nil
     var stepsBaseline: Int? = nil
 
+    @EnvironmentObject private var repo: Repository
     @EnvironmentObject private var router: NavRouter
+    @Environment(\.colorScheme) private var colorScheme
     @AppStorage(UnitPrefs.effortScaleKey) private var effortScaleRaw = EffortScale.whoop.rawValue
+
+    @State private var scores = WhoopleDayScores.Snapshot(
+        todayRow: nil,
+        sleepDay: nil,
+        recoveryDay: nil,
+        sleepPerf: nil,
+        recovery: nil,
+        strain: nil,
+        steps: nil,
+        sleepCarriedForward: false,
+        recoveryCarriedForward: false
+    )
     @State private var ringToken = 0
 
     private var effortScale: EffortScale { UnitPrefs.resolveEffortScale(effortScaleRaw) }
-    /// Stored strain is 0–100 for every display scale, so the ring fraction is always value / 100.
-    private var value: Double { strain ?? 0 }
-    private var fraction: Double { WhoopleStrain.fraction(stored: strain) }
+    private var effectiveStrain: Double? { strain ?? scores.strain }
+    private var effectiveSteps: Int? { steps ?? scores.steps }
+    private var value: Double { effectiveStrain ?? 0 }
+    private var fraction: Double { WhoopleStrain.fraction(stored: effectiveStrain) }
+
+    private var stepsAverage: Int? {
+        if let stepsBaseline { return stepsBaseline }
+        let v = repo.days.suffix(14).compactMap(\.steps)
+        return v.count >= 3 ? v.reduce(0, +) / v.count : nil
+    }
 
     var body: some View {
-        ScrollView {
-            VStack(spacing: 16) {
-                WhoopDetailHeroRing(
-                    fraction: fraction,
-                    displayValue: value,
-                    format: { strain == nil ? "—" : UnitFormatter.effortDisplay($0, scale: effortScale) },
-                    accent: WhoopIOSDesign.strainBlue,
-                    label: "Strain",
-                    showsStartTick: strain != nil,
-                    animationToken: ringToken
+        WhoopleDetailScaffold(
+            contextLine: "STRAIN · TODAY",
+            editorialLine: editorialLine
+        ) {
+            WhoopleTickGauge(
+                fraction: fraction,
+                valueText: effectiveStrain.map { UnitFormatter.effortDisplay($0, scale: effortScale) } ?? WhoopleRestyleCopy.noData,
+                label: "Strain",
+                accent: WhoopleRestylePalette.ringStrain
+            )
+            .id(ringToken)
+        } content: {
+            WhoopleDetailMetricsCard {
+                WhoopleDetailMetricTrendRow(
+                    icon: "heart.text.square",
+                    label: "Heart Rate Zones 1–3",
+                    value: hrZoneMinutes.map { formatDuration($0) } ?? "0:00",
+                    current: hrZoneMinutes.map(Double.init),
+                    baseline: zone13BaselineMin.map(Double.init),
+                    higherIsBetter: true
                 )
-
-                WhoopMetricsBeakCard {
-                    WhoopMetricTrendRow(
-                        icon: "heart.text.square",
-                        label: "Heart Rate Zones 1–3",
-                        value: hrZoneMinutes.map { formatDuration($0) } ?? "0:00",
-                        current: hrZoneMinutes.map(Double.init),
-                        baseline: zone13BaselineMin.map(Double.init),
-                        higherIsBetter: true
-                    )
-                    strainDivider
-                    WhoopMetricTrendRow(
-                        icon: "heart.fill",
-                        label: "Heart Rate Zones 4–5",
-                        value: hrZone45Minutes.map { formatDuration($0) } ?? "0:00",
-                        current: hrZone45Minutes.map(Double.init),
-                        baseline: zone45BaselineMin.map(Double.init),
-                        higherIsBetter: true
-                    )
-                    strainDivider
-                    WhoopMetricTrendRow(
-                        icon: "dumbbell.fill",
-                        label: "Strength Activity Time",
-                        value: strengthMinutes.map { formatDuration($0) } ?? "0:00",
-                        current: strengthMinutes.map(Double.init),
-                        baseline: strengthBaselineMin.map(Double.init),
-                        higherIsBetter: true
-                    )
-                    strainDivider
-                    WhoopMetricTrendRow(
-                        icon: "figure.walk",
-                        label: "Steps",
-                        value: steps.map { formatSteps($0) } ?? "—",
-                        current: steps.map(Double.init),
-                        baseline: stepsBaseline.map(Double.init),
-                        higherIsBetter: true
-                    )
-                    WhoopVsBaselineLegend()
-                        .padding(.bottom, 10)
-                }
-                .padding(.horizontal, WhoopIOSDesign.pageMargin)
-
-                WhoopCoachCard(message: coachMessage) {
-                    router.openCoach()
-                }
-                .padding(.horizontal, WhoopIOSDesign.pageMargin)
+                strainDivider
+                WhoopleDetailMetricTrendRow(
+                    icon: "heart.fill",
+                    label: "Heart Rate Zones 4–5",
+                    value: hrZone45Minutes.map { formatDuration($0) } ?? "0:00",
+                    current: hrZone45Minutes.map(Double.init),
+                    baseline: zone45BaselineMin.map(Double.init),
+                    higherIsBetter: true
+                )
+                strainDivider
+                WhoopleDetailMetricTrendRow(
+                    icon: "dumbbell.fill",
+                    label: "Strength Activity Time",
+                    value: strengthMinutes.map { formatDuration($0) } ?? "0:00",
+                    current: strengthMinutes.map(Double.init),
+                    baseline: strengthBaselineMin.map(Double.init),
+                    higherIsBetter: true
+                )
+                strainDivider
+                WhoopleDetailMetricTrendRow(
+                    icon: "figure.walk",
+                    label: "Steps",
+                    value: effectiveSteps.map { formatSteps($0) } ?? WhoopleRestyleCopy.noData,
+                    current: effectiveSteps.map(Double.init),
+                    baseline: stepsAverage.map(Double.init),
+                    higherIsBetter: true
+                )
+                WhoopleDetailVsBaselineLegend()
+                    .padding(.bottom, 10)
             }
-            .padding(.bottom, 40)
+
+            WhoopleDetailCoachCard(message: coachMessage) {
+                router.openCoach()
+            }
         }
-        .whoopPageBackground()
-        .whoopDetailNav(
-            miniFraction: fraction,
-            miniAccent: WhoopIOSDesign.strainBlue,
-            miniValue: strain.map { UnitFormatter.effortDisplay($0, scale: effortScale) } ?? "—"
-        )
-        .task { ringToken += 1 }
+        .task(id: repo.refreshSeq) {
+            await reload()
+            ringToken += 1
+        }
+    }
+
+    private var editorialLine: String? {
+        if effectiveStrain != nil {
+            if fraction < 0.45 {
+                return String(localized: "Strain is building steadily. A moderate session could land you closer to today's target range.")
+            }
+            if fraction < 0.75 {
+                return String(localized: "Strain is in a productive band. Fuel well and leave room for recovery tonight.")
+            }
+            return String(localized: "High strain today. Prioritize wind-down and sleep to lock in adaptation.")
+        }
+        return String(localized: "Start an activity to begin accumulating strain for today.")
     }
 
     private var coachMessage: String {
-        if strain != nil {
-            if fraction < 0.45 {
-                return String(localized: "You've made solid progress on your Strain today. A moderate activity could bring you closer to your optimal Strain range.")
-            }
-            if fraction < 0.75 {
-                return String(localized: "Strain is building nicely. Keep fueling and leave room for recovery tonight.")
-            }
-            return String(localized: "High strain day — prioritize wind-down and sleep to lock in the adaptation.")
-        }
-        return String(localized: "Start an activity to begin accumulating Strain for today.")
+        editorialLine ?? String(localized: "Ask Coach how to balance strain and recovery.")
     }
 
     private var strainDivider: some View {
         Rectangle()
-            .fill(WhoopIOSDesign.cardBorder)
+            .fill(WhoopleRestylePalette.secondaryText(colorScheme).opacity(0.15))
             .frame(height: 0.5)
             .padding(.leading, 44)
     }
@@ -124,6 +142,19 @@ struct WhoopStrainDetailView: View {
         let f = NumberFormatter()
         f.numberStyle = .decimal
         return f.string(from: NSNumber(value: n)) ?? "\(n)"
+    }
+
+    private func reload() async {
+        await repo.refresh()
+        let key = Repository.localDayKey(Repository.logicalDay(Date()))
+        let restByDay = await WhoopleDayScores.sleepPerformanceByDay(repo: repo)
+        scores = WhoopleDayScores.resolve(
+            days: repo.days,
+            today: repo.today,
+            todayKey: key,
+            demo: WhoopleRestyleDemo.dayScoreDemo,
+            sleepPerformanceByDay: restByDay
+        )
     }
 }
 

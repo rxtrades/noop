@@ -45,7 +45,7 @@ struct StrandiOSApp: App {
     @Environment(\.scenePhase) private var scenePhase
     /// Appearance preference (System/Light/Dark). Default follows the OS; the Settings picker writes it.
     @AppStorage(AppearanceMode.storageKey) private var appearanceRaw = AppearanceMode.system.rawValue
-    /// Whoople home (default ON): lock the whole iOS app to dark so every tab matches the true-black home.
+    /// Whoople home (default ON): restyle shell with system light/dark (mockup 01 / 06-dusk).
     @AppStorage("noop.whoopHomeEnabled") private var whoopHomeEnabled = true
     /// Chart data-colour style (Titanium / Classic throwback). Re-colours gauges + charts.
     /// Classic data ramps (green recovery, blue strain) match the WHOOP-inspired iOS skin; macOS defaults stay titanium.
@@ -75,6 +75,7 @@ struct StrandiOSApp: App {
         // Same reason this lives here rather than StrandApp.swift: that file is the macOS @main and is
         // excluded from the iOS target. See DemoSyncHarness.swift.
         DemoSyncHarness.applyLaunchArgsIfNeeded()
+        WhoopleRestyleDemo.applyLaunchArguments()
         #endif
         // Debug-only canary: trips if the App Group entitlement is missing on this target before any
         // silent no-op (PendingIntents, WidgetSnapshot.publish, Live Activity) can mask the issue as
@@ -251,7 +252,7 @@ struct StrandiOSApp: App {
                 // v5 L3: the shared stress check-in nudge surface, so the Breathe screen's passive
                 // card observes the SAME instance the central detector (AppModel.evaluateStress) posts to.
                 .environment(\.stressNudgeCenter, model.stressNudgeCenter)
-                .preferredColorScheme(whoopHomeEnabled ? .dark : AppearanceMode.resolve(appearanceRaw).colorScheme)
+                .preferredColorScheme(AppearanceMode.resolve(appearanceRaw).colorScheme)
                 // Belt-and-suspenders: UIKit windows stay dark whenever Whoople chrome is on, so sheets,
                 // alerts and UIKit-backed lists cannot fall back to the phone's light appearance.
                 .onAppear { Self.applyWhoopleInterfaceStyle(whoopHomeEnabled) }
@@ -368,6 +369,7 @@ struct StrandiOSApp: App {
         // safe no-op until the user opts in.
         .onChange(of: scenePhase, initial: true) { _, phase in
             if phase == .active {
+                Self.applyStoredAppIcon()
                 CoachBriefScheduler.activateIfEnabled { await model.coach.generateBrief() }
                 model.drainPendingIntents(router: router)
                 // iOS starts a Lift Log banner only for an app on screen, so a banner lost while NOOP was in
@@ -446,29 +448,49 @@ struct StrandiOSApp: App {
     /// push — see `LiftLiveActivityController.update`.
     @MainActor
 
-    /// Force every connected window into dark (or back to unspecified) for Whoople mode.
+    /// Whoople restyle v1 follows the system light/dark appearance (mockup 01 / 06-dusk).
     private static func applyWhoopleInterfaceStyle(_ whoople: Bool) {
-        let style: UIUserInterfaceStyle = whoople ? .dark : .unspecified
         for scene in UIApplication.shared.connectedScenes {
             guard let windowScene = scene as? UIWindowScene else { continue }
             for window in windowScene.windows {
-                window.overrideUserInterfaceStyle = style
+                window.overrideUserInterfaceStyle = .unspecified
             }
         }
         if whoople {
             let nav = UINavigationBarAppearance()
-            nav.configureWithOpaqueBackground()
-            nav.backgroundColor = .black
-            nav.titleTextAttributes = [.foregroundColor: UIColor.white]
-            nav.largeTitleTextAttributes = [.foregroundColor: UIColor.white]
+            nav.configureWithDefaultBackground()
             UINavigationBar.appearance().standardAppearance = nav
             UINavigationBar.appearance().scrollEdgeAppearance = nav
             UINavigationBar.appearance().compactAppearance = nav
-            UINavigationBar.appearance().tintColor = .white
-            UITableView.appearance().backgroundColor = .black
-            UICollectionView.appearance().backgroundColor = .black
         }
     }
+
+    /// Home Screen icon follows `appIcon.alt` (false = primary AppIcon, the Whoople mark).
+    /// SpringBoard can keep AppIcon-Navy, the old gold ring, for this bundle id after a reinstall
+    /// even though the preference was cleared. Correct that once per process, and only after the
+    /// scene is active (the API fails earlier). Do nothing when they already match, including when
+    /// iOS reports the primary set name instead of nil.
+    private static func applyStoredAppIcon() {
+        guard !didApplyStoredAppIcon else { return }
+        didApplyStoredAppIcon = true
+        guard UIApplication.shared.supportsAlternateIcons else { return }
+        let wantNavy = UserDefaults.standard.bool(forKey: "appIcon.alt")
+        let current = UIApplication.shared.alternateIconName
+        let showingPrimary = current == nil || current == "AppIcon"
+        if wantNavy {
+            guard current != "AppIcon-Navy" else { return }
+            Task { @MainActor in
+                try? await UIApplication.shared.setAlternateIconName("AppIcon-Navy")
+            }
+        } else {
+            guard !showingPrimary else { return }
+            Task { @MainActor in
+                try? await UIApplication.shared.setAlternateIconName(nil)
+            }
+        }
+    }
+
+    private static var didApplyStoredAppIcon = false
 
     private func pushLiftActivity(alert: Bool = false) {
         let system = UnitSystem(rawValue: unitSystemRaw) ?? .metric
@@ -515,8 +537,13 @@ private struct iOSRootView: View {
         // seeded simulator build can be screenshotted deterministically for verification + marketing.
         // No-op in Release (whole branch is #if DEBUG) and when the arg is absent.
         if let demo = DemoScreens.requested {
-            // Inherit the app appearance (set via the Theme picker, or `-theme.appearance light|dark`
-            // in the launch arguments) so demo/marketing shots can be taken in either scheme.
+            // Inherit appearance via `theme.appearance` / `WhoopleRestyleDemo` launch args.
+            if DemoScreens.isWhoopleRestyleCapture {
+                return AnyView(
+                    demo
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                )
+            }
             return AnyView(
                 NavigationStack {
                     demo
@@ -626,6 +653,12 @@ private struct iOSRootView: View {
 /// DEBUG-only screenshot harness. Maps `--demo-screen <name>` to a single screen so a seeded
 /// simulator build can be captured deterministically (verification + marketing). Stripped from Release.
 enum DemoScreens {
+    static var isWhoopleRestyleCapture: Bool {
+        let args = CommandLine.arguments
+        guard let i = args.firstIndex(of: "--demo-screen"), i + 1 < args.count else { return false }
+        return args[i + 1].lowercased().hasPrefix("restyle-")
+    }
+
     /// The screen named by `--demo-screen <name>`, or nil if the arg is absent/unknown.
     static var requested: AnyView? {
         let args = CommandLine.arguments
@@ -750,6 +783,32 @@ enum DemoScreens {
         case "foodcapture": return FoodDemo.captureScreen()
         case "foodmeal": return AnyView(MealDetailView(mealID: FoodDemo.dinnerID))
         case "food": return AnyView(WhoopFoodTabView())
+        case "restyle-home":
+            return AnyView(WhoopleRestyleScreenshotHost(chromeTab: 0) { WhoopleRestyleHomeView() })
+        case "restyle-home-dark":
+            return AnyView(WhoopleRestyleScreenshotHost(chromeTab: 0) { WhoopleRestyleHomeView() })
+        case "restyle-quickadd":
+            return AnyView(
+                WhoopleRestyleScreenshotHost(chromeTab: 0, quickAddOpen: true) { WhoopleRestyleHomeView() }
+            )
+        case "restyle-food":
+            return AnyView(WhoopleRestyleScreenshotHost(chromeTab: 5) { WhoopFoodTabView() })
+        case "restyle-hydration":
+            return AnyView(WhoopleRestyleScreenshotHost(chromeTab: 5) { WhoopleHydrationShell() })
+        case "restyle-move":
+            return AnyView(WhoopleRestyleScreenshotHost(chromeTab: 0) { WhoopleMoveBreakView() })
+        case "restyle-health":
+            return AnyView(WhoopleRestyleScreenshotHost(chromeTab: 1) { WhoopHealthTabView() })
+        case "restyle-insights":
+            return AnyView(WhoopleRestyleScreenshotHost(chromeTab: 2) { WhoopInsightsView() })
+        case "restyle-insights-dashboard":
+            return AnyView(
+                WhoopleRestyleScreenshotHost(chromeTab: 2, scrollInsightsToDashboard: true) {
+                    WhoopInsightsView()
+                }
+            )
+        case "restyle-settings":
+            return AnyView(WhoopleRestyleScreenshotHost(chromeTab: 0) { WhoopSettingsHubView() })
         default:         return nil
         }
     }
@@ -837,6 +896,7 @@ private struct WhoopSleepDetailDemoHost: View {
         NavigationStack { WhoopSleepDetailView() }
     }
 }
+
 #endif
 
 private struct OuraOnboardingDemoHost: View {

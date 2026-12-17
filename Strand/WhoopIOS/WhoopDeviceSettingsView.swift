@@ -10,6 +10,8 @@ struct WhoopDeviceSettingsView: View {
     @EnvironmentObject private var model: AppModel
     @EnvironmentObject private var live: LiveState
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.whoopleRestyleActive) private var whoopleRestyleActive
 
     @AppStorage(HrBroadcaster.defaultsKey) private var phoneBroadcastHr = false
     @AppStorage(PuffinExperiment.broadcastHrKey) private var strapBroadcastHr = false
@@ -70,48 +72,74 @@ struct WhoopDeviceSettingsView: View {
     }
 
     private var deviceIdShort: String {
-        device?.id ?? model.deviceRegistry?.devices.first(where: { $0.status == .active })?.id ?? "—"
+        device?.id ?? model.deviceRegistry?.devices.first(where: { $0.status == .active })?.id ?? WhoopleRestyleCopy.noData
+    }
+
+    private var deviceBody: some View {
+        VStack(alignment: .leading, spacing: 20) {
+            headerStats
+            tabPicker
+            if tab == .status {
+                statusContent
+            } else {
+                advancedContent
+            }
+        }
     }
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 20) {
-                headerStats
-                tabPicker
-                if tab == .status {
-                    statusContent
-                } else {
-                    advancedContent
+        Group {
+            if whoopleRestyleActive {
+                WhooplePushPageShell(contextLine: "DEVICE SETTINGS") {
+                    deviceBody
+                }
+                .navigationBarBackButtonHidden(true)
+            } else {
+                ScrollView {
+                    deviceBody
+                        .padding(.horizontal, WhoopIOSDesign.pageMargin)
+                        .padding(.top, 8)
+                        .padding(.bottom, 48)
+                }
+                .whoopPageBackground()
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar {
+                    ToolbarItem(placement: .principal) {
+                        Text("DEVICE SETTINGS")
+                            .font(WhoopType.labelCaps(13))
+                            .tracking(1.2)
+                            .foregroundStyle(.white)
+                    }
+                    ToolbarItem(placement: .cancellationAction) {
+                        Button { dismiss() } label: {
+                            Image(systemName: "xmark")
+                                .font(.system(size: 13, weight: .semibold))
+                                .foregroundStyle(.white)
+                        }
+                    }
+                }
+                .toolbarColorScheme(.dark, for: .navigationBar)
+            }
+        }
+        .toolbar {
+            if whoopleRestyleActive {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button { dismiss() } label: {
+                        Image(systemName: "xmark")
+                            .font(.system(size: 13, weight: .semibold))
+                            .foregroundStyle(WhoopleRestylePalette.primaryText(colorScheme))
+                    }
                 }
             }
-            .padding(.horizontal, WhoopIOSDesign.pageMargin)
-            .padding(.top, 8)
-            .padding(.bottom, 48)
-        }
-        .whoopPageBackground()
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbar {
-            ToolbarItem(placement: .principal) {
-                Text("DEVICE SETTINGS")
-                    .font(WhoopType.labelCaps(13))
-                    .tracking(1.2)
-                    .foregroundStyle(.white)
-            }
-            ToolbarItem(placement: .cancellationAction) {
-                Button { dismiss() } label: {
-                    Image(systemName: "xmark")
-                        .font(.system(size: 13, weight: .semibold))
+            if !whoopleRestyleActive {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Image(systemName: "info.circle")
                         .foregroundStyle(.white)
                 }
             }
-            ToolbarItem(placement: .topBarTrailing) {
-                Image(systemName: "info.circle")
-                    .foregroundStyle(.white)
-            }
         }
-        .toolbarBackground(WhoopIOSDesign.bgBase.opacity(0.95), for: .navigationBar)
-        .toolbarBackground(.visible, for: .navigationBar)
-        .toolbarColorScheme(.dark, for: .navigationBar)
+        .toolbarBackground(whoopleRestyleActive ? .hidden : .visible, for: .navigationBar)
+        .toolbarColorScheme(whoopleRestyleActive ? nil : .dark, for: .navigationBar)
         .onAppear {
             hrBroadcaster.bind(to: live)
             if phoneBroadcastHr { hrBroadcaster.start() }

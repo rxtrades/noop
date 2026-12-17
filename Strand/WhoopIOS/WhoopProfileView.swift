@@ -6,6 +6,8 @@ import WhoopStore
 /// Whoople profile: real streaks, personal records, goals and totals computed from the on-device
 /// store. No levels, badges or membership — nothing here is invented.
 struct WhoopProfileView: View {
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.whoopleRestyleActive) private var whoopleRestyleActive
     @EnvironmentObject private var repo: Repository
     @AppStorage("noop.displayName") private var displayName = ""
     @AppStorage("whoople.goal.steps") private var stepGoal = 8000
@@ -34,30 +36,63 @@ struct WhoopProfileView: View {
     private var records: WhoopleStreaks.Records { WhoopleStreaks.records(days: repo.days) }
 
     var body: some View {
-        ScrollView {
-            VStack(spacing: 0) {
-                header
-                VStack(alignment: .leading, spacing: 18) {
-                    streaksSection
-                    goalsSection
-                    recordsSection
-                    totalsSection
+        Group {
+            if whoopleRestyleActive {
+                WhooplePushPageShell(contextLine: "MY PROFILE") {
+                    profileSections
                 }
-                .padding(.horizontal, WhoopIOSDesign.pageMargin)
-                .padding(.top, 8)
-                .padding(.bottom, 48)
+                .navigationBarBackButtonHidden(true)
+            } else {
+                ScrollView {
+                    VStack(spacing: 0) {
+                        header
+                        profileSections
+                            .padding(.horizontal, WhoopIOSDesign.pageMargin)
+                            .padding(.top, 8)
+                            .padding(.bottom, 48)
+                    }
+                }
+                .background(WhoopIOSDesign.bgBottom.ignoresSafeArea())
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar {
+                    ToolbarItem(placement: .principal) {
+                        Text("PROFILE").font(WhoopType.labelCaps(13)).tracking(1.3).foregroundStyle(.white)
+                    }
+                }
+                .toolbarColorScheme(.dark, for: .navigationBar)
+                .toolbarBackground(.hidden, for: .navigationBar)
             }
         }
-        .background(WhoopIOSDesign.bgBottom.ignoresSafeArea())
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbar {
-            ToolbarItem(placement: .principal) {
-                Text("PROFILE").font(WhoopType.labelCaps(13)).tracking(1.3).foregroundStyle(.white)
-            }
-        }
-        .toolbarColorScheme(.dark, for: .navigationBar)
-        .toolbarBackground(.hidden, for: .navigationBar)
         .task(id: repo.refreshSeq) { await load() }
+    }
+
+    private var profileSections: some View {
+        VStack(alignment: .leading, spacing: 18) {
+            if whoopleRestyleActive {
+                WhoopleCreamCard { profileHeaderCard }
+            } else {
+                header
+            }
+            streaksSection
+            goalsSection
+            recordsSection
+            totalsSection
+        }
+        .padding(.horizontal, whoopleRestyleActive ? 0 : WhoopIOSDesign.pageMargin)
+        .padding(.top, whoopleRestyleActive ? 0 : 8)
+        .padding(.bottom, whoopleRestyleActive ? 0 : 48)
+    }
+
+    private var profileHeaderCard: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(name)
+                .font(WhoopType.title(28))
+                .foregroundStyle(WhoopleRestylePalette.primaryText(colorScheme))
+            Text("\(wear.count) wear days logged")
+                .font(WhoopType.body(14))
+                .foregroundStyle(WhoopleRestylePalette.secondaryText(colorScheme))
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private func load() async {

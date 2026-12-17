@@ -8,6 +8,8 @@ struct FoodAdjustView: View {
     @Binding var items: [MealItem]
     let table: FoodTable
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.whoopleRestyleActive) private var whoopleRestyleActive
     @State private var query = ""
     @State private var showCustom = false
 
@@ -50,7 +52,12 @@ struct FoodAdjustView: View {
                 }
             }
             .scrollContentBackground(.hidden)
-            .background(WhoopIOSDesign.background.ignoresSafeArea())
+            .background(
+                (whoopleRestyleActive
+                 ? WhoopleRestylePalette.canvasBackground(colorScheme)
+                 : WhoopIOSDesign.background)
+                .ignoresSafeArea()
+            )
             .navigationTitle("Adjust")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -63,8 +70,8 @@ struct FoodAdjustView: View {
                     .presentationDetents([.large])
             }
         }
-        .preferredColorScheme(.dark)
-        .tint(.white)
+        .preferredColorScheme(whoopleRestyleActive ? nil : .dark)
+        .tint(whoopleRestyleActive ? WhoopleRestylePalette.accentCyan : .white)
     }
 
     private func header(_ t: String) -> some View {

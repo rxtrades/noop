@@ -25,19 +25,19 @@ enum WhoopleVitals {
         let hb = usable(baselines?.hrv), rb = usable(baselines?.restingHR), pb = usable(baselines?.resp)
         return [
             Item(id: "resp", title: "RESP", icon: "lungs.fill",
-                 valueText: resp.map { String(format: "%.0f", $0) } ?? "—",
+                 valueText: resp.map { String(format: "%.0f", $0) } ?? WhoopleStress.missingValueText,
                  status: WhoopleHealthRange.status(value: resp, baseline: pb?.baseline, spread: pb?.spread)),
             Item(id: "spo2", title: "SPO₂", icon: "drop.fill",
-                 valueText: spo2.map { String(format: "%.0f%%", $0) } ?? "—",
+                 valueText: spo2.map { String(format: "%.0f%%", $0) } ?? WhoopleStress.missingValueText,
                  status: WhoopleHealthRange.spo2Status(spo2)),
             Item(id: "rhr", title: "RHR", icon: "heart.fill",
-                 valueText: rhr.map { String(format: "%.0f", $0) } ?? "—",
+                 valueText: rhr.map { String(format: "%.0f", $0) } ?? WhoopleStress.missingValueText,
                  status: WhoopleHealthRange.status(value: rhr, baseline: rb?.baseline, spread: rb?.spread)),
             Item(id: "hrv", title: "HRV", icon: "waveform.path.ecg",
-                 valueText: hrv.map { String(format: "%.0f", $0) } ?? "—",
+                 valueText: hrv.map { String(format: "%.0f", $0) } ?? WhoopleStress.missingValueText,
                  status: WhoopleHealthRange.status(value: hrv, baseline: hb?.baseline, spread: hb?.spread)),
             Item(id: "temp", title: "TEMP", icon: "thermometer.medium",
-                 valueText: temp.map { String(format: "%+.1f°", $0) } ?? "—",
+                 valueText: temp.map { String(format: "%+.1f°", $0) } ?? WhoopleStress.missingValueText,
                  status: WhoopleHealthRange.skinTempStatus(deviationC: temp)),
         ]
     }

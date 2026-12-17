@@ -79,7 +79,11 @@ extension View {
             case .stress: StressView()
             case .sleep: SleepView()
 #endif
+#if os(iOS)
+            case .health: WhoopleHealthMetricsView()
+#else
             case .health: HealthView()
+#endif
             case .hydration: HydrationView()
             case .coupled: CoupledView()
 #if os(iOS)

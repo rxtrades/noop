@@ -80,11 +80,63 @@ struct WeeklyDigestCard: View {
 
 // MARK: - Full screen
 
+#if os(iOS)
+/// Whoople push chrome around the shared weekly digest content.
+struct WhoopleWeeklyDigestView: View {
+    @EnvironmentObject var repo: Repository
+    @Environment(\.colorScheme) private var colorScheme
+
+    var body: some View {
+        WhooplePushPageShell(contextLine: "WEEK IN REVIEW") {
+            if repo.days.isEmpty {
+                WhoopleCreamCard {
+                    Text(repo.loaded
+                         ? "A weekly digest needs a few days of history. Wear your strap or import your WHOOP export in Data Sources."
+                         : "Loading your history…")
+                        .font(WhoopType.body(14))
+                        .foregroundStyle(WhoopleRestyleCopy.body(colorScheme))
+                }
+            } else {
+                let digest = WeeklyDigestSource.digest(from: repo.days, anchorDay: Repository.localDayKey(Date()))
+                if digest.isEmpty {
+                    WhoopleCreamCard {
+                        VStack(alignment: .leading, spacing: 6) {
+                            Text("No readings this week yet")
+                                .font(WhoopType.cardTitle(16))
+                            Text("Once this week has a day or two of data, your week-in-review appears here.")
+                                .font(WhoopType.body(14))
+                        }
+                    }
+                } else {
+                    WeeklyDigestContent(digest: digest, compact: false, showsHeader: false)
+                }
+            }
+        }
+        .environment(\.whoopleRestyleActive, true)
+    }
+}
+#endif
+
 /// The weekly digest as a full screen (for a sidebar `.digest` case).
 struct WeeklyDigestView: View {
     @EnvironmentObject var repo: Repository
+#if os(iOS)
+    @AppStorage("noop.whoopHomeEnabled") private var whoopHomeEnabled = true
+#endif
 
     var body: some View {
+#if os(iOS)
+        if whoopHomeEnabled {
+            WhoopleWeeklyDigestView()
+        } else {
+            weeklyDigestClassic
+        }
+#else
+        weeklyDigestClassic
+#endif
+    }
+
+    private var weeklyDigestClassic: some View {
         ScreenScaffold(title: "Week in review",
                        subtitle: "Your Monday-to-Sunday, read in one glance.",
                        // PERF: chart-heavy column (per-score summary cards with gauges, the metric grid

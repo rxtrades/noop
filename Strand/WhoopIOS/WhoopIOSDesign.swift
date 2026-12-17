@@ -105,6 +105,7 @@ enum WhoopType {
     static func hero(_ size: CGFloat = 64) -> Font { .system(size: size, weight: .bold, design: .rounded) }
     static func metric(_ size: CGFloat = 34) -> Font { .system(size: size, weight: .bold, design: .rounded) }
     static func ringValue(_ size: CGFloat = 28) -> Font { .system(size: size, weight: .bold, design: .rounded) }
+    static func ringValueLight(_ size: CGFloat = 28) -> Font { .system(size: size, weight: .light, design: .rounded) }
     static func title(_ size: CGFloat = 22) -> Font { .system(size: size, weight: .bold) }
     static func cardTitle(_ size: CGFloat = 17) -> Font { .system(size: size, weight: .semibold) }
     static func body(_ size: CGFloat = 16) -> Font { .system(size: size, weight: .regular) }
@@ -127,14 +128,61 @@ struct WhoopleWordmark: View {
     }
 }
 
+/// Lowercase Whoople mark from mock 01 (22.5×15.5pt).
+struct WhoopleMarkShape: Shape {
+    func path(in rect: CGRect) -> Path {
+        let w = rect.width
+        let h = rect.height
+        var path = Path()
+        path.move(to: CGPoint(x: 0, y: h * 0.16))
+        path.addCurve(
+            to: CGPoint(x: w * 0.25, y: h * 0.94),
+            control1: CGPoint(x: w * 0.03, y: h * 0.42),
+            control2: CGPoint(x: w * 0.11, y: h * 0.94)
+        )
+        path.addCurve(
+            to: CGPoint(x: w * 0.5, y: h * 0.5),
+            control1: CGPoint(x: w * 0.39, y: h * 0.94),
+            control2: CGPoint(x: w * 0.43, y: h * 0.58)
+        )
+        path.addCurve(
+            to: CGPoint(x: w * 0.75, y: h * 0.94),
+            control1: CGPoint(x: w * 0.57, y: h * 0.58),
+            control2: CGPoint(x: w * 0.61, y: h * 0.94)
+        )
+        path.addCurve(
+            to: CGPoint(x: w, y: h * 0.16),
+            control1: CGPoint(x: w * 0.89, y: h * 0.94),
+            control2: CGPoint(x: w * 0.97, y: h * 0.42)
+        )
+        return path
+    }
+}
+
 struct WhoopleMark: View {
-    var size: CGFloat = 22
+    /// Cap height in points (mock 15.5); width is 22.5pt at that size.
+    var size: CGFloat = 15.5
+
+    private var markWidth: CGFloat { size * (22.5 / 15.5) }
+    private var strokeWidth: CGFloat { max(1.25, size * 0.115) }
+    private var dot: CGFloat { max(2.1, size * 0.17) }
 
     var body: some View {
-        Text("W")
-            .font(.system(size: size * 0.52, weight: .bold, design: .default))
-            .foregroundStyle(.white)
-            .frame(width: size, height: size)
+        ZStack(alignment: .topTrailing) {
+            WhoopleMarkShape()
+                .stroke(
+                    Color.white,
+                    style: StrokeStyle(lineWidth: strokeWidth, lineCap: .round, lineJoin: .round)
+                )
+                .frame(width: markWidth, height: size)
+            HStack(spacing: dot * 0.85) {
+                Circle().fill(Color.white).frame(width: dot, height: dot)
+                Circle().fill(Color.white).frame(width: dot, height: dot)
+            }
+            .offset(x: dot * 0.15, y: -dot * 0.55)
+        }
+        .frame(width: markWidth, height: size, alignment: .bottomLeading)
+        .accessibilityLabel("Whoople")
     }
 }
 
@@ -151,12 +199,27 @@ struct WhoopCardAppearModifier: ViewModifier {
 }
 
 struct WhoopPageBackground: ViewModifier {
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.whoopleRestyleActive) private var whoopleRestyleActive
+
     func body(content: Content) -> some View {
         content
-            .background(
-                WhoopIOSDesign.pageBackground
-                    .ignoresSafeArea()
-            )
+            .background {
+                if whoopleRestyleActive {
+                    ZStack {
+                        WhoopleRestylePalette.canvasBackground(colorScheme).ignoresSafeArea()
+                        VStack(spacing: 0) {
+                            WhoopleHeroBackground()
+                                .frame(height: 220)
+                                .ignoresSafeArea(edges: .top)
+                            Spacer(minLength: 0)
+                        }
+                    }
+                } else {
+                    WhoopIOSDesign.pageBackground.ignoresSafeArea()
+                }
+            }
+            .toolbarColorScheme(whoopleRestyleActive ? nil : .dark, for: .navigationBar)
     }
 }
 
@@ -166,6 +229,32 @@ extension View {
     }
     func whoopPageBackground() -> some View {
         modifier(WhoopPageBackground())
+    }
+}
+
+extension WhoopIOSDesign {
+    static func inkPrimary(_ colorScheme: ColorScheme, whoople: Bool) -> Color {
+        whoople ? WhoopleRestylePalette.primaryText(colorScheme) : textPrimary
+    }
+
+    static func inkSecondary(_ colorScheme: ColorScheme, whoople: Bool) -> Color {
+        whoople ? WhoopleRestylePalette.secondaryText(colorScheme) : textSecondary
+    }
+
+    static func inkTertiary(_ colorScheme: ColorScheme, whoople: Bool) -> Color {
+        whoople ? WhoopleRestylePalette.secondaryText(colorScheme).opacity(0.82) : textTertiary
+    }
+
+    static func inkBody(_ colorScheme: ColorScheme, whoople: Bool) -> Color {
+        whoople ? WhoopleRestylePalette.primaryText(colorScheme).opacity(0.92) : textBody
+    }
+
+    static func inkValue(_ colorScheme: ColorScheme, whoople: Bool) -> Color {
+        whoople ? WhoopleRestylePalette.primaryText(colorScheme) : .white
+    }
+
+    static func stressMediumTint(whoople: Bool) -> Color {
+        whoople ? WhoopleRestylePalette.ringRecovery : recoveryGreen
     }
 }
 

@@ -13,6 +13,7 @@ struct WhoopPlusMenuSheet: View {
 
     @State private var menuAppear = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.whoopleRestyleActive) private var whoopleRestyleActive
 
     var body: some View {
         VStack(spacing: 0) {
@@ -27,18 +28,22 @@ struct WhoopPlusMenuSheet: View {
                 menuRow("Add Activity", icon: "plus", tint: WhoopIOSDesign.mint, index: 1, action: onAddActivity)
                 menuRow("Journal", icon: "square.and.pencil", tint: WhoopIOSDesign.fabGlowPurple, index: 2, action: onJournal)
                 menuRow("Breathwork", icon: "wind", tint: WhoopIOSDesign.sleepBlue, index: 3, action: onBreathwork)
-                menuRow("Live", icon: "waveform.path.ecg", tint: WhoopIOSDesign.recoveryGreen, index: 4, action: onLive)
+                menuRow("Live", icon: "waveform.path.ecg", tint: WhoopleRestylePalette.ringRecovery, index: 4, action: onLive)
             }
             .padding(.horizontal, 16)
             Spacer(minLength: 8)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-        .background(
-            WhoopIOSDesign.cardRaised.opacity(0.97)
-                .background(.ultraThinMaterial)
-                .ignoresSafeArea()
-        )
-        .preferredColorScheme(.dark)
+        .background {
+            if whoopleRestyleActive {
+                WhoopleRestylePalette.cream.ignoresSafeArea()
+            } else {
+                WhoopIOSDesign.cardRaised.opacity(0.97)
+                    .background(.ultraThinMaterial)
+                    .ignoresSafeArea()
+            }
+        }
+        .preferredColorScheme(whoopleRestyleActive ? .light : .dark)
         .onAppear {
             if reduceMotion {
                 menuAppear = true
@@ -100,6 +105,8 @@ struct WhoopActivityPickerView: View {
     var onPick: (String) -> Void
 
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.whoopleRestyleActive) private var whoopleRestyleActive
     @State private var query = ""
     @State private var bucket: WhoopActivityBucket = .all
 
@@ -113,104 +120,137 @@ struct WhoopActivityPickerView: View {
         .sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
     }
 
-    var body: some View {
-        NavigationStack {
-            VStack(spacing: 0) {
-                // Search
-                HStack(spacing: 8) {
-                    Image(systemName: "magnifyingglass")
-                        .foregroundStyle(WhoopIOSDesign.textSecondary)
-                    TextField("Search", text: $query)
-                        .foregroundStyle(.white)
-                        .textInputAutocapitalization(.never)
-                        .disableAutocorrection(true)
+  var body: some View {
+        Group {
+            if whoopleRestyleActive {
+                WhooplePushPageShell(contextLine: title.uppercased()) {
+                    pickerColumns
                 }
-                .padding(.horizontal, 14)
-                .padding(.vertical, 12)
-                .background(Capsule().fill(WhoopIOSDesign.card))
-                .padding(.horizontal, WhoopIOSDesign.pageMargin)
-                .padding(.top, 8)
+                .navigationBarBackButtonHidden(true)
+                .toolbar {
+                    ToolbarItem(placement: .cancellationAction) {
+                        Button { dismiss() } label: {
+                            Image(systemName: "xmark")
+                                .foregroundStyle(WhoopleRestylePalette.primaryText(colorScheme))
+                        }
+                    }
+                }
+            } else {
+                NavigationStack {
+                    pickerColumns
+                        .scrollContentBackground(.hidden)
+                        .whoopPageBackground()
+                        .navigationBarTitleDisplayMode(.inline)
+                        .toolbar {
+                            ToolbarItem(placement: .principal) {
+                                Text(title.uppercased())
+                                    .font(WhoopType.labelCaps(13))
+                                    .tracking(1)
+                                    .foregroundStyle(.white)
+                            }
+                            ToolbarItem(placement: .cancellationAction) {
+                                Button { dismiss() } label: {
+                                    Image(systemName: "xmark")
+                                        .foregroundStyle(.white)
+                                }
+                            }
+                        }
+                        .toolbarBackground(WhoopIOSDesign.bgBase.opacity(0.95), for: .navigationBar)
+                        .toolbarBackground(.visible, for: .navigationBar)
+                        .toolbarColorScheme(.dark, for: .navigationBar)
+                }
+                .background(WhoopIOSDesign.pageBackground.ignoresSafeArea())
+                .preferredColorScheme(.dark)
+            }
+        }
+    }
 
-                // Tabs
-                HStack(spacing: 18) {
-                    ForEach(WhoopActivityBucket.allCases) { b in
-                        Button { bucket = b } label: {
-                            VStack(spacing: 8) {
-                                Text(b.rawValue)
-                                    .font(WhoopType.labelCaps(12))
-                                    .tracking(0.8)
-                                    .foregroundStyle(bucket == b ? .white : WhoopIOSDesign.textSecondary)
-                                Rectangle()
-                                    .fill(bucket == b ? Color.white : Color.clear)
-                                    .frame(height: 2)
+    private var pickerColumns: some View {
+        VStack(spacing: 0) {
+            HStack(spacing: 8) {
+                Image(systemName: "magnifyingglass")
+                    .foregroundStyle(WhoopIOSDesign.inkSecondary(colorScheme, whoople: whoopleRestyleActive))
+                TextField("Search", text: $query)
+                    .foregroundStyle(WhoopIOSDesign.inkValue(colorScheme, whoople: whoopleRestyleActive))
+                    .textInputAutocapitalization(.never)
+                    .disableAutocorrection(true)
+            }
+            .padding(.horizontal, 14)
+            .padding(.vertical, 12)
+            .background(
+                Capsule().fill(whoopleRestyleActive
+                               ? Color.white.opacity(colorScheme == .dark ? 0.1 : 0.55)
+                               : WhoopIOSDesign.card)
+            )
+            .padding(.horizontal, whoopleRestyleActive ? 0 : WhoopIOSDesign.pageMargin)
+            .padding(.top, 8)
+
+            HStack(spacing: 18) {
+                ForEach(WhoopActivityBucket.allCases) { b in
+                    Button { bucket = b } label: {
+                        VStack(spacing: 8) {
+                            Text(b.rawValue)
+                                .font(WhoopType.labelCaps(12))
+                                .tracking(0.8)
+                                .foregroundStyle(bucket == b
+                                                 ? WhoopIOSDesign.inkValue(colorScheme, whoople: whoopleRestyleActive)
+                                                 : WhoopIOSDesign.inkSecondary(colorScheme, whoople: whoopleRestyleActive))
+                            Rectangle()
+                                .fill(bucket == b ? WhoopleRestylePalette.accentCyan : Color.clear)
+                                .frame(height: 2)
+                        }
+                    }
+                    .buttonStyle(.plain)
+                }
+                Spacer()
+            }
+            .padding(.horizontal, whoopleRestyleActive ? 0 : WhoopIOSDesign.pageMargin)
+            .padding(.top, 14)
+
+            Text(bucket == .all ? "ALL A-Z" : bucket.rawValue)
+                .font(WhoopType.caption(11))
+                .tracking(1)
+                .foregroundStyle(WhoopIOSDesign.inkSecondary(colorScheme, whoople: whoopleRestyleActive))
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, whoopleRestyleActive ? 0 : WhoopIOSDesign.pageMargin)
+                .padding(.top, 14)
+                .padding(.bottom, 6)
+
+            ScrollView {
+                LazyVStack(spacing: whoopleRestyleActive ? 8 : 0) {
+                    ForEach(filtered) { sport in
+                        Button { onPick(sport.name) } label: {
+                            if whoopleRestyleActive {
+                                WhoopleCreamCard {
+                                    sportRow(sport)
+                                }
+                            } else {
+                                sportRow(sport)
+                                    .padding(.horizontal, WhoopIOSDesign.pageMargin)
+                                    .padding(.vertical, 14)
                             }
                         }
                         .buttonStyle(.plain)
                     }
-                    Spacer()
                 }
-                .padding(.horizontal, WhoopIOSDesign.pageMargin)
-                .padding(.top, 14)
-
-                Text(bucket == .all ? "ALL A–Z" : bucket.rawValue)
-                    .font(WhoopType.caption(11))
-                    .tracking(1)
-                    .foregroundStyle(WhoopIOSDesign.textSecondary)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.horizontal, WhoopIOSDesign.pageMargin)
-                    .padding(.top, 14)
-                    .padding(.bottom, 6)
-
-                ScrollView {
-                    LazyVStack(spacing: 0) {
-                        ForEach(filtered) { sport in
-                            Button {
-                                onPick(sport.name)
-                            } label: {
-                                HStack(spacing: 14) {
-                                    Image(systemName: sportSymbol(sport.name))
-                                        .font(.system(size: 18, weight: .semibold))
-                                        .foregroundStyle(.white)
-                                        .frame(width: 28)
-                                    Text(sport.name.uppercased())
-                                        .font(WhoopType.rowCaps(14))
-                                        .tracking(0.6)
-                                        .foregroundStyle(.white)
-                                    Spacer()
-                                }
-                                .padding(.horizontal, WhoopIOSDesign.pageMargin)
-                                .padding(.vertical, 14)
-                                .contentShape(Rectangle())
-                            }
-                            .buttonStyle(.plain)
-                        }
-                    }
-                    .padding(.bottom, 40)
-                }
+                .padding(.bottom, 40)
             }
-            .scrollContentBackground(.hidden)
-            .background(WhoopIOSDesign.pageBackground.ignoresSafeArea())
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .principal) {
-                    Text(title.uppercased())
-                        .font(WhoopType.labelCaps(13))
-                        .tracking(1)
-                        .foregroundStyle(.white)
-                }
-                ToolbarItem(placement: .cancellationAction) {
-                    Button { dismiss() } label: {
-                        Image(systemName: "xmark")
-                            .foregroundStyle(.white)
-                    }
-                }
-            }
-            .toolbarBackground(WhoopIOSDesign.bgBase.opacity(0.95), for: .navigationBar)
-            .toolbarBackground(.visible, for: .navigationBar)
-            .toolbarColorScheme(.dark, for: .navigationBar)
         }
-        .background(WhoopIOSDesign.pageBackground.ignoresSafeArea())
-        .preferredColorScheme(.dark)
+    }
+
+    private func sportRow(_ sport: WorkoutCatalog.Sport) -> some View {
+        HStack(spacing: 14) {
+            Image(systemName: sportSymbol(sport.name))
+                .font(.system(size: 18, weight: .semibold))
+                .foregroundStyle(WhoopIOSDesign.inkValue(colorScheme, whoople: whoopleRestyleActive))
+                .frame(width: 28)
+            Text(sport.name.uppercased())
+                .font(WhoopType.rowCaps(14))
+                .tracking(0.6)
+                .foregroundStyle(WhoopIOSDesign.inkValue(colorScheme, whoople: whoopleRestyleActive))
+            Spacer()
+        }
+        .contentShape(Rectangle())
     }
 }
 

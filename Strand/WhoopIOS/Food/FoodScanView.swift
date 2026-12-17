@@ -91,8 +91,7 @@ struct FoodScanView: View {
                 .font(WhoopType.labelCaps()).tracking(WhoopType.labelTracking)
                 .foregroundStyle(.white)
                 .padding(.horizontal, 14).padding(.vertical, 8)
-                .background(.ultraThinMaterial, in: Capsule())
-                .environment(\.colorScheme, .dark)
+                .modifier(FoodScanFrostedCapsule())
         }
         .frame(width: size.width, height: size.height)
         .accessibilityLabel("Finding foods in the photo")
@@ -137,16 +136,14 @@ struct FoodScanView: View {
             Button(action: onClose) {
                 Image(systemName: "xmark").font(.system(size: 15, weight: .bold)).foregroundStyle(.white)
                     .frame(width: 38, height: 38)
-                    .background(.ultraThinMaterial, in: Circle())
-                    .environment(\.colorScheme, .dark)
+                    .modifier(FoodScanFrostedCircle())
             }
             .accessibilityLabel("Close")
             Spacer()
             Text(MealType.from(date: capturedAt).title.uppercased())
                 .font(WhoopType.labelCaps()).tracking(WhoopType.labelTracking).foregroundStyle(.white)
                 .padding(.horizontal, 12).padding(.vertical, 8)
-                .background(.ultraThinMaterial, in: Capsule())
-                .environment(\.colorScheme, .dark)
+                .modifier(FoodScanFrostedCapsule())
         }
     }
 
@@ -316,6 +313,38 @@ enum FoodPinLayout {
             used.append(rect)
             _ = i
             return Placement(dot: dot, label: CGPoint(x: rect.midX, y: rect.midY))
+        }
+    }
+}
+
+private struct FoodScanFrostedCapsule: ViewModifier {
+    @Environment(\.whoopleRestyleActive) private var whoopleRestyleActive
+
+    func body(content: Content) -> some View {
+        Group {
+            if whoopleRestyleActive {
+                content.background(Capsule().fill(Color.white.opacity(0.15)))
+            } else {
+                content
+                    .background(.ultraThinMaterial, in: Capsule())
+                    .environment(\.colorScheme, .dark)
+            }
+        }
+    }
+}
+
+private struct FoodScanFrostedCircle: ViewModifier {
+    @Environment(\.whoopleRestyleActive) private var whoopleRestyleActive
+
+    func body(content: Content) -> some View {
+        Group {
+            if whoopleRestyleActive {
+                content.background(Circle().fill(Color.white.opacity(0.15)))
+            } else {
+                content
+                    .background(.ultraThinMaterial, in: Circle())
+                    .environment(\.colorScheme, .dark)
+            }
         }
     }
 }

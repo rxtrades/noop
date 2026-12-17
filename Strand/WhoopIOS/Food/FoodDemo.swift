@@ -17,7 +17,19 @@ enum FoodDemo {
     }
     static var photoData: Data? { try? Data(contentsOf: folder.appendingPathComponent("meal.jpg")) }
 
+    /// Copies the bundled placeholder into Documents when the screenshot harness has not dropped a photo.
+    static func ensureMealPhoto() {
+        let dest = folder.appendingPathComponent("meal.jpg")
+        guard !FileManager.default.fileExists(atPath: dest.path) else { return }
+        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        if let bundled = Bundle.main.url(forResource: "WhoopleMealPlaceholder", withExtension: "jpg"),
+           let data = try? Data(contentsOf: bundled) {
+            try? data.write(to: dest)
+        }
+    }
+
     static func seed(store: MealStore, table: FoodTable) {
+        ensureMealPhoto()
         guard isActive, ((try? store.all()) ?? []).first(where: { $0.id == dinnerID }) == nil else { return }
         let cal = Calendar.current
         let now = Date()
@@ -30,10 +42,10 @@ enum FoodDemo {
                                   item("peas", 80, 0.66, 0.30)].compactMap { $0 })
         let breakfast = Meal(id: breakfastID, date: today(8, 5), type: .breakfast,
                              items: [item("oatmeal", 40), item("blueberries", 75), item("coffee", 240)].compactMap { $0 })
-        let lunch = Meal(id: lunchID, date: cal.date(byAdding: .day, value: -1, to: today(12, 40))!, type: .lunch,
+        let lunch = Meal(id: lunchID, date: today(12, 40), type: .lunch,
                          items: [item("chicken_breast", 120), item("white_rice", 150), item("broccoli", 80)].compactMap { $0 })
+        _ = try? store.save(breakfast, photoJPEG: photoData)
         _ = try? store.save(lunch, photoJPEG: photoData)
-        _ = try? store.save(breakfast)
         _ = try? store.save(dinner, photoJPEG: photoData)
     }
 

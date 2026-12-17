@@ -8,6 +8,8 @@ struct WhoopJournalCustomizeView: View {
     var importedQuestions: [String]
 
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.whoopleRestyleActive) private var whoopleRestyleActive
     @State private var draft = ""
 
     private var visible: [JournalCatalogItem] {
@@ -22,11 +24,29 @@ struct WhoopJournalCustomizeView: View {
     }
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 16) {
+        Group {
+            if whoopleRestyleActive {
+                WhooplePushPageShell(contextLine: "JOURNAL") { customizeContent }
+            } else {
+                ScrollView { customizeContent }
+                    .whoopPageBackground()
+                    .navigationTitle("Customize Journal")
+                    .navigationBarTitleDisplayMode(.inline)
+                    .toolbarColorScheme(.dark, for: .navigationBar)
+                    .toolbar {
+                        ToolbarItem(placement: .confirmationAction) {
+                            Button("Done") { dismiss() }.foregroundStyle(.white)
+                        }
+                    }
+            }
+        }
+    }
+
+    private var customizeContent: some View {
+        VStack(alignment: .leading, spacing: 16) {
                 Text("Choose which behaviours show in your daily journal. Hidden items stay in history.")
                     .font(WhoopType.body(14))
-                    .foregroundStyle(WhoopIOSDesign.textBody)
+                    .foregroundStyle(WhoopIOSDesign.inkBody(colorScheme, whoople: whoopleRestyleActive))
 
                 section("ACTIVE") {
                     ForEach(visible) { item in
@@ -70,19 +90,8 @@ struct WhoopJournalCustomizeView: View {
                     )
                 }
             }
-            .padding(.horizontal, WhoopIOSDesign.pageMargin)
-            .padding(.bottom, 40)
-        }
-        .whoopPageBackground()
-        .navigationTitle("Customize Journal")
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbarColorScheme(.dark, for: .navigationBar)
-        .toolbar {
-            ToolbarItem(placement: .confirmationAction) {
-                Button("Done") { dismiss() }
-                    .foregroundStyle(.white)
-            }
-        }
+            .padding(.horizontal, whoopleRestyleActive ? 0 : WhoopIOSDesign.pageMargin)
+            .padding(.bottom, whoopleRestyleActive ? 8 : 40)
     }
 
     private func section<Content: View>(_ title: String, @ViewBuilder content: () -> Content) -> some View {

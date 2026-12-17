@@ -10,6 +10,8 @@ struct MealDetailView: View {
     @EnvironmentObject private var repo: Repository
     @ObservedObject private var food = FoodLogController.shared
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.whoopleRestyleActive) private var whoopleRestyleActive
     @AppStorage(FoodSettingsKeys.mealCarbThreshold) private var carbThreshold = FoodSettingsKeys.mealCarbThresholdDefault
     @State private var editItems: [MealItem] = []
     @State private var showAdjust = false
@@ -20,53 +22,18 @@ struct MealDetailView: View {
     private var meal: Meal? { food.meals.first { $0.id == mealID } }
 
     var body: some View {
-        ScrollView {
-            if let meal {
-                VStack(alignment: .leading, spacing: 18) {
-                    hero(meal)
-                    VStack(alignment: .leading, spacing: 14) {
-                        HStack(alignment: .firstTextBaseline) {
-                            Text("\(meal.type.title) · \(meal.date.formatted(date: .abbreviated, time: .shortened))")
-                                .font(WhoopType.caption(13)).foregroundStyle(WhoopIOSDesign.textSecondary)
-                            Spacer()
-                            if meal.isOverCarbThreshold(carbThreshold) { FoodCarbFlag(threshold: carbThreshold) }
-                        }
-                        Text(meal.title).font(WhoopType.title(22)).foregroundStyle(.white)
-                            .fixedSize(horizontal: false, vertical: true)
-                        FoodMacroLead(n: meal.totals, size: 34)
-                        FoodMacroSplitBar(n: meal.totals)
-                    }
-                    .foodCard()
-                    items(meal)
-                    if glucose.count >= GlucoseAfterMealReader.minimumSamples {
-                        FoodGlucoseChart(points: glucose, mealDate: meal.date)
-                    }
-                    HStack(spacing: 12) {
-                        Button { editItems = meal.items; showAdjust = true } label: {
-                            Text("Adjust").font(WhoopType.cardTitle(16)).foregroundStyle(.white)
-                                .frame(maxWidth: .infinity).frame(height: 50)
-                                .background(Capsule().fill(WhoopIOSDesign.cardRaised))
-                        }
-                        Button(role: .destructive) { confirmDelete = true } label: {
-                            Text("Delete").font(WhoopType.cardTitle(16)).foregroundStyle(WhoopIOSDesign.textBody)
-                                .frame(maxWidth: .infinity).frame(height: 50)
-                                .background(Capsule().stroke(Color.white.opacity(0.15)))
-                        }
-                    }
-                    .buttonStyle(.plain)
-                }
-                .padding(.horizontal, WhoopIOSDesign.pageMargin)
-                .padding(.bottom, 120)
+        Group {
+            if whoopleRestyleActive {
+                WhooplePushPageShell(contextLine: "MEAL") { mealScroll }
             } else {
-                Text("Meal not found").foregroundStyle(WhoopIOSDesign.textSecondary).padding(.top, 80)
+                mealScroll
+                    .background(WhoopIOSDesign.pageBackground.ignoresSafeArea())
+                    .navigationTitle("Meal")
+                    .navigationBarTitleDisplayMode(.inline)
+                    .toolbar(.visible, for: .navigationBar)
+                    .toolbarColorScheme(.dark, for: .navigationBar)
             }
         }
-        .scrollIndicators(.hidden)
-        .background(WhoopIOSDesign.pageBackground.ignoresSafeArea())
-        .navigationTitle("Meal")
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbar(.visible, for: .navigationBar)
-        .toolbarColorScheme(.dark, for: .navigationBar)
         .sheet(isPresented: $showAdjust, onDismiss: saveEdits) {
             FoodAdjustView(items: $editItems, table: food.table)
         }
@@ -78,10 +45,60 @@ struct MealDetailView: View {
         .task(id: mealID) {
             pinsShown = true
             #if DEBUG
-            if FoodDemo.isActive { return }   // demo never touches Apple Health
+            if FoodDemo.isActive { return }
             #endif
             if let meal { glucose = await GlucoseAfterMealReader().points(around: meal.date) }
         }
+    }
+
+    private var mealScroll: some View {
+        ScrollView {
+            if let meal {
+                VStack(alignment: .leading, spacing: 18) {
+                    hero(meal)
+                    VStack(alignment: .leading, spacing: 14) {
+                        HStack(alignment: .firstTextBaseline) {
+                            Text("\(meal.type.title) · \(meal.date.formatted(date: .abbreviated, time: .shortened))")
+                                .font(WhoopType.caption(13))
+                                .foregroundStyle(WhoopIOSDesign.inkSecondary(colorScheme, whoople: whoopleRestyleActive))
+                            Spacer()
+                            if meal.isOverCarbThreshold(carbThreshold) { FoodCarbFlag(threshold: carbThreshold) }
+                        }
+                        Text(meal.title).font(WhoopType.title(22))
+                            .foregroundStyle(WhoopIOSDesign.inkValue(colorScheme, whoople: whoopleRestyleActive))
+                            .fixedSize(horizontal: false, vertical: true)
+                        FoodMacroLead(n: meal.totals, size: 34)
+                        FoodMacroSplitBar(n: meal.totals)
+                    }
+                    .foodCard()
+                    items(meal)
+                    if glucose.count >= GlucoseAfterMealReader.minimumSamples {
+                        FoodGlucoseChart(points: glucose, mealDate: meal.date)
+                    }
+                    HStack(spacing: 12) {
+                        Button { editItems = meal.items; showAdjust = true } label: {
+                            Text("Adjust").font(WhoopType.cardTitle(16))
+                                .foregroundStyle(whoopleRestyleActive ? WhoopleRestylePalette.primaryText(colorScheme) : .white)
+                                .frame(maxWidth: .infinity).frame(height: 50)
+                                .background(Capsule().fill(WhoopIOSDesign.cardRaised))
+                        }
+                        Button(role: .destructive) { confirmDelete = true } label: {
+                            Text("Delete").font(WhoopType.cardTitle(16)).foregroundStyle(WhoopIOSDesign.textBody)
+                                .frame(maxWidth: .infinity).frame(height: 50)
+                                .background(Capsule().stroke(Color.white.opacity(0.15)))
+                        }
+                    }
+                    .buttonStyle(.plain)
+                }
+                .padding(.horizontal, whoopleRestyleActive ? 0 : WhoopIOSDesign.pageMargin)
+                .padding(.bottom, whoopleRestyleActive ? 24 : 120)
+            } else {
+                Text("Meal not found")
+                    .foregroundStyle(WhoopIOSDesign.inkSecondary(colorScheme, whoople: whoopleRestyleActive))
+                    .padding(.top, 80)
+            }
+        }
+        .scrollIndicators(.hidden)
     }
 
     private func hero(_ meal: Meal) -> some View {

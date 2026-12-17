@@ -7,6 +7,8 @@ import StrandDesign
 struct WhoopCoachSheet: View {
     @EnvironmentObject private var coach: AICoachEngine
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.whoopleRestyleActive) private var whoopleRestyleActive
 
     @State private var draft = ""
     @FocusState private var focused: Bool
@@ -15,14 +17,26 @@ struct WhoopCoachSheet: View {
 
     var body: some View {
         NavigationStack {
-            VStack(spacing: 0) {
-                header
-                Divider().overlay(WhoopIOSDesign.cardBorder)
-                chatBody
-                inputBar
+            Group {
+                if whoopleRestyleActive {
+                    VStack(spacing: 0) {
+                        header
+                        Divider().overlay(WhoopleRestyleLayout.sheetCardBorder)
+                        chatBody
+                        inputBar
+                    }
+                    .background(WhoopleRestylePalette.canvasBackground(colorScheme).ignoresSafeArea())
+                } else {
+                    VStack(spacing: 0) {
+                        header
+                        Divider().overlay(WhoopIOSDesign.cardBorder)
+                        chatBody
+                        inputBar
+                    }
+                    .whoopPageBackground()
+                }
             }
-            .whoopPageBackground()
-            .preferredColorScheme(.dark)
+            .preferredColorScheme(whoopleRestyleActive ? nil : .dark)
         }
         .presentationDetents([.medium, .large])
         .presentationDragIndicator(.visible)
@@ -34,7 +48,7 @@ struct WhoopCoachSheet: View {
                 WhoopleMark(size: 28)
                 Text("Coach")
                     .font(WhoopType.cardTitle(16))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(WhoopIOSDesign.inkValue(colorScheme, whoople: whoopleRestyleActive))
                 Text("v6")
                     .font(WhoopType.caption(10))
                     .foregroundStyle(WhoopIOSDesign.textSecondary)
@@ -45,7 +59,7 @@ struct WhoopCoachSheet: View {
             Spacer()
             Button { dismiss() } label: {
                 Image(systemName: "xmark")
-                    .foregroundStyle(.white)
+                    .foregroundStyle(WhoopIOSDesign.inkValue(colorScheme, whoople: whoopleRestyleActive))
                     .frame(width: 32, height: 32)
             }
             .buttonStyle(.plain)
@@ -151,6 +165,8 @@ struct WhoopCoachSheet: View {
 private struct FlowChips: View {
     var items: [String]
     var onTap: (String) -> Void
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.whoopleRestyleActive) private var whoopleRestyleActive
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -158,7 +174,7 @@ private struct FlowChips: View {
                 Button { onTap(item) } label: {
                     Text(item)
                         .font(WhoopType.caption(13))
-                        .foregroundStyle(.white)
+                        .foregroundStyle(WhoopIOSDesign.inkValue(colorScheme, whoople: whoopleRestyleActive))
                         .padding(.horizontal, 12)
                         .padding(.vertical, 8)
                         .background(Capsule().fill(WhoopIOSDesign.cardRaised))

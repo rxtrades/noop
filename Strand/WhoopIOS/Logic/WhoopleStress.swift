@@ -9,8 +9,9 @@ enum WhoopleStrain {
 }
 
 /// Stress presentation rules. One formula only (the real daytime-stress engine); with no signal the UI
-/// shows "—", never a made-up number.
+/// shows "No data", never a made-up number.
 enum WhoopleStress {
+    static let missingValueText = "No data"
     enum Band: Equatable { case low, medium, high, noData }
 
     static func band(_ level: Double?) -> Band {
@@ -25,11 +26,13 @@ enum WhoopleStress {
         case .low: return "LOW"
         case .medium: return "MEDIUM"
         case .high: return "HIGH"
-        case .noData: return "—"
+        case .noData: return missingValueText.uppercased()
         }
     }
 
-    static func valueText(_ level: Double?) -> String { level.map { String(format: "%.1f", $0) } ?? "—" }
+    static func valueText(_ level: Double?) -> String {
+        level.map { String(format: "%.1f", $0) } ?? missingValueText
+    }
 
     /// Latest scored hour, else the day mean, else nil.
     static func current(hourLevels: [Double?], dayMean: Double?) -> Double? {

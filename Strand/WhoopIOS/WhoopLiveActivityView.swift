@@ -73,7 +73,7 @@ struct WhoopLiveActivityView: View {
                     zoneMinutes: estimatedZoneMinutes
                 )
             }
-            .preferredColorScheme(.dark)
+            .environment(\.whoopleRestyleActive, true)
             .presentationDetents([.large])
         }
         .sheet(isPresented: Binding(
@@ -100,7 +100,7 @@ struct WhoopLiveActivityView: View {
                         }
                     }
                 }
-                .preferredColorScheme(.dark)
+                .environment(\.whoopleRestyleActive, true)
             }
         }
     }
@@ -169,7 +169,7 @@ struct WhoopLiveActivityView: View {
                     .font(WhoopType.caption(11))
                     .tracking(1.2)
                     .foregroundStyle(WhoopIOSDesign.textSecondary)
-                Text(hr > 0 ? "\(hr)" : "—")
+                Text(hr > 0 ? "\(hr)" : WhoopleRestyleCopy.noData)
                     .font(WhoopType.hero(64))
                     .foregroundStyle(.white)
                     .monospacedDigit()
@@ -195,13 +195,13 @@ struct WhoopLiveActivityView: View {
     private var metricsRow: some View {
         HStack(spacing: 0) {
             metricCell(icon: "heart.fill", title: "AVG HR",
-                       value: workout.map { $0.avgHr > 0 ? "\($0.avgHr)" : "—" } ?? (hr > 0 ? "\(hr)" : "—"))
+                       value: workout.map { $0.avgHr > 0 ? "\($0.avgHr)" : WhoopleRestyleCopy.noData } ?? (hr > 0 ? "\(hr)" : WhoopleRestyleCopy.noData))
             Divider().frame(height: 44).overlay(WhoopIOSDesign.cardBorder)
             metricCell(icon: "figure.strengthtraining.traditional", title: "STRAIN",
-                       value: workout.map { String(format: "%.1f", $0.liveStrain) } ?? "—")
+                       value: workout.map { String(format: "%.1f", $0.liveStrain) } ?? WhoopleRestyleCopy.noData)
             Divider().frame(height: 44).overlay(WhoopIOSDesign.cardBorder)
             metricCell(icon: "flame.fill", title: "CALORIES",
-                       value: caloriesEstimate.map { "\($0)" } ?? "—")
+                       value: caloriesEstimate.map { "\($0)" } ?? WhoopleRestyleCopy.noData)
         }
         .padding(.vertical, 16)
         .padding(.horizontal, 8)
