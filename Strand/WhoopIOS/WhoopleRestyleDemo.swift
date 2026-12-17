@@ -87,6 +87,10 @@ enum WhoopleRestyleDemo {
         d.set(UnitSystem.imperial.rawValue, forKey: UnitPrefs.systemKey)
         d.set(EffortScale.whoop.rawValue, forKey: UnitPrefs.effortScaleKey)
 
+        d.set(true, forKey: PuffinExperiment.journalReminderKey)
+        d.set(false, forKey: "behavior.smartAlarmEnabled")
+        WhoopleNotificationReads.clear(defaults: d)
+
         d.set(true, forKey: "inactivity.enabled")
         d.set(45, forKey: "inactivity.thresholdMinutes")
         d.set(true, forKey: "inactivity.activeHoursEnabled")

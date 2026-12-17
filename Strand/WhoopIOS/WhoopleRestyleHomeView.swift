@@ -15,6 +15,9 @@ struct WhoopleRestyleHomeView: View {
     @Environment(\.whoopleSelectMainTab) private var whoopleSelectMainTab
 
     @State private var showNotifications = false
+    @State private var pendingNotification: WhoopleNotificationFeed.Kind?
+    @State private var visibleNotificationKinds: Set<WhoopleNotificationFeed.Kind> = []
+    @ObservedObject private var notifications = WhoopleNotificationCenter.shared
 
     @AppStorage("noop.displayName") private var displayName = ""
     @AppStorage(UnitPrefs.effortScaleKey) private var effortScaleRaw = EffortScale.whoop.rawValue
@@ -122,9 +125,14 @@ struct WhoopleRestyleHomeView: View {
             NavigationStack { WhoopSettingsHubView(showsClose: true, onClose: { showSettings = false }) }
                 .environment(\.whoopleRestyleActive, true)
         }
-        .sheet(isPresented: $showNotifications) {
-            NavigationStack { WhoopleNotificationsView() }
-                .environment(\.whoopleRestyleActive, true)
+        .sheet(isPresented: $showNotifications, onDismiss: finishNotifications) {
+            NavigationStack {
+                WhoopleNotificationsView(visibleKinds: $visibleNotificationKinds) { kind in
+                    pendingNotification = kind
+                    showNotifications = false
+                }
+            }
+            .environment(\.whoopleRestyleActive, true)
         }
         .sheet(isPresented: $showMoveBreak) {
             WhoopleMoveBreakView()
@@ -151,27 +159,31 @@ struct WhoopleRestyleHomeView: View {
         HStack(spacing: 12) {
             WhoopleMark(size: 15.5)
             Spacer()
+            // Clear glass wraps the button. Interactive glass inside the label swallows the tap.
             Button { showNotifications = true } label: {
-                ZStack(alignment: .topTrailing) {
-                    Image(systemName: "bell")
-                        .font(.system(size: 17, weight: .regular))
-                        .foregroundStyle(.white)
-                        .whoopleHeroGlassLegibility()
-                        .frame(width: 40, height: 40)
-                        .whoopleClearGlassCircle(interactive: true)
-                    let badge = WhoopleNotificationsView.badgeCount()
-                    if badge > 0 {
-                        Text("\(badge)")
-                            .font(.system(size: 10, weight: .bold))
-                            .foregroundStyle(.white)
-                            .frame(minWidth: 16, minHeight: 16)
-                            .background(Circle().fill(Color(hex: "#B2517A")))
-                            .offset(x: 4, y: -4)
-                    }
-                }
+                Image(systemName: "bell")
+                    .font(.system(size: 17, weight: .regular))
+                    .foregroundStyle(.white)
+                    .whoopleHeroGlassLegibility()
+                    .frame(width: 40, height: 40)
             }
             .buttonStyle(.plain)
+            .contentShape(Circle())
+            .whoopleClearGlassCircle(interactive: true)
+            .overlay(alignment: .topTrailing) {
+                if notificationBadge > 0 {
+                    Text("\(notificationBadge)")
+                        .font(.system(size: 10, weight: .bold))
+                        .foregroundStyle(.white)
+                        .frame(minWidth: 16, minHeight: 16)
+                        .background(Circle().fill(Color(hex: "#B2517A")))
+                        .offset(x: 4, y: -4)
+                        .allowsHitTesting(false)
+                        .accessibilityHidden(true)
+                }
+            }
             .accessibilityLabel("Notifications")
+            .accessibilityIdentifier("Notifications")
             Button { showSettings = true } label: {
                 Text(profileInitial)
                     .font(.system(size: 16, weight: .medium))
@@ -181,6 +193,37 @@ struct WhoopleRestyleHomeView: View {
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Profile and settings")
+        }
+    }
+
+    /// Same unread rows the notifications screen lists.
+    private var notificationBadge: Int {
+        _ = notifications.revision
+        return WhoopleNotificationFeed.badgeCount(
+            from: WhoopleNotificationInputs.make(center: notifications)
+        )
+    }
+
+    /// Closing the list marks whatever was still on screen. A tapped row was already marked.
+    private func finishNotifications() {
+        notifications.markRead(
+            visibleNotificationKinds,
+            on: WhoopleNotificationReads.localDayKey()
+        )
+        visibleNotificationKinds = []
+        openPendingNotification()
+    }
+
+    private func openPendingNotification() {
+        guard let kind = pendingNotification else { return }
+        pendingNotification = nil
+        switch kind {
+        case .moveBreak:
+            showMoveBreak = true
+        case .journal:
+            router.requestedDestination = .journal
+        case .wakeBackup:
+            router.requestedDestination = .alarms
         }
     }
 
