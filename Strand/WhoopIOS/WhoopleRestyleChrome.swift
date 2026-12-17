@@ -332,31 +332,29 @@ private struct WhoopleClearGlassModifier<S: InsettableShape>: ViewModifier {
                 legibilityTint: legibilityTint && !heroEdgeHighlight,
                 heroEdgeHighlight: heroEdgeHighlight
             )
+            // No plate behind the effect. A fill is sampled into the glass and reads as a tan frost over the amber hero.
             content
-                .background {
-                    if heroEdgeHighlight {
-                        shape.fill(Color.white.opacity(0.15))
-                    }
-                }
                 .glassEffect(glass, in: shape)
                 .overlay {
                     if heroEdgeHighlight {
-                        shape.stroke(Color.white.opacity(0.20), lineWidth: 1)
+                        shape.stroke(Color.white.opacity(0.55), lineWidth: 0.5)
                     }
                 }
         } else {
-            content.background {
-                if heroEdgeHighlight {
-                    shape
-                        .fill(Color.white.opacity(0.15))
-                        .overlay(shape.stroke(Color.white.opacity(0.20), lineWidth: 1))
-                } else {
-                    shape
-                        .fill(Color.white.opacity(0.15))
-                        .background(shape.fill(WhoopleRestylePalette.glassFill(colorScheme)))
-                        .overlay(shape.stroke(WhoopleRestylePalette.glassBorder(colorScheme), lineWidth: 0.8))
+            content
+                .background {
+                    if !heroEdgeHighlight {
+                        shape
+                            .fill(Color.white.opacity(0.15))
+                            .background(shape.fill(WhoopleRestylePalette.glassFill(colorScheme)))
+                            .overlay(shape.stroke(WhoopleRestylePalette.glassBorder(colorScheme), lineWidth: 0.8))
+                    }
                 }
-            }
+                .overlay {
+                    if heroEdgeHighlight {
+                        shape.stroke(Color.white.opacity(0.55), lineWidth: 0.5)
+                    }
+                }
         }
     }
 
