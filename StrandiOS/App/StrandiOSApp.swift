@@ -369,6 +369,7 @@ struct StrandiOSApp: App {
         // safe no-op until the user opts in.
         .onChange(of: scenePhase, initial: true) { _, phase in
             if phase == .active {
+                Self.applyStoredAppIcon()
                 CoachBriefScheduler.activateIfEnabled { await model.coach.generateBrief() }
                 model.drainPendingIntents(router: router)
                 // iOS starts a Lift Log banner only for an app on screen, so a banner lost while NOOP was in
@@ -463,6 +464,33 @@ struct StrandiOSApp: App {
             UINavigationBar.appearance().compactAppearance = nav
         }
     }
+
+    /// Home Screen icon follows `appIcon.alt` (false = primary AppIcon, the Whoople mark).
+    /// SpringBoard can keep AppIcon-Navy, the old gold ring, for this bundle id after a reinstall
+    /// even though the preference was cleared. Correct that once per process, and only after the
+    /// scene is active (the API fails earlier). Do nothing when they already match, including when
+    /// iOS reports the primary set name instead of nil.
+    private static func applyStoredAppIcon() {
+        guard !didApplyStoredAppIcon else { return }
+        didApplyStoredAppIcon = true
+        guard UIApplication.shared.supportsAlternateIcons else { return }
+        let wantNavy = UserDefaults.standard.bool(forKey: "appIcon.alt")
+        let current = UIApplication.shared.alternateIconName
+        let showingPrimary = current == nil || current == "AppIcon"
+        if wantNavy {
+            guard current != "AppIcon-Navy" else { return }
+            Task { @MainActor in
+                try? await UIApplication.shared.setAlternateIconName("AppIcon-Navy")
+            }
+        } else {
+            guard !showingPrimary else { return }
+            Task { @MainActor in
+                try? await UIApplication.shared.setAlternateIconName(nil)
+            }
+        }
+    }
+
+    private static var didApplyStoredAppIcon = false
 
     private func pushLiftActivity(alert: Bool = false) {
         let system = UnitSystem(rawValue: unitSystemRaw) ?? .metric
