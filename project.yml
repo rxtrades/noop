@@ -255,16 +255,12 @@ targets:
         AppGroupIdentifier: "$(APP_GROUP_ID)"
         LSApplicationCategoryType: public.app-category.healthcare-fitness
         UILaunchScreen: {}
-        # Alternate app icons (v3 "Titanium & Gold"). The primary icon stays the asset-catalog
-        # AppIcon (machined titanium); the alternate "AppIcon-Navy" (blued titanium) is declared
-        # here so UIApplication.setAlternateIconName("AppIcon-Navy") can switch to it at runtime.
-        # CFBundleIconFiles is intentionally empty — the artwork lives in the asset catalog, shipped
-        # via ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS, so no loose PNGs are listed here.
-        CFBundleIcons:
-          CFBundleAlternateIcons:
-            AppIcon-Navy:
-              CFBundleIconFiles: []
-              UIPrerenderedIcon: false
+        # Home Screen icon is NOT declared here. A CFBundleIcons dictionary that named only the
+        # alternate AppIcon-Navy (empty CFBundleIconFiles, no CFBundlePrimaryIcon) shipped that
+        # gold-ring set as the installed icon and left the Whoople AppIcon mark unused. Xcode writes
+        # CFBundlePrimaryIcon from ASSETCATALOG_COMPILER_APPICON_NAME and CFBundleAlternateIcons from
+        # ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES / INCLUDE_ALL_APPICON_ASSETS. Do not hand-write
+        # CFBundleIcons back into this plist.
         NSSupportsLiveActivities: true
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait
@@ -356,9 +352,12 @@ targets:
         # no purpose and only broke sideloading. The product name was missed by that same change. macOS
         # keeps both halves deliberately (#39) and is unaffected.
         PRODUCT_NAME: NOOP
+        # Primary Home Screen icon: StrandiOS/.../AppIcon.appiconset (Whoople mark, light/dark/tinted).
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
-        # Ship every *.appiconset (not just the primary AppIcon) so the alternate "AppIcon-Navy"
-        # set is compiled into the bundle and is available to UIApplication.setAlternateIconName.
+        # AppIcon-Navy stays an alternate only (Settings "Navy"). Naming it here, not as the primary,
+        # keeps setAlternateIconName("AppIcon-Navy") working without it replacing the Whoople mark.
+        ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES: AppIcon-Navy
+        # Ship every *.appiconset so the alternate set is in the bundle even if the name list drifts.
         ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS: YES
         GENERATE_INFOPLIST_FILE: NO
         TARGETED_DEVICE_FAMILY: "1,2"
