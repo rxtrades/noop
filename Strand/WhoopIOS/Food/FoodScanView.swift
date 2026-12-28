@@ -1,6 +1,7 @@
 #if os(iOS)
 import SwiftUI
 import FoodLog
+import StrandDesign
 
 /// The capture result: the frozen photo, a scan ring while recognition runs, then frosted labels
 /// pinned to each food and a bottom sheet (items found, carbs/sugar/net carbs, macro bar, Adjust/Log).

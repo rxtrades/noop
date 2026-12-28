@@ -166,8 +166,8 @@ struct WhoopleApexBedtimeModal: View {
                                 .foregroundStyle(WhoopleApexTheme.muted)
                             WhoopleDotMatrixView(
                                 text: WhoopleTwentyQuestions.bedtimeCostGlyph(sleepMin: inputs.sleepMin),
-                                mutedChars: "h",
-                                color: WhoopleApexTheme.primary(scheme)
+                                color: WhoopleApexTheme.primary(scheme),
+                                mutedChars: "h"
                             )
                             HStack {
                                 VStack(alignment: .leading) {
@@ -249,7 +249,7 @@ struct WhoopleApexAgreementModal: View {
                             }
                             HStack {
                                 VStack(alignment: .leading, spacing: 8) {
-                                    WhoopleDotMatrixView(text: "\(agree.agreeCount) of 4", mutedChars: "of", color: WhoopleApexTheme.primary(scheme))
+                                    WhoopleDotMatrixView(text: "\(agree.agreeCount) of 4", color: WhoopleApexTheme.primary(scheme), mutedChars: "of")
                                     Text("measures agree")
                                         .font(.system(size: 13, weight: .medium))
                                         .foregroundStyle(WhoopleApexTheme.secondary(scheme))
