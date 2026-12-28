@@ -155,7 +155,7 @@ struct WhoopleMoveBreakView: View {
                 Button { dismiss() } label: {
                     Image(systemName: "chevron.left")
                         .font(.system(size: 16, weight: .semibold))
-                        .foregroundStyle(.white)
+                        .foregroundStyle(WhoopleRestylePalette.ink)
                         .frame(width: 40, height: 40)
                         .background(Circle().fill(Color.black.opacity(0.2)))
                 }
@@ -164,7 +164,7 @@ struct WhoopleMoveBreakView: View {
             }
             Text("Move")
                 .font(WhoopType.title(32))
-                .foregroundStyle(.white)
+                .foregroundStyle(WhoopleRestylePalette.ink)
             Text("Stand up before the seated clock runs out.")
                 .font(WhoopType.body(14))
                 .foregroundStyle(.white.opacity(0.82))
@@ -234,7 +234,7 @@ struct WhoopleMoveBreakView: View {
         case .done:
             ZStack {
                 Circle().fill(WhoopleRestylePalette.ink.opacity(0.85)).frame(width: 22, height: 22)
-                Image(systemName: "checkmark").font(.system(size: 11, weight: .bold)).foregroundStyle(.white)
+                Image(systemName: "checkmark").font(.system(size: 11, weight: .bold)).foregroundStyle(WhoopleRestylePalette.ink)
             }
         case .skipped:
             Circle().stroke(WhoopleRestylePalette.secondaryText(colorScheme).opacity(0.4), lineWidth: 1.5)

@@ -95,7 +95,7 @@ struct WhoopWeeklyTrendsView: View {
                 if !whoopleRestyleActive {
                     Text(range == .week ? "Weekly Trends" : "Trends")
                         .font(WhoopType.title(28))
-                        .foregroundStyle(.white)
+                        .foregroundStyle(WhoopleRestylePalette.ink)
                 }
                         Spacer()
                         HStack(spacing: 10) {
@@ -420,7 +420,7 @@ struct WhoopRangeCard: View {
                 WhoopSectionHeader(LocalizedStringKey(title), showsChevron: true)
                 HStack(alignment: .firstTextBaseline, spacing: 10) {
                     Text(summary.currentMean.map(fmt) ?? WhoopleRestyleCopy.noData)
-                        .font(WhoopType.metric(30)).foregroundStyle(.white).monospacedDigit()
+                        .font(WhoopType.metric(30)).foregroundStyle(WhoopleRestylePalette.ink).monospacedDigit()
                     if let d = summary.deltaPct {
                         Text(String(format: "%@%.0f%% %@", d >= 0 ? "+" : "−", abs(d), range.previousLabel))
                             .font(WhoopType.caption(11)).foregroundStyle(WhoopIOSDesign.textSecondary)

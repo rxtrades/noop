@@ -92,5 +92,21 @@ actor GlucoseAfterMealReader {
         let pts = samples.map { Point(date: $0.startDate, mgdl: $0.quantity.doubleValue(for: mgdl)) }
         return pts.count >= Self.minimumSamples ? pts : []
     }
+
+    /// Most recent blood-glucose sample from the last 18 hours, in mg/dL. Nil when Health has none.
+    func latestMgdl() async -> Double? {
+        guard HKHealthStore.isHealthDataAvailable(),
+              let type = HKQuantityType.quantityType(forIdentifier: .bloodGlucose) else { return nil }
+        do { try await store.requestAuthorization(toShare: [], read: [type]) } catch { return nil }
+        let start = Date().addingTimeInterval(-18 * 3600)
+        let predicate = HKQuery.predicateForSamples(withStart: start, end: Date())
+        let descriptor = HKSampleQueryDescriptor(
+            predicates: [.quantitySample(type: type, predicate: predicate)],
+            sortDescriptors: [SortDescriptor(\.startDate, order: .reverse)]
+        )
+        let mgdl = HKUnit.gramUnit(with: .milli).unitDivided(by: .literUnit(with: .deci))
+        guard let sample = try? await descriptor.result(for: store).first else { return nil }
+        return sample.quantity.doubleValue(for: mgdl)
+    }
 }
 #endif

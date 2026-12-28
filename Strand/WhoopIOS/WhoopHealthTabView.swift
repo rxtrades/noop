@@ -77,7 +77,7 @@ struct WhoopHealthTabView: View {
                 .minimumScaleFactor(0.8)
             Text(item.valueText)
                 .font(.system(size: 17, weight: .regular, design: .rounded))
-                .foregroundStyle(.white)
+                .foregroundStyle(WhoopleRestylePalette.ink)
                 .lineLimit(1)
                 .minimumScaleFactor(0.65)
             Image(systemName: symbol)

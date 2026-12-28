@@ -36,6 +36,7 @@ struct RootTabView: View {
     @EnvironmentObject private var router: NavRouter
     /// The scene-local receiver for actions chosen from NOOP's Home Screen icon menu.
     @EnvironmentObject private var homeScreenQuickActions: HomeScreenQuickActionSceneDelegate
+    @Environment(\.colorScheme) private var colorScheme
 
     /// Which quick-action screen the centre FAB is presenting (nil = sheet closed).
     @State private var quickAction: QuickAction?
@@ -63,12 +64,12 @@ struct RootTabView: View {
     /// root view alive, so an at-root re-tap keeps scroll position and never re-runs `.task`
     /// (#198; the #197 resetID/`.id()` rebuild reset both). Requires the tab roots' first-hop
     /// links to push `TabRoute`/`MoreDestination` VALUES — closure-destination links bypass the path.
-    @State private var tabPaths: [NavigationPath] = Array(repeating: NavigationPath(), count: 6)
+    @State private var tabPaths: [NavigationPath] = Array(repeating: NavigationPath(), count: 7)
     /// One scroll-to-top token per tab. Bumped when the user re-taps the active tab while it's ALREADY
     /// at its root — the other half of the iOS convention #197/#198 left unserved (an at-root re-tap was
     /// a no-op). Threaded into each tab's root via `\.scrollToTopSignal`; ScreenScaffold / LiquidTodayView
     /// scroll to their top anchor when their tab's token changes.
-    @State private var scrollTop: [Int] = Array(repeating: 0, count: 6)
+    @State private var scrollTop: [Int] = Array(repeating: 0, count: 7)
     /// Which More-tab groups are expanded (S2). Insights + Body stay open at rest; Data + App collapse to
     /// just their header until tapped. Persisted (#860 item 2): the user's open/closed choice must SURVIVE
     /// leaving and re-entering the More tab (and relaunch), not reset to the seed every visit. Backed by an
@@ -86,7 +87,7 @@ struct RootTabView: View {
     @ViewBuilder private var todayTabRoot: some View {
         // Phase 0: Whoople has one Home. Classic Today / Liquid Today are retired from the tab root
         // (still reachable from Settings / demo harness if needed, not as parallel homes).
-        WhoopleRestyleHomeView()
+        WhoopleApexTodayView()
     }
 
     /// Native tab selection binding. SwiftUI sends taps on the already-selected item through the
@@ -131,7 +132,7 @@ struct RootTabView: View {
                 guard abs(dx) > 60, abs(dx) > abs(dy) * 1.6 else { return }
                 // Whoople's pill orders the tabs Home · Food · Health · Insights · More (Food is tag 5), so
                 // swipe follows that visual order; the classic shell keeps its numeric order.
-                let order = whoopHomeEnabled ? [0, 5, 1, 2] : [0, 1, 2, 3, 4]
+                let order = whoopHomeEnabled ? [0, 5, 6, 1, 2] : [0, 1, 2, 3, 4]
                 let idx = order.firstIndex(of: selectedTab) ?? 0
                 let next = order[min(order.count - 1, max(0, idx + (dx < 0 ? 1 : -1)))]
                 if next != selectedTab {
@@ -173,24 +174,24 @@ struct RootTabView: View {
         // its dynamic interaction with scrolling content automatically; older supported releases use
         // the corresponding system material and safe-area behaviour from the same TabView.
         TabView(selection: nativeTabSelection) {
-            tab(todayTabRoot, whoopHomeEnabled ? "Home" : "Today", whoopHomeEnabled ? "house" : "square.grid.2x2",
+            tab(todayTabRoot, whoopHomeEnabled ? "Today" : "Today", whoopHomeEnabled ? "sun.horizon" : "square.grid.2x2",
                 path: $tabPaths[0], scrollSignal: scrollTop[0]).tag(0)
             tab(
                 Group {
-                    if whoopHomeEnabled { WhoopHealthTabView() }
+                    if whoopHomeEnabled { WhoopleApexHealthView() }
                     else { TrendsView() }
                 },
                 whoopHomeEnabled ? "Health" : "Trends",
-                whoopHomeEnabled ? "heart.text.square" : "chart.line.uptrend.xyaxis",
+                whoopHomeEnabled ? "heart.fill" : "chart.line.uptrend.xyaxis",
                 path: $tabPaths[1], scrollSignal: scrollTop[1]
             ).tag(1)
             tab(
                 Group {
-                    if whoopHomeEnabled { WhoopInsightsView() }
+                    if whoopHomeEnabled { WhoopleApexInsightsView() }
                     else { SleepView() }
                 },
                 whoopHomeEnabled ? "Insights" : "Sleep",
-                whoopHomeEnabled ? "sparkles.rectangle.stack" : "bed.double",
+                whoopHomeEnabled ? "circle.grid.3x3.fill" : "bed.double",
                 path: $tabPaths[2], scrollSignal: scrollTop[2]
             ).tag(2)
             // K3: Coach promoted to a top-level tab (was behind the More list). The sparkles icon
@@ -208,7 +209,8 @@ struct RootTabView: View {
             // Photo food log. Tag 5 (appended so existing tags, paths and scroll state keep their identity);
             // the floating pill shows it second. Whoople shell only.
             if whoopHomeEnabled {
-                tab(WhoopFoodTabView(), "Food", "fork.knife", path: $tabPaths[5], scrollSignal: scrollTop[5]).tag(5)
+                tab(WhoopleApexFoodView(), "Food", "circle.circle", path: $tabPaths[5], scrollSignal: scrollTop[5]).tag(5)
+                tab(WhoopleApexSleepView(), "Sleep", "moon.fill", path: $tabPaths[6], scrollSignal: scrollTop[6]).tag(6)
             }
         }
         .environment(\.whoopleSelectMainTab) { tag in
@@ -719,18 +721,18 @@ struct RootTabView: View {
             .navigationDestination(for: MoreDestination.self) { route in
                 route.destination
                     .background {
-                    if whoopHomeEnabled { WhoopIOSDesign.pageBackground.ignoresSafeArea() }
+                    if whoopHomeEnabled { WhoopleApexTheme.canvas(colorScheme).ignoresSafeArea() }
                     else { StrandPalette.surfaceBase.ignoresSafeArea() }
                 }
                     .navigationBarTitleDisplayMode(.inline)
-                    .toolbarBackground(WhoopIOSDesign.background, for: .navigationBar)
+                    .toolbarBackground(WhoopleRestylePalette.canvasBackground(colorScheme), for: .navigationBar)
                     .toolbarBackground(whoopHomeEnabled ? .visible : .hidden, for: .navigationBar)
-                    .toolbarColorScheme(whoopHomeEnabled ? .dark : nil, for: .navigationBar)
+                    .toolbarColorScheme(whoopHomeEnabled ? colorScheme : nil, for: .navigationBar)
                     .toolbar(whoopHomeEnabled ? .hidden : .visible, for: .tabBar)
             }
             .toolbar(whoopHomeEnabled ? .hidden : .visible, for: .tabBar)
             .background {
-                    if whoopHomeEnabled { WhoopIOSDesign.pageBackground.ignoresSafeArea() }
+                    if whoopHomeEnabled { WhoopleApexTheme.canvas(colorScheme).ignoresSafeArea() }
                     else { StrandPalette.surfaceBase.ignoresSafeArea() }
                 }
         }
@@ -802,7 +804,7 @@ struct RootTabView: View {
 private struct WhoopleTabStackBackground: View {
     @Environment(\.colorScheme) private var colorScheme
     var body: some View {
-        WhoopleRestylePalette.canvasBackground(colorScheme).ignoresSafeArea()
+        WhoopleApexTheme.canvas(colorScheme).ignoresSafeArea()
     }
 }
 

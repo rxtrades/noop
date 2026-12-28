@@ -10,6 +10,7 @@ struct WhoopPairingFlowView: View {
     @State private var step: Step = .intro
     @State private var pulse = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.colorScheme) private var colorScheme
 
     enum Step: Int, CaseIterable {
         case intro, modeHelp, scanning, success
@@ -17,13 +18,13 @@ struct WhoopPairingFlowView: View {
 
     var body: some View {
         ZStack {
-            WhoopIOSDesign.pageBackground.ignoresSafeArea()
+            WhoopleApexTheme.canvas(colorScheme).ignoresSafeArea()
             VStack(spacing: 0) {
                 HStack {
                     Button { onFinished() } label: {
                         Image(systemName: "xmark")
                             .font(.system(size: 14, weight: .semibold))
-                            .foregroundStyle(.white)
+                            .foregroundStyle(WhoopleApexTheme.primary(colorScheme))
                             .frame(width: 36, height: 36)
                     }
                     .buttonStyle(.plain)
@@ -31,7 +32,7 @@ struct WhoopPairingFlowView: View {
                     Text("PAIR DEVICE")
                         .font(WhoopType.labelCaps(13))
                         .tracking(1.2)
-                        .foregroundStyle(.white)
+                        .foregroundStyle(WhoopleApexTheme.primary(colorScheme))
                     Spacer()
                     Color.clear.frame(width: 36, height: 36)
                 }
@@ -46,7 +47,6 @@ struct WhoopPairingFlowView: View {
                     .padding(.bottom, 28)
             }
         }
-        .preferredColorScheme(.dark)
         .onAppear {
             guard !reduceMotion else { pulse = true; return }
             withAnimation(.easeInOut(duration: 1.2).repeatForever(autoreverses: true)) {
@@ -62,11 +62,11 @@ struct WhoopPairingFlowView: View {
                 pairingIllustration(connected: false, scanning: false)
                 Text("UNBOX YOUR STRAP")
                     .font(WhoopType.title(26))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(WhoopleApexTheme.primary(colorScheme))
                     .multilineTextAlignment(.center)
                 Text("Put \(WhoopleBranding.displayName) on, then put the strap into pairing mode.")
                     .font(WhoopType.body(15))
-                    .foregroundStyle(WhoopIOSDesign.textBody)
+                    .foregroundStyle(WhoopleApexTheme.secondary(colorScheme))
                     .multilineTextAlignment(.center)
                     .padding(.horizontal, 24)
             }
@@ -82,11 +82,11 @@ struct WhoopPairingFlowView: View {
                 }
                 Text("CHECK FOR PAIRING MODE")
                     .font(WhoopType.title(24))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(WhoopleApexTheme.primary(colorScheme))
                     .multilineTextAlignment(.center)
                 Text("Press and hold the button on your strap until the LED pulses. Keep it near your phone.")
                     .font(WhoopType.body(15))
-                    .foregroundStyle(WhoopIOSDesign.textBody)
+                    .foregroundStyle(WhoopleApexTheme.secondary(colorScheme))
                     .multilineTextAlignment(.center)
                     .padding(.horizontal, 24)
             }
@@ -95,10 +95,10 @@ struct WhoopPairingFlowView: View {
                 pairingIllustration(connected: false, scanning: true)
                 Text("SEARCHING…")
                     .font(WhoopType.title(26))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(WhoopleApexTheme.primary(colorScheme))
                 Text("Looking for a strap in pairing mode nearby.")
                     .font(WhoopType.body(15))
-                    .foregroundStyle(WhoopIOSDesign.textBody)
+                    .foregroundStyle(WhoopleApexTheme.secondary(colorScheme))
             }
             .task {
                 try? await Task.sleep(nanoseconds: 2_200_000_000)
@@ -109,11 +109,11 @@ struct WhoopPairingFlowView: View {
                 pairingIllustration(connected: true, scanning: false)
                 Text("\(WhoopleBranding.displayName.uppercased()) CONNECTED")
                     .font(WhoopType.title(24))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(WhoopleApexTheme.primary(colorScheme))
                     .multilineTextAlignment(.center)
                 Text("Your strap is ready to go. Finish setup to sync recovery, strain, and sleep.")
                     .font(WhoopType.body(15))
-                    .foregroundStyle(WhoopIOSDesign.textBody)
+                    .foregroundStyle(WhoopleApexTheme.secondary(colorScheme))
                     .multilineTextAlignment(.center)
                     .padding(.horizontal, 24)
             }
@@ -150,7 +150,7 @@ struct WhoopPairingFlowView: View {
             .overlay(
                 Text("W")
                     .font(.system(size: 20, weight: .bold))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(WhoopleRestylePalette.ink)
             )
             .overlay(
                 RoundedRectangle(cornerRadius: 10, style: .continuous)
@@ -205,10 +205,10 @@ struct WhoopPairingFlowView: View {
             Text(title)
                 .font(WhoopType.labelCaps(14))
                 .tracking(1.2)
-                .foregroundStyle(.black)
+                .foregroundStyle(colorScheme == .dark ? WhoopleApexTheme.ink : Color.white)
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 16)
-                .background(Capsule().fill(Color.white))
+                .background(Capsule().fill(colorScheme == .dark ? Color.white : WhoopleApexTheme.ink))
         }
         .buttonStyle(.plain)
     }
@@ -218,10 +218,10 @@ struct WhoopPairingFlowView: View {
             Text(title)
                 .font(WhoopType.labelCaps(14))
                 .tracking(1.2)
-                .foregroundStyle(.white)
+                .foregroundStyle(WhoopleApexTheme.primary(colorScheme))
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 16)
-                .background(Capsule().stroke(Color.white, lineWidth: 1.5))
+                .background(Capsule().stroke(WhoopleApexTheme.primary(colorScheme), lineWidth: 1.5))
         }
         .buttonStyle(.plain)
     }

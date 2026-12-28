@@ -70,7 +70,7 @@ struct WhoopleHydrationShell: View {
             VStack(alignment: .leading, spacing: 6) {
                 Text("Hydration")
                     .font(WhoopType.title(30))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(WhoopleRestylePalette.ink)
                 Text("Your fluid intake today, on this iPhone only.")
                     .font(WhoopType.body(14))
                     .foregroundStyle(.white.opacity(0.82))

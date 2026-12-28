@@ -101,7 +101,7 @@ struct WhoopHomeHeader: View {
                     .foregroundStyle(WhoopIOSDesign.streakFlame)
                 Text("\(max(streakDays, 0))")
                     .font(.system(size: 13, weight: .bold))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(WhoopleRestylePalette.ink)
                     .monospacedDigit()
             }
             .padding(.leading, 4)
@@ -119,7 +119,7 @@ struct WhoopHomeHeader: View {
             Button(action: onPreviousDay) {
                 Image(systemName: "chevron.left")
                     .font(.system(size: 12, weight: .bold))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(WhoopleRestylePalette.ink)
                     .frame(width: 28, height: 28)
             }
             .buttonStyle(.plain)
@@ -128,7 +128,7 @@ struct WhoopHomeHeader: View {
                 .font(.system(size: 13, weight: .semibold))
                 .tracking(1.0)
                 .textCase(.uppercase)
-                .foregroundStyle(.white)
+                .foregroundStyle(WhoopleRestylePalette.ink)
                 .padding(.horizontal, 14)
                 .padding(.vertical, 7)
                 .background(Capsule(style: .continuous).fill(WhoopIOSDesign.cardRaised))
@@ -136,7 +136,7 @@ struct WhoopHomeHeader: View {
             Button(action: onNextDayTap) {
                 Image(systemName: "chevron.right")
                     .font(.system(size: 12, weight: .bold))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(WhoopleRestylePalette.ink)
                     .frame(width: 28, height: 28)
             }
             .buttonStyle(.plain)
@@ -218,7 +218,7 @@ struct WhoopStatusBanner: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(title)
                     .font(WhoopType.cardTitle(15))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(WhoopleRestylePalette.ink)
                 Text(detail)
                     .font(WhoopType.caption())
                     .foregroundStyle(WhoopIOSDesign.textSecondary)

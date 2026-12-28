@@ -118,7 +118,7 @@ struct WhoopCoachSheet: View {
             if isUser { Spacer(minLength: 40) }
             Text(message.text)
                 .font(WhoopType.body(15))
-                .foregroundStyle(.white)
+                .foregroundStyle(WhoopleRestylePalette.ink)
                 .padding(12)
                 .background(
                     RoundedRectangle(cornerRadius: 14, style: .continuous)
@@ -132,7 +132,7 @@ struct WhoopCoachSheet: View {
         HStack(spacing: 10) {
             TextField("Ask Whoople anything", text: $draft)
                 .focused($focused)
-                .foregroundStyle(.white)
+                .foregroundStyle(WhoopleRestylePalette.ink)
                 .padding(.horizontal, 14)
                 .padding(.vertical, 12)
                 .background(Capsule().fill(WhoopIOSDesign.cardRaised))

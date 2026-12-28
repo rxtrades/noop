@@ -55,7 +55,7 @@ struct WhoopDetailNavModifier: ViewModifier {
             }
             .toolbarBackground(WhoopIOSDesign.bgBase.opacity(0.92), for: .navigationBar)
             .toolbarBackground(.visible, for: .navigationBar)
-            .toolbarColorScheme(.dark, for: .navigationBar)
+            .toolbarColorScheme(nil, for: .navigationBar)
     }
 }
 
@@ -103,14 +103,14 @@ struct WhoopDetailHeroRing: View {
                     HStack(alignment: .firstTextBaseline, spacing: 1) {
                         Text(format(displayValue))
                             .font(WhoopType.hero(64))
-                            .foregroundStyle(.white)
+                            .foregroundStyle(WhoopleRestylePalette.ink)
                             .monospacedDigit()
                             .minimumScaleFactor(0.5)
                             .lineLimit(1)
                         if let valueSuffix {
                             Text(valueSuffix)
                                 .font(WhoopType.hero(32))
-                                .foregroundStyle(.white)
+                                .foregroundStyle(WhoopleRestylePalette.ink)
                         }
                     }
                     Text(label)
@@ -170,7 +170,7 @@ struct WhoopCoachCard: View {
                         .frame(width: 36, height: 36)
                     Text("W")
                         .font(.system(size: 16, weight: .bold))
-                        .foregroundStyle(.white)
+                        .foregroundStyle(WhoopleRestylePalette.ink)
                 }
                 .overlay(
                     Circle()
@@ -258,7 +258,7 @@ struct WhoopSleepBarRow: View {
             WhoopSleepBandLegend(activeBand: band)
             Text(percent.map { "\(Int($0.rounded()))%" } ?? "—")
                 .font(WhoopType.metric(17))
-                .foregroundStyle(.white)
+                .foregroundStyle(WhoopleRestylePalette.ink)
                 .monospacedDigit()
                 .frame(width: 44, alignment: .trailing)
         }
@@ -326,7 +326,7 @@ struct WhoopEfficiencyBar: View {
                 Spacer()
                 Text("\(Int(efficiency.rounded()))%")
                     .font(WhoopType.metric(17))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(WhoopleRestylePalette.ink)
                     .monospacedDigit()
             }
             GeometryReader { geo in

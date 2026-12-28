@@ -54,7 +54,7 @@ enum FoodDemo {
     /// Documents/WhoopleFoodDemo/recognizer.txt.
     static func captureScreen() -> AnyView {
         guard let data = photoData, let image = UIImage(data: data) else {
-            return AnyView(Text("Put meal.jpg in Documents/WhoopleFoodDemo").foregroundStyle(.white))
+            return AnyView(Text("Put meal.jpg in Documents/WhoopleFoodDemo").foregroundStyle(WhoopleRestylePalette.ink))
         }
         return AnyView(FoodScanView(image: image, jpeg: data, makeDraft: { jpeg in
             let ctl = await FoodLogController.shared

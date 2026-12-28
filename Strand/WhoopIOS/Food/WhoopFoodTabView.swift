@@ -44,7 +44,7 @@ struct WhoopFoodTabView: View {
                     NavigationLink { FoodSettingsView() } label: {
                         Image(systemName: "slider.horizontal.3")
                             .font(.system(size: 16, weight: .semibold))
-                            .foregroundStyle(.white)
+                            .foregroundStyle(WhoopleRestylePalette.ink)
                             .whoopleHeroGlassLegibility()
                             .frame(width: 40, height: 40)
                             .whoopleClearGlassCircle(interactive: true)
@@ -182,7 +182,7 @@ struct FoodDaySoFarGlass: View {
         VStack(alignment: .leading, spacing: 2) {
             Text(title).font(WhoopType.caption(10)).foregroundStyle(.white.opacity(0.65))
             HStack(alignment: .firstTextBaseline, spacing: 2) {
-                Text(FoodStyle.grams(v)).font(WhoopType.metric(28)).foregroundStyle(.white)
+                Text(FoodStyle.grams(v)).font(WhoopType.metric(28)).foregroundStyle(WhoopleRestylePalette.ink)
                 Text("g").font(WhoopType.caption(12)).foregroundStyle(.white.opacity(0.7))
             }
         }
@@ -267,14 +267,14 @@ struct FoodLogMealCard: View {
                 Image(systemName: "camera.fill").font(.system(size: compact ? 19 : 22, weight: .semibold)).foregroundStyle(.black)
             }
             VStack(alignment: .leading, spacing: 3) {
-                Text("Log a meal").font(WhoopType.cardTitle(compact ? 17 : 19)).foregroundStyle(.white)
+                Text("Log a meal").font(WhoopType.cardTitle(compact ? 17 : 19)).foregroundStyle(WhoopleRestylePalette.ink)
                 Text("Snap your plate to see carbs and sugar")
                     .font(WhoopType.caption(12)).foregroundStyle(WhoopIOSDesign.textSecondary)
                     .lineLimit(2).fixedSize(horizontal: false, vertical: true)
             }
             Spacer(minLength: 4)
             Button { source = .library } label: {
-                Image(systemName: "photo.on.rectangle").font(.system(size: 15, weight: .semibold)).foregroundStyle(.white)
+                Image(systemName: "photo.on.rectangle").font(.system(size: 15, weight: .semibold)).foregroundStyle(WhoopleRestylePalette.ink)
                     .frame(width: 40, height: 40).background(Circle().fill(WhoopIOSDesign.cardRaised))
             }
             .buttonStyle(.plain)
@@ -356,7 +356,7 @@ struct FoodMealCard: View {
             .clipShape(UnevenRoundedRectangle(topLeadingRadius: FoodStyle.cardRadius, topTrailingRadius: FoodStyle.cardRadius,
                                               style: .continuous))
             VStack(alignment: .leading, spacing: WhoopleRestyleLayout.cardStackSpacing) {
-                Text(meal.title).font(WhoopType.cardTitle(17)).foregroundStyle(.white).lineLimit(2)
+                Text(meal.title).font(WhoopType.cardTitle(17)).foregroundStyle(WhoopleRestylePalette.ink).lineLimit(2)
                 FoodMacroLead(n: meal.totals, size: 26)
             }
             .padding(18)
@@ -370,7 +370,7 @@ struct FoodMealCard: View {
     }
 
     private func chip(_ t: String) -> some View {
-        Text(t).font(WhoopType.caption(11)).tracking(0.6).foregroundStyle(.white)
+        Text(t).font(WhoopType.caption(11)).tracking(0.6).foregroundStyle(WhoopleRestylePalette.ink)
             .padding(.horizontal, 10).padding(.vertical, 5)
             .whoopleClearGlassCapsule(legibilityTint: false)
             .environment(\.colorScheme, .dark)
@@ -385,7 +385,7 @@ struct FoodRecentTile: View {
         VStack(alignment: .leading, spacing: 8) {
             FoodPhoto(url: photoURL).frame(width: 132, height: 96)
                 .clipShape(RoundedRectangle(cornerRadius: FoodStyle.innerRadius, style: .continuous))
-            Text(meal.title).font(WhoopType.rowCaps(12)).foregroundStyle(.white).lineLimit(1)
+            Text(meal.title).font(WhoopType.rowCaps(12)).foregroundStyle(WhoopleRestylePalette.ink).lineLimit(1)
             Text("\(FoodStyle.grams(meal.totals.carbs)) g carbs · \(FoodStyle.grams(meal.totals.sugar)) g sugar")
                 .font(WhoopType.caption(11)).foregroundStyle(FoodStyle.carbs).brightness(0.1).lineLimit(1)
             Text(meal.date.formatted(.dateTime.weekday(.abbreviated).hour().minute()))

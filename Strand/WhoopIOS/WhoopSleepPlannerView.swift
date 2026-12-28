@@ -28,7 +28,7 @@ struct WhoopSleepPlannerView: View {
                     .whoopPageBackground()
                     .navigationTitle("Sleep")
                     .navigationBarTitleDisplayMode(.inline)
-                    .toolbarColorScheme(.dark, for: .navigationBar)
+                    .toolbarColorScheme(nil, for: .navigationBar)
             }
         }
         .task(id: repo.refreshSeq) {

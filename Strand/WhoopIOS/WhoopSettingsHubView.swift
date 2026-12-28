@@ -26,6 +26,10 @@ struct WhoopSettingsHubView: View {
                 WhoopSetupChecklistCard()
                 WhoopBackupStatusTile()
 
+                section("Appearance") {
+                    WhoopleApexAppearancePicker()
+                }
+
                 section("Account & settings") {
                     NavigationLink { WhoopProfileView() } label: {
                         settingsRow(icon: "person.crop.circle", title: "MY PROFILE",
@@ -238,10 +242,10 @@ struct WhoopPrivacySettingsView: View {
                         Text("PRIVACY SETTINGS")
                             .font(WhoopType.labelCaps(13))
                             .tracking(1.2)
-                            .foregroundStyle(.white)
+                            .foregroundStyle(WhoopleRestylePalette.ink)
                     }
                 }
-                .toolbarColorScheme(.dark, for: .navigationBar)
+                .toolbarColorScheme(nil, for: .navigationBar)
             }
         }
     }
@@ -270,6 +274,30 @@ struct WhoopPrivacySettingsView: View {
                 .font(WhoopType.body(14))
                 .foregroundStyle(WhoopIOSDesign.inkValue(colorScheme, whoople: whoopleRestyleActive))
         }
+    }
+}
+
+struct WhoopleApexAppearancePicker: View {
+    @AppStorage(WhoopleApexAppearance.storageKey) private var appearanceRaw = WhoopleApexAppearance.auto.rawValue
+    @Environment(\.colorScheme) private var colorScheme
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("Evening dark mode follows local time from 6:00 PM to 5:59 AM. Pin light or dark to override.")
+                .font(.system(size: 13))
+                .foregroundStyle(WhoopleRestylePalette.secondaryText(colorScheme))
+            Picker("Appearance", selection: $appearanceRaw) {
+                ForEach(WhoopleApexAppearance.allCases) { mode in
+                    Text(mode.label).tag(mode.rawValue)
+                }
+            }
+            .pickerStyle(.segmented)
+        }
+        .padding(16)
+        .background(
+            RoundedRectangle(cornerRadius: 22, style: .continuous)
+                .fill(colorScheme == .dark ? Color(hex: "#111114") : Color.white)
+        )
     }
 }
 

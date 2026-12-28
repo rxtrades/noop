@@ -17,7 +17,7 @@ struct WhoopBreathworkView: View {
                     .whoopPageBackground()
                     .navigationTitle("Breathwork")
                     .navigationBarTitleDisplayMode(.inline)
-                    .toolbarColorScheme(.dark, for: .navigationBar)
+                    .toolbarColorScheme(nil, for: .navigationBar)
             }
         }
         .navigationDestination(isPresented: $startSession) {

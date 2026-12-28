@@ -50,7 +50,7 @@ struct WhoopStressMonitorView: View {
                 .whoopPageBackground()
                 .navigationTitle("Stress Monitor")
                 .navigationBarTitleDisplayMode(.inline)
-                .toolbarColorScheme(.dark, for: .navigationBar)
+                .toolbarColorScheme(nil, for: .navigationBar)
             }
         }
         .task(id: repo.refreshSeq) {

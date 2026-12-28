@@ -57,7 +57,6 @@ struct WhoopActivityCoordinator: View {
                 // WhoopLiveActivityView dismisses itself (detail sheet or Done).
             }
         }
-        .preferredColorScheme(.dark)
     }
 }
 

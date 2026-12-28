@@ -45,8 +45,10 @@ struct StrandiOSApp: App {
     @Environment(\.scenePhase) private var scenePhase
     /// Appearance preference (System/Light/Dark). Default follows the OS; the Settings picker writes it.
     @AppStorage(AppearanceMode.storageKey) private var appearanceRaw = AppearanceMode.system.rawValue
+    @AppStorage(WhoopleApexAppearance.storageKey) private var apexAppearanceRaw = WhoopleApexAppearance.auto.rawValue
     /// Whoople home (default ON): restyle shell with system light/dark (mockup 01 / 06-dusk).
     @AppStorage("noop.whoopHomeEnabled") private var whoopHomeEnabled = true
+    @State private var appearanceClock = Date()
     /// Chart data-colour style (Titanium / Classic throwback). Re-colours gauges + charts.
     /// Classic data ramps (green recovery, blue strain) match the WHOOP-inspired iOS skin; macOS defaults stay titanium.
     @AppStorage(ChartStyle.storageKey) private var chartStyleRaw = ChartStyle.classic.rawValue
@@ -77,6 +79,7 @@ struct StrandiOSApp: App {
         DemoSyncHarness.applyLaunchArgsIfNeeded()
         WhoopleRestyleDemo.applyLaunchArguments()
         #endif
+        WhoopleApexAppearance.applyLaunchArguments()
         // Debug-only canary: trips if the App Group entitlement is missing on this target before any
         // silent no-op (PendingIntents, WidgetSnapshot.publish, Live Activity) can mask the issue as
         // "the widget doesn't show anything yet." No-op in Release.
@@ -252,7 +255,8 @@ struct StrandiOSApp: App {
                 // v5 L3: the shared stress check-in nudge surface, so the Breathe screen's passive
                 // card observes the SAME instance the central detector (AppModel.evaluateStress) posts to.
                 .environment(\.stressNudgeCenter, model.stressNudgeCenter)
-                .preferredColorScheme(AppearanceMode.resolve(appearanceRaw).colorScheme)
+                .preferredColorScheme(whoopleColorScheme)
+                .onReceive(Timer.publish(every: 30, on: .main, in: .common).autoconnect()) { appearanceClock = $0 }
                 // Belt-and-suspenders: UIKit windows stay dark whenever Whoople chrome is on, so sheets,
                 // alerts and UIKit-backed lists cannot fall back to the phone's light appearance.
                 .onAppear { Self.applyWhoopleInterfaceStyle(whoopHomeEnabled) }
@@ -448,7 +452,15 @@ struct StrandiOSApp: App {
     /// push — see `LiftLiveActivityController.update`.
     @MainActor
 
-    /// Whoople restyle v1 follows the system light/dark appearance (mockup 01 / 06-dusk).
+    private var whoopleColorScheme: ColorScheme? {
+        if whoopHomeEnabled {
+            let pref = WhoopleApexAppearance.resolve(apexAppearanceRaw)
+            return WhoopleApexAppearance.isDark(preference: pref, now: appearanceClock) ? .dark : .light
+        }
+        return AppearanceMode.resolve(appearanceRaw).colorScheme
+    }
+
+    /// Whoople Apex appearance follows Auto-by-time, with a Settings override.
     private static func applyWhoopleInterfaceStyle(_ whoople: Bool) {
         for scene in UIApplication.shared.connectedScenes {
             guard let windowScene = scene as? UIWindowScene else { continue }
@@ -656,7 +668,10 @@ enum DemoScreens {
     static var isWhoopleRestyleCapture: Bool {
         let args = CommandLine.arguments
         guard let i = args.firstIndex(of: "--demo-screen"), i + 1 < args.count else { return false }
-        return args[i + 1].lowercased().hasPrefix("restyle-")
+        let name = args[i + 1].lowercased()
+        let apex = ["today", "what-matters", "food", "sleep", "health", "insights",
+                    "recovery-modal", "bedtime-modal", "agreement-modal", "evening-glucose", "share-card"]
+        return name.hasPrefix("restyle-") || apex.contains(name)
     }
 
     /// The screen named by `--demo-screen <name>`, or nil if the arg is absent/unknown.
@@ -664,19 +679,40 @@ enum DemoScreens {
         let args = CommandLine.arguments
         guard let i = args.firstIndex(of: "--demo-screen"), i + 1 < args.count else { return nil }
         switch args[i + 1].lowercased() {
-        case "today":    return AnyView(TodayView())
+        case "today":
+            return AnyView(WhoopleRestyleScreenshotHost(chromeTab: 0) { WhoopleApexTodayView() })
+        case "what-matters":
+            return AnyView(WhoopleApexWhatMattersView(inputs: WhoopleTwentyQuestions.demo, onClose: {}, onSeeWhy: { _ in }))
+        case "food":
+            return AnyView(WhoopleRestyleScreenshotHost(chromeTab: 5) { WhoopleApexFoodView() })
+        case "sleep":
+            return AnyView(WhoopleRestyleScreenshotHost(chromeTab: 6) { WhoopleApexSleepView() })
+        case "health":
+            return AnyView(WhoopleRestyleScreenshotHost(chromeTab: 1) { WhoopleApexHealthView() })
+        case "insights":
+            return AnyView(WhoopleRestyleScreenshotHost(chromeTab: 2) { WhoopleApexInsightsView() })
+        case "recovery-modal":
+            return AnyView(WhoopleApexRecoveryModal(inputs: WhoopleTwentyQuestions.demo, onClose: {}))
+        case "bedtime-modal":
+            return AnyView(WhoopleApexBedtimeModal(inputs: WhoopleTwentyQuestions.demo, onClose: {}))
+        case "agreement-modal":
+            return AnyView(WhoopleApexAgreementModal(inputs: WhoopleTwentyQuestions.demo, onClose: {}))
+        case "evening-glucose":
+            return AnyView(WhoopleApexEveningGlucoseModal(inputs: WhoopleTwentyQuestions.demo, glucose: 102, onClose: {}))
+        case "share-card":
+            return AnyView(WhoopleApexShareCardView(inputs: WhoopleTwentyQuestions.demo, onClose: {}))
         // The DEFAULT iOS Today (`noop.liquidTodayEnabled` ships true), so it needs its own entry — plain
         // "today" renders the CLASSIC screen, which is exactly the screen whose behaviour Liquid was found
         // to have diverged from. Without this, the default Today was the one screen the harness could not
         // capture.
         case "liquidtoday": return AnyView(LiquidTodayView())
         case "trends":   return AnyView(TrendsView())
-        case "sleep":    return AnyView(SleepView())
+        case "classic-sleep": return AnyView(SleepView())
         case "live":     return AnyView(LiveView())
         case "stress":   return AnyView(StressView())
         case "workouts": return AnyView(WorkoutsView())
-        case "health":   return AnyView(HealthView())
-        case "insights": return AnyView(InsightsView())
+        case "classic-health": return AnyView(HealthView())
+        case "classic-insights": return AnyView(InsightsView())
         case "explore":  return AnyView(MetricExplorerView())
         case "compare":  return AnyView(CompareView())
         case "settings": return AnyView(SettingsView())
@@ -782,7 +818,7 @@ enum DemoScreens {
         case "coach": return AnyView(CoachView())
         case "foodcapture": return FoodDemo.captureScreen()
         case "foodmeal": return AnyView(MealDetailView(mealID: FoodDemo.dinnerID))
-        case "food": return AnyView(WhoopFoodTabView())
+        case "food-legacy": return AnyView(WhoopFoodTabView())
         case "restyle-home":
             return AnyView(WhoopleRestyleScreenshotHost(chromeTab: 0) { WhoopleRestyleHomeView() })
         case "restyle-home-dark":

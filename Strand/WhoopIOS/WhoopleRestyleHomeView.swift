@@ -170,7 +170,7 @@ struct WhoopleRestyleHomeView: View {
             Button { showNotifications = true } label: {
                 Image(systemName: "bell")
                     .font(.system(size: 17, weight: .regular))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(WhoopleRestylePalette.ink)
                     .whoopleHeroGlassLegibility()
                     .frame(width: 40, height: 40)
             }
@@ -181,7 +181,7 @@ struct WhoopleRestyleHomeView: View {
                 if notificationBadge > 0 {
                     Text("\(notificationBadge)")
                         .font(.system(size: 10, weight: .bold))
-                        .foregroundStyle(.white)
+                        .foregroundStyle(WhoopleRestylePalette.ink)
                         .frame(minWidth: 16, minHeight: 16)
                         .background(Circle().fill(Color(hex: "#B2517A")))
                         .offset(x: 4, y: -4)
@@ -242,7 +242,7 @@ struct WhoopleRestyleHomeView: View {
             Text(firstName)
                 .font(.system(size: 40, weight: .regular))
                 .tracking(-0.5)
-                .foregroundStyle(.white)
+                .foregroundStyle(WhoopleRestylePalette.ink)
         }
         .padding(.top, 4)
     }
@@ -378,13 +378,13 @@ struct WhoopleRestyleHomeView: View {
             HStack(spacing: 10) {
                 Image(systemName: "camera")
                     .font(.system(size: 15, weight: .semibold))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(WhoopleRestylePalette.ink)
                     .whoopleHeroGlassLegibility()
                     .frame(width: 26, height: 26)
                     .overlay(Circle().stroke(Color.white.opacity(0.85), lineWidth: 1.5))
                 Text("Log a meal")
                     .font(.system(size: 18, weight: .regular))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(WhoopleRestylePalette.ink)
                     .whoopleHeroGlassLegibility()
             }
             .frame(maxWidth: .infinity)

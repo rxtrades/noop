@@ -32,7 +32,7 @@ struct WhoopJournalSavedView: View {
                 VStack(spacing: 8) {
                     Text("SAVED")
                         .font(WhoopType.title(28))
-                        .foregroundStyle(.white)
+                        .foregroundStyle(WhoopleRestylePalette.ink)
                     Text("Have a great day!")
                         .font(WhoopType.body(16))
                         .foregroundStyle(WhoopIOSDesign.textBody)

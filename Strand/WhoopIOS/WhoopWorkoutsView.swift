@@ -31,7 +31,7 @@ struct WhoopWorkoutsListView: View {
                 .whoopPageBackground()
                 .navigationTitle("Workouts")
                 .navigationBarTitleDisplayMode(.inline)
-                .toolbarColorScheme(.dark, for: .navigationBar)
+                .toolbarColorScheme(nil, for: .navigationBar)
             }
         }
         .toolbar {
@@ -86,7 +86,7 @@ struct WhoopWorkoutRowView: View {
                 Image(systemName: sportSymbol(workout.sport)).foregroundStyle(WhoopIOSDesign.strainBlue)
             }
             VStack(alignment: .leading, spacing: 3) {
-                Text(workout.sport.uppercased()).font(WhoopType.labelCaps(12)).foregroundStyle(.white)
+                Text(workout.sport.uppercased()).font(WhoopType.labelCaps(12)).foregroundStyle(WhoopleRestylePalette.ink)
                 Text(Self.dateLabel(workout.startTs)).font(WhoopType.caption()).foregroundStyle(WhoopIOSDesign.textSecondary)
             }
             Spacer(minLength: 6)
@@ -167,7 +167,7 @@ struct WhoopWorkoutDetailView: View {
                 .whoopPageBackground()
                 .navigationTitle(workout.sport.capitalized)
                 .navigationBarTitleDisplayMode(.inline)
-                .toolbarColorScheme(.dark, for: .navigationBar)
+                .toolbarColorScheme(nil, for: .navigationBar)
             }
         }
         .task { await load() }
@@ -279,7 +279,7 @@ struct WhoopWorkoutDetailView: View {
                             }
                             .frame(height: 8)
                             Text(WhoopleSleepPlanner.durationLabel(minutes: zones[i]))
-                                .font(WhoopType.caption(12)).monospacedDigit().foregroundStyle(.white)
+                                .font(WhoopType.caption(12)).monospacedDigit().foregroundStyle(WhoopleRestylePalette.ink)
                                 .frame(width: 52, alignment: .trailing)
                         }
                     }

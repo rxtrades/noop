@@ -87,7 +87,7 @@ struct WhoopBriefingCard: View {
                     .buttonStyle(.plain)
                     .accessibilityLabel("Share daily summary")
                 }
-                Text(briefing.headline).font(WhoopType.title(22)).foregroundStyle(.white)
+                Text(briefing.headline).font(WhoopType.title(22)).foregroundStyle(WhoopleRestylePalette.ink)
                 Text(briefing.body).font(WhoopType.body(14)).foregroundStyle(WhoopIOSDesign.textBody)
                     .fixedSize(horizontal: false, vertical: true)
                 if let lo = briefing.strainLowFraction, let hi = briefing.strainHighFraction {
@@ -95,7 +95,7 @@ struct WhoopBriefingCard: View {
                         HStack {
                             Text("EFFORT TARGET").font(WhoopType.caption(10)).tracking(0.8).foregroundStyle(WhoopIOSDesign.textSecondary)
                             Spacer()
-                            Text(targetText(lo, hi)).font(WhoopType.cardTitle(14)).foregroundStyle(.white).monospacedDigit()
+                            Text(targetText(lo, hi)).font(WhoopType.cardTitle(14)).foregroundStyle(WhoopleRestylePalette.ink).monospacedDigit()
                         }
                         GeometryReader { g in
                             ZStack(alignment: .leading) {
@@ -134,13 +134,13 @@ struct WhoopTonightSleepCard: View {
                                 HStack(spacing: 6) {
                                     Image(systemName: "sunset.fill").foregroundStyle(WhoopIOSDesign.recoveryYellow)
                                     Text(WhoopleSleepPlanner.clockLabel(minutes: plan.targetBedtimeMin))
-                                        .font(WhoopType.metric(28)).foregroundStyle(.white).monospacedDigit()
+                                        .font(WhoopType.metric(28)).foregroundStyle(WhoopleRestylePalette.ink).monospacedDigit()
                                 }
                             }
                             Spacer()
                             VStack(alignment: .trailing, spacing: 4) {
                                 Text(WhoopleSleepPlanner.durationLabel(minutes: plan.needMin))
-                                    .font(WhoopType.metric(22)).foregroundStyle(.white).monospacedDigit()
+                                    .font(WhoopType.metric(22)).foregroundStyle(WhoopleRestylePalette.ink).monospacedDigit()
                                 Text("SLEEP NEED").font(WhoopType.caption()).foregroundStyle(WhoopIOSDesign.textSecondary)
                             }
                         }
@@ -200,7 +200,7 @@ struct WhoopShareCardView: View {
 
     var body: some View {
         ZStack {
-            WhoopIOSDesign.pageBackground
+            WhoopleRestylePalette.cream
             VStack(spacing: 26) {
                 HStack {
                     WhoopleWordmark(size: 18)
@@ -213,7 +213,7 @@ struct WhoopShareCardView: View {
                     ring("RECOVERY", recovery.map { "\(Int($0.rounded()))%" } ?? "—", (recovery ?? 0) / 100, WhoopIOSDesign.recoveryAccent(score: recovery))
                     ring("EFFORT", strainText, strainFraction, WhoopIOSDesign.strainBlue)
                 }
-                Text(headline).font(WhoopType.title(26)).foregroundStyle(.white).multilineTextAlignment(.center)
+                Text(headline).font(WhoopType.title(26)).foregroundStyle(WhoopleRestylePalette.ink).multilineTextAlignment(.center)
                 if streak > 0 {
                     Label("\(streak)-day streak", systemImage: "flame.fill")
                         .font(WhoopType.cardTitle(15)).foregroundStyle(WhoopIOSDesign.streakFlame)
@@ -232,7 +232,7 @@ struct WhoopShareCardView: View {
                 Circle().stroke(WhoopIOSDesign.ringTrack, lineWidth: 9)
                 Circle().trim(from: 0, to: min(max(frac, 0), 1)).stroke(tint, style: StrokeStyle(lineWidth: 9, lineCap: .round))
                     .rotationEffect(.degrees(-90))
-                Text(value).font(WhoopType.ringValue(22)).foregroundStyle(.white).minimumScaleFactor(0.6)
+                Text(value).font(WhoopType.ringValue(22)).foregroundStyle(WhoopleRestylePalette.ink).minimumScaleFactor(0.6)
             }
             .frame(width: 88, height: 88)
             Text(label).font(WhoopType.caption(10)).tracking(0.9).foregroundStyle(WhoopIOSDesign.textSecondary)
@@ -247,7 +247,7 @@ struct WhoopShareSheet: View {
 
     var body: some View {
         VStack(spacing: 20) {
-            Text("DAILY SUMMARY").font(WhoopType.labelCaps(13)).tracking(1.4).foregroundStyle(.white).padding(.top, 20)
+            Text("DAILY SUMMARY").font(WhoopType.labelCaps(13)).tracking(1.4).foregroundStyle(WhoopleRestylePalette.ink).padding(.top, 20)
             card.clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous)).shadow(radius: 12)
             if let image {
                 ShareLink(item: Image(uiImage: image),
@@ -262,7 +262,6 @@ struct WhoopShareSheet: View {
         }
         .frame(maxWidth: .infinity)
         .background(WhoopIOSDesign.bgBase.ignoresSafeArea())
-        .preferredColorScheme(.dark)
         .task {
             let r = ImageRenderer(content: card)
             r.scale = 3

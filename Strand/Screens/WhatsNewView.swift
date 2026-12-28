@@ -8,6 +8,7 @@ struct WhatsNewView: View {
     let onClose: () -> Void
     #if os(iOS)
     @AppStorage("noop.whoopHomeEnabled") private var whoopHomeEnabled = true
+    @Environment(\.colorScheme) private var colorScheme
     #endif
 
     var body: some View {
@@ -56,7 +57,7 @@ struct WhatsNewView: View {
         .background {
             #if os(iOS)
             Group {
-                if whoopHomeEnabled { WhoopIOSDesign.pageBackground.ignoresSafeArea() }
+                if whoopHomeEnabled { WhoopleApexTheme.canvas(colorScheme).ignoresSafeArea() }
                 else { StrandPalette.surfaceBase.ignoresSafeArea() }
             }
             #else

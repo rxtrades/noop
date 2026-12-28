@@ -83,12 +83,12 @@ struct WhoopTrendView: View {
                             Text("TREND VIEW")
                                 .font(WhoopType.labelCaps(13))
                                 .tracking(1.0)
-                                .foregroundStyle(.white)
+                                .foregroundStyle(WhoopleRestylePalette.ink)
                         }
                     }
                     .toolbarBackground(WhoopIOSDesign.bgBase.opacity(0.92), for: .navigationBar)
                     .toolbarBackground(.visible, for: .navigationBar)
-                    .toolbarColorScheme(.dark, for: .navigationBar)
+                    .toolbarColorScheme(nil, for: .navigationBar)
             }
         }
         .onAppear { if selectedKey.isEmpty { selectedKey = metricKey } }
@@ -232,7 +232,7 @@ struct WhoopTrendView: View {
             } label: {
                 Image(systemName: "chevron.left")
                     .font(.system(size: 13, weight: .bold))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(WhoopleRestylePalette.ink)
                     .frame(width: 28, height: 28)
             }
             .buttonStyle(.plain)
@@ -247,7 +247,7 @@ struct WhoopTrendView: View {
             } label: {
                 Image(systemName: "chevron.right")
                     .font(.system(size: 13, weight: .bold))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(WhoopleRestylePalette.ink)
                     .frame(width: 28, height: 28)
             }
             .buttonStyle(.plain)
@@ -391,7 +391,7 @@ private struct WhoopTrendMetricPicker: View {
                                 .frame(width: 24)
                             Text(m.title)
                                 .font(WhoopType.rowCaps(13))
-                                .foregroundStyle(.white)
+                                .foregroundStyle(WhoopleRestylePalette.ink)
                             Spacer()
                             if m.key == selectedKey {
                                 Image(systemName: "checkmark")
@@ -411,9 +411,8 @@ private struct WhoopTrendMetricPicker: View {
                     Button("Done") { isPresented = false }
                 }
             }
-            .toolbarColorScheme(.dark, for: .navigationBar)
+            .toolbarColorScheme(nil, for: .navigationBar)
         }
-        .preferredColorScheme(.dark)
     }
 }
 
@@ -475,7 +474,7 @@ struct WhoopBandLineChart: View {
                             .position(x: x, y: y)
                         Text(valueFormat(last.value))
                             .font(WhoopType.caption(11))
-                            .foregroundStyle(.white)
+                            .foregroundStyle(WhoopleRestylePalette.ink)
                             .padding(.horizontal, 6)
                             .padding(.vertical, 3)
                             .background(Capsule().fill(WhoopIOSDesign.cardRaised))

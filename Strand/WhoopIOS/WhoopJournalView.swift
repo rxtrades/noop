@@ -67,7 +67,7 @@ struct WhoopJournalView: View {
                 VStack(alignment: .leading, spacing: 14) {
                     Text(headline)
                         .font(WhoopType.title(26))
-                        .foregroundStyle(.white)
+                        .foregroundStyle(WhoopleRestylePalette.ink)
                         .padding(.top, 8)
 
                     sectionLabel("DAYTIME")
@@ -106,7 +106,7 @@ struct WhoopJournalView: View {
             Button { dismiss() } label: {
                 Image(systemName: "xmark")
                     .font(.system(size: 15, weight: .semibold))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(WhoopleRestylePalette.ink)
                     .frame(width: 36, height: 36)
             }
             .buttonStyle(.plain)
@@ -114,12 +114,12 @@ struct WhoopJournalView: View {
             Text("JOURNAL")
                 .font(WhoopType.labelCaps(13))
                 .tracking(1.2)
-                .foregroundStyle(.white)
+                .foregroundStyle(WhoopleRestylePalette.ink)
             Spacer()
             Button { showCustomize = true } label: {
                 Image(systemName: "pencil")
                     .font(.system(size: 15, weight: .semibold))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(WhoopleRestylePalette.ink)
                     .frame(width: 36, height: 36)
             }
             .buttonStyle(.plain)
@@ -132,19 +132,19 @@ struct WhoopJournalView: View {
         VStack(spacing: 10) {
             HStack {
                 Button { dayOffset += 1 } label: {
-                    Image(systemName: "chevron.left").foregroundStyle(.white)
+                    Image(systemName: "chevron.left").foregroundStyle(WhoopleRestylePalette.ink)
                 }
                 .buttonStyle(.plain)
                 Spacer()
                 Text(dayOffsetLabel.uppercased())
                     .font(WhoopType.labelCaps(13))
                     .tracking(1)
-                    .foregroundStyle(.white)
+                    .foregroundStyle(WhoopleRestylePalette.ink)
                 Spacer()
                 Button {
                     if dayOffset > -1 { dayOffset -= 1 }
                 } label: {
-                    Image(systemName: "chevron.right").foregroundStyle(.white)
+                    Image(systemName: "chevron.right").foregroundStyle(WhoopleRestylePalette.ink)
                 }
                 .buttonStyle(.plain)
                 .opacity(dayOffset > -1 ? 1 : 0.35)
@@ -187,7 +187,7 @@ struct WhoopJournalView: View {
                     .foregroundStyle(selected ? .white : WhoopIOSDesign.textSecondary)
                 Text("\(Calendar.current.component(.day, from: date))")
                     .font(WhoopType.cardTitle(16))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(WhoopleRestylePalette.ink)
                 Circle()
                     .fill(selected ? Color.white : Color.clear)
                     .frame(width: 4, height: 4)
@@ -210,7 +210,7 @@ struct WhoopJournalView: View {
         return HStack(spacing: 12) {
             Text(shortQuestion(item.display))
                 .font(WhoopType.body(15))
-                .foregroundStyle(.white)
+                .foregroundStyle(WhoopleRestylePalette.ink)
                 .frame(maxWidth: .infinity, alignment: .leading)
             squareToggle(system: "xmark", selected: ans == false) {
                 answers[item.canonical] = false
@@ -254,7 +254,7 @@ struct WhoopJournalView: View {
                 .foregroundStyle(WhoopIOSDesign.textSecondary)
             TextField("Add a note", text: $notes, axis: .vertical)
                 .lineLimit(3...6)
-                .foregroundStyle(.white)
+                .foregroundStyle(WhoopleRestylePalette.ink)
                 .padding(14)
                 .background(
                     RoundedRectangle(cornerRadius: WhoopIOSDesign.cardRadius, style: .continuous)

@@ -43,7 +43,7 @@ struct WhoopPlusMenuSheet: View {
                     .ignoresSafeArea()
             }
         }
-        .preferredColorScheme(whoopleRestyleActive ? .light : .dark)
+        .preferredColorScheme(nil)
         .onAppear {
             if reduceMotion {
                 menuAppear = true
@@ -64,7 +64,7 @@ struct WhoopPlusMenuSheet: View {
                 }
                 Text(title)
                     .font(WhoopType.cardTitle(17))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(WhoopleRestylePalette.ink)
                 Spacer()
             }
             .padding(.vertical, 6)
@@ -146,21 +146,19 @@ struct WhoopActivityPickerView: View {
                                 Text(title.uppercased())
                                     .font(WhoopType.labelCaps(13))
                                     .tracking(1)
-                                    .foregroundStyle(.white)
+                                    .foregroundStyle(WhoopleRestylePalette.ink)
                             }
                             ToolbarItem(placement: .cancellationAction) {
                                 Button { dismiss() } label: {
                                     Image(systemName: "xmark")
-                                        .foregroundStyle(.white)
+                                        .foregroundStyle(WhoopleRestylePalette.ink)
                                 }
                             }
                         }
-                        .toolbarBackground(WhoopIOSDesign.bgBase.opacity(0.95), for: .navigationBar)
+                        .toolbarBackground(WhoopleRestylePalette.cream, for: .navigationBar)
                         .toolbarBackground(.visible, for: .navigationBar)
-                        .toolbarColorScheme(.dark, for: .navigationBar)
                 }
-                .background(WhoopIOSDesign.pageBackground.ignoresSafeArea())
-                .preferredColorScheme(.dark)
+                .whoopPageBackground()
             }
         }
     }
@@ -268,11 +266,11 @@ struct WhoopStartActivitySheet: View {
             Button(action: onChangeSport) {
                 HStack {
                     Image(systemName: sportSymbol(sport))
-                        .foregroundStyle(.white)
+                        .foregroundStyle(WhoopleRestylePalette.ink)
                     Text(sport.uppercased())
                         .font(WhoopType.rowCaps(15))
                         .tracking(0.8)
-                        .foregroundStyle(.white)
+                        .foregroundStyle(WhoopleRestylePalette.ink)
                     Spacer()
                     Image(systemName: "chevron.down")
                         .foregroundStyle(WhoopIOSDesign.textSecondary)
@@ -295,7 +293,7 @@ struct WhoopStartActivitySheet: View {
                 Text("START ACTIVITY")
                     .font(WhoopType.labelCaps(14))
                     .tracking(1.2)
-                    .foregroundStyle(.white)
+                    .foregroundStyle(WhoopleRestylePalette.ink)
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 18)
                     .background(Capsule().fill(WhoopIOSDesign.strainBlue))
@@ -306,7 +304,6 @@ struct WhoopStartActivitySheet: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(WhoopIOSDesign.bgBase.ignoresSafeArea())
-        .preferredColorScheme(.dark)
     }
 }
 

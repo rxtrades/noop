@@ -23,7 +23,7 @@ struct WhoopActivityDetailView: View {
                     .whoopPageBackground()
                     .navigationTitle("Activity")
                     .navigationBarTitleDisplayMode(.inline)
-                    .toolbarColorScheme(.dark, for: .navigationBar)
+                    .toolbarColorScheme(nil, for: .navigationBar)
             }
         }
     }

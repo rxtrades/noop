@@ -32,10 +32,10 @@ struct WhoopJournalCustomizeView: View {
                     .whoopPageBackground()
                     .navigationTitle("Customize Journal")
                     .navigationBarTitleDisplayMode(.inline)
-                    .toolbarColorScheme(.dark, for: .navigationBar)
+                    .toolbarColorScheme(nil, for: .navigationBar)
                     .toolbar {
                         ToolbarItem(placement: .confirmationAction) {
-                            Button("Done") { dismiss() }.foregroundStyle(.white)
+                            Button("Done") { dismiss() }.foregroundStyle(WhoopleRestylePalette.ink)
                         }
                     }
             }
@@ -65,7 +65,7 @@ struct WhoopJournalCustomizeView: View {
                 section("ADD QUESTION") {
                     HStack(spacing: 10) {
                         TextField("e.g. Meditated?", text: $draft)
-                            .foregroundStyle(.white)
+                            .foregroundStyle(WhoopleRestylePalette.ink)
                             .textInputAutocapitalization(.sentences)
                         Button {
                             let t = draft.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -109,7 +109,7 @@ struct WhoopJournalCustomizeView: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(item.display)
                     .font(WhoopType.body(15))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(WhoopleRestylePalette.ink)
                 Text(item.group.title)
                     .font(WhoopType.caption(11))
                     .foregroundStyle(WhoopIOSDesign.textSecondary)

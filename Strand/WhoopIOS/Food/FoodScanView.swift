@@ -15,6 +15,7 @@ struct FoodScanView: View {
     @EnvironmentObject private var repo: Repository
     @ObservedObject private var food = FoodLogController.shared
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.colorScheme) private var colorScheme
     @AppStorage(FoodSettingsKeys.mealCarbThreshold) private var carbThreshold = FoodSettingsKeys.mealCarbThresholdDefault
 
     @State private var phase: Phase = .scanning
@@ -43,7 +44,7 @@ struct FoodScanView: View {
                     .ignoresSafeArea(edges: .bottom)
             }
         }
-        .preferredColorScheme(.dark)
+        .preferredColorScheme(nil)
         .task { await runRecognition() }
         .sheet(isPresented: $showAdjust) {
             FoodAdjustView(items: $items, table: food.table)
@@ -155,12 +156,12 @@ struct FoodScanView: View {
 
     private var sheet: some View {
         VStack(alignment: .leading, spacing: 16) {
-            Capsule().fill(Color.white.opacity(0.2)).frame(width: 40, height: 5).frame(maxWidth: .infinity)
+            Capsule().fill(WhoopleApexTheme.secondary(colorScheme).opacity(0.35)).frame(width: 40, height: 5).frame(maxWidth: .infinity)
             if phase == .scanning {
                 Spacer()
                 HStack(spacing: 10) {
-                    ProgressView().tint(.white)
-                    Text("Recognizing on this iPhone").font(WhoopType.body(15)).foregroundStyle(WhoopIOSDesign.textBody)
+                    ProgressView().tint(WhoopleApexTheme.primary(colorScheme))
+                    Text("Recognizing on this iPhone").font(WhoopType.body(15)).foregroundStyle(WhoopleApexTheme.secondary(colorScheme))
                 }
                 .frame(maxWidth: .infinity)
                 Spacer()
@@ -169,7 +170,8 @@ struct FoodScanView: View {
             } else {
                 HStack(alignment: .firstTextBaseline) {
                     Text("\(items.count) \(items.count == 1 ? "ITEM" : "ITEMS") FOUND")
-                        .font(WhoopType.labelCaps(13)).tracking(WhoopType.labelTracking).foregroundStyle(.white)
+                        .font(WhoopType.labelCaps(13)).tracking(WhoopType.labelTracking)
+                        .foregroundStyle(WhoopleApexTheme.primary(colorScheme))
                     Text("\(Int(totalGrams.rounded())) g")
                         .font(WhoopType.labelCaps(13)).foregroundStyle(WhoopIOSDesign.textSecondary)
                     Spacer()
@@ -186,7 +188,7 @@ struct FoodScanView: View {
         .background(
             UnevenRoundedRectangle(topLeadingRadius: FoodStyle.cardRadius, topTrailingRadius: FoodStyle.cardRadius,
                                    style: .continuous)
-                .fill(WhoopIOSDesign.card)
+                .fill(WhoopleApexTheme.card(colorScheme))
                 .shadow(color: .black.opacity(0.5), radius: 20, y: -4)
         )
         .offset(y: phase == .result || reduceMotion ? 0 : 40)
@@ -195,9 +197,9 @@ struct FoodScanView: View {
 
     private var emptyResult: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("No foods recognized").font(WhoopType.title(20)).foregroundStyle(.white)
+            Text("No foods recognized").font(WhoopType.title(20)).foregroundStyle(WhoopleApexTheme.primary(colorScheme))
             Text("Search the food list or add items by hand. Nothing leaves this iPhone.")
-                .font(WhoopType.body(14)).foregroundStyle(WhoopIOSDesign.textSecondary)
+                .font(WhoopType.body(14)).foregroundStyle(WhoopleApexTheme.secondary(colorScheme))
                 .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 0)
             Button { showAdjust = true } label: {
@@ -213,10 +215,9 @@ struct FoodScanView: View {
     private var actionButtons: some View {
         HStack(spacing: 12) {
             Button { showAdjust = true } label: {
-                Text("Adjust").font(WhoopType.cardTitle(16)).foregroundStyle(.white)
+                Text("Adjust").font(WhoopType.cardTitle(16)).foregroundStyle(WhoopleApexTheme.primary(colorScheme))
                     .frame(maxWidth: .infinity).frame(height: 52)
-                    .background(Capsule().fill(WhoopIOSDesign.cardRaised))
-                    .overlay(Capsule().stroke(Color.white.opacity(0.1), lineWidth: 0.5))
+                    .background(Capsule().fill(WhoopleApexTheme.stone))
             }
             .buttonStyle(.plain)
             Button { Task { await log() } } label: {
@@ -224,9 +225,9 @@ struct FoodScanView: View {
                     if saving { ProgressView().tint(.black) }
                     Text("Log meal").font(WhoopType.cardTitle(16))
                 }
-                .foregroundStyle(.black)
+                .foregroundStyle(colorScheme == .dark ? WhoopleApexTheme.ink : Color.white)
                 .frame(maxWidth: .infinity).frame(height: 52)
-                .background(Capsule().fill(.white))
+                .background(Capsule().fill(colorScheme == .dark ? Color.white : WhoopleApexTheme.ink))
             }
             .buttonStyle(.plain)
             .disabled(saving || items.isEmpty)

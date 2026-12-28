@@ -44,9 +44,7 @@ struct WhoopOnboardingFlow: View {
         .sheet(isPresented: $showClassicPairing) {
             // Classic multi-vendor wizard still available; finishing marks onboarded.
             AddDeviceWizardHost { showClassicPairing = false; onFinished() }
-                .preferredColorScheme(.dark)
         }
-        .preferredColorScheme(.dark)
     }
 }
 
@@ -68,15 +66,7 @@ struct WhoopWelcomeSplashView: View {
 
     var body: some View {
         ZStack {
-            LinearGradient(
-                stops: [
-                    .init(color: Color(hex: "#3A2E28"), location: 0),
-                    .init(color: Color(hex: "#1A1412"), location: 0.42),
-                    .init(color: Color(hex: "#0A0C0E"), location: 0.72),
-                    .init(color: .black, location: 1)
-                ],
-                startPoint: .top, endPoint: .bottom
-            )
+            Color(hex: "#EFECE6")
             .ignoresSafeArea()
 
             // Abstract lifestyle hero (no WHOOP product photography).
@@ -132,10 +122,10 @@ struct WhoopWelcomeSplashView: View {
                     Text("USE ANOTHER DEVICE OR APPLE HEALTH")
                         .font(WhoopType.labelCaps(12))
                         .tracking(0.8)
-                        .foregroundStyle(.white)
+                        .foregroundStyle(Color(hex: "#111111"))
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 16)
-                        .overlay(Capsule().stroke(Color.white.opacity(0.7), lineWidth: 1.2))
+                        .overlay(Capsule().stroke(Color(hex: "#111111").opacity(0.7), lineWidth: 1.2))
                 }
                 .buttonStyle(.plain)
                 .padding(.horizontal, 24)

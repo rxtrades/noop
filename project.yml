@@ -391,6 +391,7 @@ targets:
           - "Info.plist"
           - "NOOPWidgets.entitlements"
       - path: StrandiOSShared
+      - path: Strand/WhoopIOS/Logic/WhoopleDotMatrix.swift
     info:
       path: StrandiOSWidgets/Info.plist
       properties:

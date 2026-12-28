@@ -58,7 +58,7 @@ struct FoodSettingsView: View {
                 .navigationTitle("Food log")
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar(.visible, for: .navigationBar)
-                .toolbarColorScheme(.dark, for: .navigationBar)
+                .toolbarColorScheme(nil, for: .navigationBar)
                 .tint(WhoopIOSDesign.strainBlue)
             }
         }

@@ -20,16 +20,17 @@ struct FoodAdjustView: View {
             List {
                 Section {
                     FoodMacroLead(n: totals, size: 26)
-                        .listRowBackground(WhoopIOSDesign.card)
+                        .listRowBackground(whoopleRestyleActive ? WhoopleRestylePalette.sheetBackground(colorScheme) : WhoopIOSDesign.card)
                 }
                 Section {
                     if items.isEmpty {
                         Text("No items yet. Search below or add one by hand.")
-                            .font(WhoopType.body(14)).foregroundStyle(WhoopIOSDesign.textSecondary)
-                            .listRowBackground(WhoopIOSDesign.card)
+                            .font(WhoopType.body(14)).foregroundStyle(WhoopIOSDesign.inkSecondary(colorScheme, whoople: whoopleRestyleActive))
+                            .listRowBackground(whoopleRestyleActive ? WhoopleApexTheme.card(colorScheme) : WhoopIOSDesign.card)
                     }
                     ForEach($items) { $item in
-                        FoodItemEditorRow(item: $item).listRowBackground(WhoopIOSDesign.card)
+                        FoodItemEditorRow(item: $item)
+                            .listRowBackground(whoopleRestyleActive ? WhoopleApexTheme.card(colorScheme) : WhoopIOSDesign.card)
                     }
                     .onDelete { items.remove(atOffsets: $0) }
                 } header: { header("In this meal") }
@@ -37,16 +38,17 @@ struct FoodAdjustView: View {
                 Section {
                     TextField("Search foods (e.g. rice, apple)", text: $query)
                         .textInputAutocapitalization(.never).autocorrectionDisabled()
-                        .listRowBackground(WhoopIOSDesign.cardRaised)
+                        .listRowBackground(whoopleRestyleActive ? WhoopleApexTheme.card(colorScheme) : WhoopIOSDesign.cardRaised)
                     ForEach(table.search(query, limit: query.isEmpty ? 0 : 25)) { entry in
                         Button { add(entry) } label: { searchRow(entry) }
-                            .listRowBackground(WhoopIOSDesign.card)
+                            .listRowBackground(whoopleRestyleActive ? WhoopleApexTheme.card(colorScheme) : WhoopIOSDesign.card)
                     }
                     Button { showCustom = true } label: {
                         Label("Add a custom item", systemImage: "square.and.pencil")
-                            .font(WhoopType.cardTitle(15)).foregroundStyle(.white)
+                            .font(WhoopType.cardTitle(15))
+                            .foregroundStyle(WhoopIOSDesign.inkPrimary(colorScheme, whoople: whoopleRestyleActive))
                     }
-                    .listRowBackground(WhoopIOSDesign.card)
+                    .listRowBackground(whoopleRestyleActive ? WhoopleApexTheme.card(colorScheme) : WhoopIOSDesign.card)
                 } header: { header("Add food") } footer: {
                     Text(table.source).font(WhoopType.caption(10)).foregroundStyle(WhoopIOSDesign.textTertiary)
                 }
@@ -82,7 +84,7 @@ struct FoodAdjustView: View {
     private func searchRow(_ e: FoodEntry) -> some View {
         HStack {
             VStack(alignment: .leading, spacing: 2) {
-                Text(e.name).font(WhoopType.body(15)).foregroundStyle(.white)
+                Text(e.name).font(WhoopType.body(15)).foregroundStyle(WhoopleRestylePalette.ink)
                 Text("\(Int(e.defaultPortionG)) g portion").font(WhoopType.caption()).foregroundStyle(WhoopIOSDesign.textTertiary)
             }
             Spacer()
@@ -105,7 +107,7 @@ struct FoodItemEditorRow: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(alignment: .firstTextBaseline) {
-                Text(item.name).font(WhoopType.cardTitle(16)).foregroundStyle(.white).lineLimit(1)
+                Text(item.name).font(WhoopType.cardTitle(16)).foregroundStyle(WhoopleRestylePalette.ink).lineLimit(1)
                 Spacer()
                 Text("\(FoodStyle.grams(item.nutrients.carbs)) g carbs").font(WhoopType.rowCaps()).foregroundStyle(FoodStyle.carbs)
                 Text("\(FoodStyle.grams(item.nutrients.sugar)) g sugar").font(WhoopType.rowCaps()).foregroundStyle(FoodStyle.sugar)
@@ -127,7 +129,7 @@ struct FoodItemEditorRow: View {
 
     private func stepButton(_ icon: String, _ action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Image(systemName: icon).font(.system(size: 13, weight: .bold)).foregroundStyle(.white)
+            Image(systemName: icon).font(.system(size: 13, weight: .bold)).foregroundStyle(WhoopleRestylePalette.ink)
                 .frame(width: 34, height: 34).background(Circle().fill(WhoopIOSDesign.cardRaised))
         }
         .buttonStyle(.plain)
@@ -181,7 +183,6 @@ struct FoodCustomItemView: View {
                 }
             }
         }
-        .preferredColorScheme(.dark)
         .tint(.white)
     }
 

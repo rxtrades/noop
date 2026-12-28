@@ -140,10 +140,10 @@ extension View {
 // MARK: - Whoople restyle v1 tokens (STYLE.md)
 
 enum WhoopleRestylePalette {
-    static let cream = Color(hex: "#F5F2EC")
-    static let ink = Color(hex: "#1C2224")
-    static let secondary = Color(hex: "#80857F")
-    static let accentCyan = Color(hex: "#1590DB")
+    static let cream = Color(hex: "#EFECE6")
+    static let ink = Color(hex: "#111111")
+    static let secondary = Color(hex: "#8A8882")
+    static let accentCyan = Color(hex: "#111111")
 
     static let heroTeal = Color(hex: "#3D9B8F")
     /// Mock light hero left (~rgb 51, 109, 111).
@@ -155,10 +155,10 @@ enum WhoopleRestylePalette {
     static let heroGlassWarmSandSoft = Color(hex: "#D6BB92")
     static let heroGlassWarmSandLight = Color(hex: "#E2CBA4")
 
-    static let sheetDark = Color(hex: "#17161F")
-    static let duskPurple = Color(hex: "#1E182C")
-    static let duskViolet = Color(hex: "#3D2F5A")
-    static let duskInk = Color(hex: "#121018")
+    static let sheetDark = Color(hex: "#111114")
+    static let duskPurple = Color(hex: "#111114")
+    static let duskViolet = Color(hex: "#16161B")
+    static let duskInk = Color(hex: "#000000")
 
     static let ringSleep = Color(hex: "#CFE6F5")
     /// Warm amber recovery accent (not green). Distinct from sleep cyan and strain blue in light, dusk and widgets.
@@ -177,11 +177,11 @@ enum WhoopleRestylePalette {
     static let sheetTopRadius: CGFloat = 36
 
     static func canvasBackground(_ scheme: ColorScheme) -> Color {
-        scheme == .dark ? duskInk : cream
+        scheme == .dark ? Color.black : cream
     }
 
     static func sheetBackground(_ scheme: ColorScheme) -> Color {
-        scheme == .dark ? sheetDark : cream
+        scheme == .dark ? Color.black : cream
     }
 
     static func primaryText(_ scheme: ColorScheme) -> Color {
@@ -207,70 +207,7 @@ struct WhoopleHeroBackground: View {
     @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
-        ZStack {
-            if colorScheme == .dark {
-                LinearGradient(
-                    colors: [WhoopleRestylePalette.duskViolet, WhoopleRestylePalette.duskPurple, WhoopleRestylePalette.duskInk],
-                    startPoint: .topLeading,
-                    endPoint: .bottomTrailing
-                )
-                RadialGradient(
-                    colors: [
-                        Color(hex: "#FF8A65").opacity(0.55),
-                        WhoopleRestylePalette.heroAmber.opacity(0.35),
-                        .clear,
-                    ],
-                    center: UnitPoint(x: 0.92, y: 0.08),
-                    startRadius: 8,
-                    endRadius: 380
-                )
-            } else {
-                LinearGradient(
-                    colors: [
-                        WhoopleRestylePalette.heroTealDeep,
-                        WhoopleRestylePalette.heroTealDeep,
-                        WhoopleRestylePalette.heroTeal,
-                        WhoopleRestylePalette.heroTeal.opacity(0.88),
-                    ],
-                    startPoint: UnitPoint(x: 0, y: 0.25),
-                    endPoint: UnitPoint(x: 0.42, y: 0.55)
-                )
-                LinearGradient(
-                    colors: [
-                        .clear,
-                        WhoopleRestylePalette.heroAmber.opacity(0.58),
-                        WhoopleRestylePalette.heroAmberSoft.opacity(0.42),
-                        .clear,
-                    ],
-                    startPoint: UnitPoint(x: 1.0, y: 0.02),
-                    endPoint: UnitPoint(x: 0.32, y: 0.52)
-                )
-            }
-        }
-        .blur(radius: colorScheme == .dark ? 28 : 6)
-        .overlay {
-            if colorScheme == .dark {
-                WhoopleGrainOverlay().blendMode(.overlay)
-            } else {
-                WhoopleGrainOverlay(opacity: 0.05).blendMode(.overlay)
-            }
-        }
-        .overlay(alignment: .topLeading) {
-            if colorScheme == .light {
-                LinearGradient(
-                    colors: [
-                        WhoopleRestylePalette.heroTealDeep,
-                        WhoopleRestylePalette.heroTealDeep.opacity(0.92),
-                        WhoopleRestylePalette.heroTealDeep.opacity(0.35),
-                        .clear,
-                    ],
-                    startPoint: UnitPoint(x: 0, y: 0.12),
-                    endPoint: UnitPoint(x: 0.78, y: 0.62)
-                )
-                .allowsHitTesting(false)
-            }
-        }
-        .clipped()
+        WhoopleRestylePalette.canvasBackground(colorScheme)
     }
 }
 
@@ -903,7 +840,7 @@ struct WhoopleMoveBreakStreakRow: View {
                         .frame(width: nodeSize, height: nodeSize)
                     Image(systemName: "checkmark")
                         .font(.system(size: 12, weight: .bold))
-                        .foregroundStyle(.white)
+                        .foregroundStyle(WhoopleRestylePalette.ink)
                 }
             }
         }
@@ -1009,38 +946,18 @@ struct WhoopleFloatingChrome: View {
     }
 
     private let items: [Item] = [
-        .init(id: 0, tag: 0, title: "Home", icon: "house"),
-        .init(id: 1, tag: 5, title: "Food", icon: "fork.knife"),
-        .init(id: 2, tag: 1, title: "Health", icon: "heart"),
-        .init(id: 3, tag: 2, title: "Insights", icon: "chart.bar"),
+        .init(id: 0, tag: 0, title: "Today", icon: "sun.horizon"),
+        .init(id: 1, tag: 5, title: "Food", icon: "circle.circle"),
+        .init(id: 2, tag: 6, title: "Sleep", icon: "moon.fill"),
+        .init(id: 3, tag: 1, title: "Health", icon: "heart.fill"),
+        .init(id: 4, tag: 2, title: "Insights", icon: "circle.grid.3x3.fill"),
     ]
 
     @State private var glowPulse = false
 
     var body: some View {
-        Group {
-            if #available(iOS 26.0, *) {
-                GlassEffectContainer {
-                    HStack(alignment: .center, spacing: 14) {
-                        tabBarPill
-                        plusButton
-                    }
-                }
-            } else {
-                HStack(alignment: .center, spacing: 14) {
-                    tabBarPill
-                    plusButton
-                }
-            }
-        }
-        .padding(.horizontal, 16)
-        .padding(.bottom, 8)
-        .onAppear {
-            guard !ProcessInfo.processInfo.isLowPowerModeEnabled else { return }
-            withAnimation(.easeInOut(duration: 2.0).repeatForever(autoreverses: true)) {
-                glowPulse = true
-            }
-        }
+        WhoopleApexTabBar(selectedTab: $selectedTab, onReselect: onReselect)
+            .padding(.bottom, 4)
     }
 
     private var tabBarPill: some View {
@@ -1182,7 +1099,7 @@ struct WhoopleRestyleTabScaffold<Hero: View, Sheet: View>: View {
             VStack(spacing: WhoopleRestyleLayout.cardStackSpacing) {
                 Text(title)
                     .font(WhoopType.title(28))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(WhoopleRestylePalette.primaryText(colorScheme))
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.horizontal, 20)
                     .padding(.top, 8)
@@ -1222,7 +1139,7 @@ struct WhoopleRestyleTabScaffold<Hero: View, Sheet: View>: View {
                 VStack(spacing: 0) {
                     Text(title)
                         .font(WhoopType.title(28))
-                        .foregroundStyle(.white)
+                        .foregroundStyle(WhoopleRestylePalette.primaryText(colorScheme))
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding(.horizontal, 20)
                         .padding(.top, 8)
@@ -1313,7 +1230,7 @@ struct WhoopleCreamCard<Content: View>: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(
                 RoundedRectangle(cornerRadius: 22, style: .continuous)
-                    .fill(Color.white.opacity(colorScheme == .dark ? 0.07 : 0.55))
+                    .fill(colorScheme == .dark ? Color(hex: "#111114") : Color.white)
                     .overlay(
                         RoundedRectangle(cornerRadius: 22, style: .continuous)
                             .stroke(

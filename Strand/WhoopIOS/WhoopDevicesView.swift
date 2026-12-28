@@ -47,13 +47,13 @@ struct WhoopDevicesView: View {
                             Button { dismiss() } label: {
                                 Image(systemName: "xmark")
                                     .font(.system(size: 13, weight: .semibold))
-                                    .foregroundStyle(.white)
+                                    .foregroundStyle(WhoopleRestylePalette.ink)
                             }
                         }
                     }
                     .toolbarBackground(WhoopIOSDesign.bgBase.opacity(0.95), for: .navigationBar)
                     .toolbarBackground(.visible, for: .navigationBar)
-                    .toolbarColorScheme(.dark, for: .navigationBar)
+                    .toolbarColorScheme(nil, for: .navigationBar)
                 }
             }
         }
@@ -167,13 +167,13 @@ struct WhoopDevicesView: View {
         HStack(spacing: 14) {
             Image(systemName: icon)
                 .font(.system(size: 18, weight: .regular))
-                .foregroundStyle(.white)
+                .foregroundStyle(WhoopleRestylePalette.ink)
                 .frame(width: 28, alignment: .center)
             VStack(alignment: .leading, spacing: 3) {
                 Text(title)
                     .font(WhoopType.rowCaps(14))
                     .tracking(0.7)
-                    .foregroundStyle(.white)
+                    .foregroundStyle(WhoopleRestylePalette.ink)
                 Text(subtitle)
                     .font(WhoopType.caption(12))
                     .foregroundStyle(WhoopIOSDesign.textSecondary)
@@ -198,7 +198,7 @@ struct WhoopDevicesView: View {
             VStack(alignment: .leading, spacing: 10) {
                 Text("No device paired")
                     .font(WhoopType.cardTitle())
-                    .foregroundStyle(.white)
+                    .foregroundStyle(WhoopleRestylePalette.ink)
                 Text("Add \(WhoopleBranding.displayName) or another band to unlock recovery, strain, and sleep.")
                     .font(WhoopType.body(15))
                     .foregroundStyle(WhoopIOSDesign.textBody)
@@ -226,7 +226,7 @@ struct WhoopDevicesView: View {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(WhoopleBranding.sanitizeDisplayName(device.displayName))
                         .font(WhoopType.cardTitle(16))
-                        .foregroundStyle(.white)
+                        .foregroundStyle(WhoopleRestylePalette.ink)
                         .lineLimit(1)
                     Text(showLive ? "Connected · Live" : (isActive ? "Active" : "Paired"))
                         .font(WhoopType.caption())
@@ -265,7 +265,6 @@ struct WhoopOtherDevicesDestination: View {
                     .background(StrandPalette.surfaceBase.ignoresSafeArea())
                     .navigationBarTitleDisplayMode(.inline)
                     .toolbarBackground(.hidden, for: .navigationBar)
-                    .preferredColorScheme(.dark)
             }
         }
     }

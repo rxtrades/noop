@@ -69,7 +69,6 @@ struct WhoopLatestWorkoutsCard: View {
             WhoopCustomizeWorkoutsSheet()
                 .presentationDetents([.large])
                 .presentationDragIndicator(.visible)
-                .preferredColorScheme(.dark)
         }
         .onChange(of: windowDays) { _, _ in Task { await load() } }
     }
@@ -91,7 +90,7 @@ struct WhoopLatestWorkoutsCard: View {
             VStack(alignment: .leading, spacing: 3) {
                 Text(w.sport.uppercased())
                     .font(WhoopType.labelCaps(12))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(WhoopleRestylePalette.ink)
                 Text(dateLabel(w))
                     .font(WhoopType.caption())
                     .foregroundStyle(WhoopIOSDesign.textSecondary)
@@ -150,7 +149,7 @@ struct WhoopCustomizeWorkoutsSheet: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
                 Text("CUSTOMIZE WORKOUTS")
-                    .font(WhoopType.labelCaps(13)).tracking(1.4).foregroundStyle(.white)
+                    .font(WhoopType.labelCaps(13)).tracking(1.4).foregroundStyle(WhoopleRestylePalette.ink)
                     .frame(maxWidth: .infinity)
                 Text("Choose how many workouts the feed lists and how far back it reaches.")
                     .font(WhoopType.body(14)).foregroundStyle(WhoopIOSDesign.textSecondary)
@@ -170,7 +169,7 @@ struct WhoopCustomizeWorkoutsSheet: View {
                         Stepper(value: $count,
                                 in: TodayLayoutPrefs.minWorkoutsCount...TodayLayoutPrefs.maxWorkoutsCount) {
                             Text("Workouts shown: \(TodayLayoutPrefs.clampedWorkoutsCount(count))")
-                                .font(WhoopType.body(15)).foregroundStyle(.white)
+                                .font(WhoopType.body(15)).foregroundStyle(WhoopleRestylePalette.ink)
                         }
                     }
                 }
@@ -192,7 +191,7 @@ struct WhoopCustomizeWorkoutsSheet: View {
                         fieldsRaw = TodayLayoutPrefs.encodeWorkoutFields(Set(WorkoutField.allCases))
                     } label: {
                         Text("RESET").font(WhoopType.labelCaps(13)).tracking(1)
-                            .foregroundStyle(.white).frame(maxWidth: .infinity).padding(.vertical, 14)
+                            .foregroundStyle(WhoopleRestylePalette.ink).frame(maxWidth: .infinity).padding(.vertical, 14)
                             .background(Capsule().fill(WhoopIOSDesign.surfaceList))
                     }
                     Button { dismiss() } label: {
@@ -211,7 +210,7 @@ struct WhoopCustomizeWorkoutsSheet: View {
     private func toggle(_ title: String, _ detail: String, _ field: WorkoutField) -> some View {
         Toggle(isOn: binding(field)) {
             VStack(alignment: .leading, spacing: 2) {
-                Text(title).font(WhoopType.body(15)).foregroundStyle(.white)
+                Text(title).font(WhoopType.body(15)).foregroundStyle(WhoopleRestylePalette.ink)
                 Text(detail).font(WhoopType.caption(12)).foregroundStyle(WhoopIOSDesign.textSecondary)
             }
         }

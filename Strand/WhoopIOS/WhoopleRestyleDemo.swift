@@ -13,10 +13,10 @@ enum WhoopleRestyleDemo {
     static let demoTotalFlOz = 72
     static let demoGoalFlOz = 130
 
-    /// Home rings (mockup 01 / 06).
-    static let ringSleepPct = 83.0
-    static let ringRecoveryPct = 67.0
-    static let ringStrainDisplay = 17.3
+    /// Home rings / Apex demo (mockup boards).
+    static let ringSleepPct = 84.0
+    static let ringRecoveryPct = 84.0
+    static let ringStrainDisplay = 9.4
 
     #if DEBUG
     static var dayScoreDemo: WhoopleDayScores.DemoRingValues? {
@@ -31,11 +31,11 @@ enum WhoopleRestyleDemo {
     static var dayScoreDemo: WhoopleDayScores.DemoRingValues? { nil }
     #endif
 
-    /// Food hero summary (mockup 03).
-    static let demoCarbsG = 123.0
-    static let demoSugarG = 16.2
+    /// Food hero summary (Apex mockup 03).
+    static let demoCarbsG = 68.0
+    static let demoSugarG = 14.0
     static let demoFiberG = 19.4
-    static let demoNetCarbsG = 103.0
+    static let demoNetCarbsG = 48.6
 
     /// Parse launch arguments and seed demo state. Call once from `StrandiOSApp.init` (DEBUG).
     static func applyLaunchArguments() {
@@ -52,12 +52,16 @@ enum WhoopleRestyleDemo {
 
     private static func applyAppearanceArguments() {
         let args = ProcessInfo.processInfo.arguments
+        WhoopleApexAppearance.applyLaunchArguments(args)
         if let idx = args.firstIndex(of: "-WhoopleRestyleAppearance"), idx + 1 < args.count {
             let raw = args[idx + 1].lowercased()
             switch raw {
-            case "light": UserDefaults.standard.set(AppearanceMode.light.rawValue, forKey: AppearanceMode.storageKey)
-            case "dark": UserDefaults.standard.set(AppearanceMode.dark.rawValue, forKey: AppearanceMode.storageKey)
-            case "system": UserDefaults.standard.set(AppearanceMode.system.rawValue, forKey: AppearanceMode.storageKey)
+            case "light":
+                UserDefaults.standard.set(AppearanceMode.light.rawValue, forKey: AppearanceMode.storageKey)
+            case "dark":
+                UserDefaults.standard.set(AppearanceMode.dark.rawValue, forKey: AppearanceMode.storageKey)
+            case "auto", "system":
+                UserDefaults.standard.set(AppearanceMode.system.rawValue, forKey: AppearanceMode.storageKey)
             default: break
             }
             return
@@ -119,6 +123,9 @@ enum WhoopleRestyleDemo {
     static let demoSugarG = 0.0
     static let demoFiberG = 0.0
     static let demoNetCarbsG = 0.0
-    static func applyLaunchArguments() {}
+    static var dayScoreDemo: WhoopleDayScores.DemoRingValues? { nil }
+    static func applyLaunchArguments() {
+        WhoopleApexAppearance.applyLaunchArguments()
+    }
 }
 #endif

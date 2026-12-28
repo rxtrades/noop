@@ -8,6 +8,12 @@ import SwiftUI
 @main
 struct NOOPWidgetBundle: WidgetBundle {
     var body: some Widget {
+        WhoopleApexSmartCareWidget()
+        WhoopleApexSleepWidget()
+        WhoopleApexSugarWidget()
+        WhoopleApexTriggersWidget()
+        WhoopleApexGlucoseWidget()
+        WhoopleApexStepsCarbsWidget()
         NOOPWidget()
         ReadinessWidget()
         NOOPLiveActivity()

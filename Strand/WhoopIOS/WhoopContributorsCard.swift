@@ -65,9 +65,9 @@ struct WhoopContributorsCard: View {
         let tint = level.map(Self.color) ?? WhoopIOSDesign.textTertiary
         return VStack(alignment: .leading, spacing: 6) {
             HStack(alignment: .firstTextBaseline) {
-                Text(item.name).font(WhoopType.body(14)).foregroundStyle(.white)
+                Text(item.name).font(WhoopType.body(14)).foregroundStyle(WhoopleRestylePalette.ink)
                 Spacer()
-                Text(item.valueText).font(WhoopType.metric(17)).foregroundStyle(.white).monospacedDigit()
+                Text(item.valueText).font(WhoopType.metric(17)).foregroundStyle(WhoopleRestylePalette.ink).monospacedDigit()
             }
             GeometryReader { g in
                 ZStack(alignment: .leading) {

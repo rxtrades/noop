@@ -25,10 +25,10 @@ struct WhoopAppSettingsView: View {
                             Text("APP SETTINGS")
                                 .font(WhoopType.labelCaps(13))
                                 .tracking(1.2)
-                                .foregroundStyle(.white)
+                                .foregroundStyle(WhoopleRestylePalette.ink)
                         }
                     }
-                    .toolbarColorScheme(.dark, for: .navigationBar)
+                    .toolbarColorScheme(nil, for: .navigationBar)
             }
         }
     }
@@ -72,7 +72,7 @@ struct WhoopAppSettingsView: View {
                         VStack(alignment: .leading, spacing: 4) {
                             Text("AI Coach")
                                 .font(WhoopType.cardTitle(16))
-                                .foregroundStyle(.white)
+                                .foregroundStyle(WhoopleRestylePalette.ink)
                             Text("Optional. Needs your own API key; nothing is sent until you chat or turn on briefs.")
                                 .font(WhoopType.caption(12))
                                 .foregroundStyle(WhoopIOSDesign.textSecondary)
@@ -139,10 +139,10 @@ struct WhoopCoachAPIKeySettingsView: View {
                             Text("AI SETTINGS")
                                 .font(WhoopType.labelCaps(13))
                                 .tracking(1.2)
-                                .foregroundStyle(.white)
+                                .foregroundStyle(WhoopleRestylePalette.ink)
                         }
                     }
-                    .toolbarColorScheme(.dark, for: .navigationBar)
+                    .toolbarColorScheme(nil, for: .navigationBar)
             }
         }
     }
@@ -153,7 +153,7 @@ struct WhoopCoachAPIKeySettingsView: View {
                     VStack(alignment: .leading, spacing: 8) {
                         Text("MEMORY")
                             .font(WhoopType.cardTitle(17))
-                            .foregroundStyle(.white)
+                            .foregroundStyle(WhoopleRestylePalette.ink)
                         Text("Allow Coach to remember details from past conversations to provide personalized guidance. Memory stays on this device with your brief history.")
                             .font(WhoopType.body(14))
                             .foregroundStyle(WhoopIOSDesign.textSecondary)
@@ -172,7 +172,7 @@ struct WhoopCoachAPIKeySettingsView: View {
                     VStack(alignment: .leading, spacing: 10) {
                         Text("Data privacy")
                             .font(WhoopType.cardTitle(16))
-                            .foregroundStyle(.white)
+                            .foregroundStyle(WhoopleRestylePalette.ink)
                         Text("We exist to improve your life, not invade it. You control your personal data. Coach only leaves the device when you send a chat turn with your own API key.")
                             .font(WhoopType.body(14))
                             .foregroundStyle(WhoopIOSDesign.textSecondary)
@@ -180,10 +180,10 @@ struct WhoopCoachAPIKeySettingsView: View {
                             Text("LEARN MORE")
                                 .font(WhoopType.labelCaps(12))
                                 .tracking(1)
-                                .foregroundStyle(.white)
+                                .foregroundStyle(WhoopleRestylePalette.ink)
                             Image(systemName: "arrow.right")
                                 .font(.system(size: 11, weight: .semibold))
-                                .foregroundStyle(.white)
+                                .foregroundStyle(WhoopleRestylePalette.ink)
                         }
                         .padding(.top, 4)
                     }
@@ -206,7 +206,7 @@ struct WhoopCoachAPIKeySettingsView: View {
                             .foregroundStyle(WhoopIOSDesign.textSecondary)
                         SecureField("Paste API key", text: $keyDraft)
                             .textInputAutocapitalization(.never)
-                            .foregroundStyle(.white)
+                            .foregroundStyle(WhoopleRestylePalette.ink)
                             .padding(12)
                             .background(RoundedRectangle(cornerRadius: 10).fill(WhoopIOSDesign.cardRaised))
 
@@ -307,10 +307,10 @@ struct WhoopLinkListPage: View {
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
                     ToolbarItem(placement: .principal) {
-                        Text(title).font(WhoopType.labelCaps(13)).tracking(1.2).foregroundStyle(.white)
+                        Text(title).font(WhoopType.labelCaps(13)).tracking(1.2).foregroundStyle(WhoopleRestylePalette.ink)
                     }
                 }
-                .toolbarColorScheme(.dark, for: .navigationBar)
+                .toolbarColorScheme(nil, for: .navigationBar)
             }
         }
     }

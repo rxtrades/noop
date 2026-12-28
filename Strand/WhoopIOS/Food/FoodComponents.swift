@@ -194,7 +194,7 @@ struct FoodGlassLabel: View {
 
     private var labelContent: some View {
         VStack(alignment: .leading, spacing: 1) {
-            Text(item.name).font(.system(size: 13, weight: .semibold)).foregroundStyle(.white).lineLimit(1)
+            Text(item.name).font(.system(size: 13, weight: .semibold)).foregroundStyle(WhoopleRestylePalette.ink).lineLimit(1)
             HStack(spacing: 6) {
                 Text("\(Int(item.grams.rounded())) g").foregroundStyle(WhoopIOSDesign.textBody)
                 Text("\(FoodStyle.grams(item.nutrients.carbs)) g carbs").foregroundStyle(FoodStyle.carbs)

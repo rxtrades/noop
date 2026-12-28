@@ -108,17 +108,17 @@ struct WhoopDeviceSettingsView: View {
                         Text("DEVICE SETTINGS")
                             .font(WhoopType.labelCaps(13))
                             .tracking(1.2)
-                            .foregroundStyle(.white)
+                            .foregroundStyle(WhoopleRestylePalette.ink)
                     }
                     ToolbarItem(placement: .cancellationAction) {
                         Button { dismiss() } label: {
                             Image(systemName: "xmark")
                                 .font(.system(size: 13, weight: .semibold))
-                                .foregroundStyle(.white)
+                                .foregroundStyle(WhoopleRestylePalette.ink)
                         }
                     }
                 }
-                .toolbarColorScheme(.dark, for: .navigationBar)
+                .toolbarColorScheme(nil, for: .navigationBar)
             }
         }
         .toolbar {
@@ -134,7 +134,7 @@ struct WhoopDeviceSettingsView: View {
             if !whoopleRestyleActive {
                 ToolbarItem(placement: .topBarTrailing) {
                     Image(systemName: "info.circle")
-                        .foregroundStyle(.white)
+                        .foregroundStyle(WhoopleRestylePalette.ink)
                 }
             }
         }
@@ -159,7 +159,6 @@ struct WhoopDeviceSettingsView: View {
         }
         .sheet(isPresented: $showClassicWizard) {
             AddDeviceWizard(live: live, onClose: { showClassicWizard = false })
-                .preferredColorScheme(.dark)
         }
         .confirmationDialog("Unpair this device?", isPresented: $showUnpairConfirm, titleVisibility: .visible) {
             Button("Unpair", role: .destructive) {
@@ -199,7 +198,7 @@ struct WhoopDeviceSettingsView: View {
                 HStack(spacing: 6) {
                     Text(deviceTitle)
                         .font(WhoopType.cardTitle(15))
-                        .foregroundStyle(.white)
+                        .foregroundStyle(WhoopleRestylePalette.ink)
                         .lineLimit(1)
                     Image(systemName: "pencil")
                         .font(.system(size: 11, weight: .semibold))
@@ -215,7 +214,7 @@ struct WhoopDeviceSettingsView: View {
                 HStack(spacing: 4) {
                     Text(lastSyncLabel)
                         .font(WhoopType.cardTitle(15))
-                        .foregroundStyle(.white)
+                        .foregroundStyle(WhoopleRestylePalette.ink)
                     Image(systemName: live.connected ? "checkmark.icloud.fill" : "icloud.slash")
                         .foregroundStyle(live.connected ? WhoopIOSDesign.recoveryGreen : WhoopIOSDesign.textTertiary)
                 }
@@ -291,7 +290,7 @@ struct WhoopDeviceSettingsView: View {
                 .foregroundStyle(Color(red: 0.95, green: 0.78, blue: 0.2))
             Text("\(pct)%")
                 .font(WhoopType.caption(11))
-                .foregroundStyle(.white)
+                .foregroundStyle(WhoopleRestylePalette.ink)
                 .monospacedDigit()
             Text("POWERPACK")
                 .font(WhoopType.labelCaps(8))
@@ -323,7 +322,7 @@ struct WhoopDeviceSettingsView: View {
                 Text("CHARGE YOUR STRAP")
                     .font(WhoopType.labelCaps(9))
                     .tracking(0.5)
-                    .foregroundStyle(.white)
+                    .foregroundStyle(WhoopleRestylePalette.ink)
                     .padding(.horizontal, 8)
                     .padding(.vertical, 5)
                     .background(RoundedRectangle(cornerRadius: 5).fill(WhoopIOSDesign.recoveryRed))
@@ -358,7 +357,7 @@ struct WhoopDeviceSettingsView: View {
                     }
                     Text(batteryPct.map { "\($0)%" } ?? "—")
                         .font(WhoopType.metric(52))
-                        .foregroundStyle(.white)
+                        .foregroundStyle(WhoopleRestylePalette.ink)
                         .monospacedDigit()
                 }
                 batteryMeter
@@ -423,7 +422,7 @@ struct WhoopDeviceSettingsView: View {
                 Text("POWERPACK")
                     .font(WhoopType.rowCaps(12))
                     .tracking(0.8)
-                    .foregroundStyle(.white)
+                    .foregroundStyle(WhoopleRestylePalette.ink)
                 Text(packAttached ? "ATTACHED · EXTENDING STRAP LIFE" : "NOT ATTACHED")
                     .font(WhoopType.caption(10))
                     .tracking(0.5)
@@ -432,7 +431,7 @@ struct WhoopDeviceSettingsView: View {
             Spacer()
             Text(packPct.map { "\($0)%" } ?? "—")
                 .font(WhoopType.metric(22))
-                .foregroundStyle(.white)
+                .foregroundStyle(WhoopleRestylePalette.ink)
                 .monospacedDigit()
         }
         .padding(14)
@@ -456,13 +455,13 @@ struct WhoopDeviceSettingsView: View {
             Toggle(isOn: $demoCharging) {
                 Text("Simulate charging")
                     .font(WhoopType.caption(12))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(WhoopleRestylePalette.ink)
             }
             .tint(WhoopIOSDesign.recoveryGreen)
             Toggle(isOn: $demoPackAttached) {
                 Text("Simulate PowerPack attached")
                     .font(WhoopType.caption(12))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(WhoopleRestylePalette.ink)
             }
             .tint(WhoopIOSDesign.recoveryGreen)
             if demoPackAttached {
@@ -510,7 +509,7 @@ struct WhoopDeviceSettingsView: View {
                 Text("BROADCAST HEART RATE")
                     .font(WhoopType.rowCaps(12))
                     .tracking(0.8)
-                    .foregroundStyle(.white)
+                    .foregroundStyle(WhoopleRestylePalette.ink)
                 Text("TO COMPATIBLE APPS & DEVICES")
                     .font(WhoopType.caption(10))
                     .tracking(0.6)
@@ -560,7 +559,7 @@ struct WhoopDeviceSettingsView: View {
                     Text("STRAP BROADCAST HR")
                         .font(WhoopType.rowCaps(12))
                         .tracking(0.7)
-                        .foregroundStyle(.white)
+                        .foregroundStyle(WhoopleRestylePalette.ink)
                     Text("Experimental direct broadcast")
                         .font(WhoopType.caption(11))
                         .foregroundStyle(WhoopIOSDesign.textSecondary)
@@ -582,14 +581,14 @@ struct WhoopDeviceSettingsView: View {
         VStack(alignment: .leading, spacing: 8) {
             Image(systemName: icon)
                 .font(.system(size: 22, weight: .regular))
-                .foregroundStyle(.white)
+                .foregroundStyle(WhoopleRestylePalette.ink)
             Text(title)
                 .font(WhoopType.caption(10))
                 .tracking(1)
                 .foregroundStyle(WhoopIOSDesign.textSecondary)
             Text(value)
                 .font(WhoopType.cardTitle(15))
-                .foregroundStyle(.white)
+                .foregroundStyle(WhoopleRestylePalette.ink)
                 .lineLimit(2)
                 .minimumScaleFactor(0.7)
         }
@@ -602,12 +601,12 @@ struct WhoopDeviceSettingsView: View {
                 HStack(spacing: 12) {
                     Image(systemName: icon)
                         .font(.system(size: 18, weight: .regular))
-                        .foregroundStyle(.white)
+                        .foregroundStyle(WhoopleRestylePalette.ink)
                         .frame(width: 26)
                     Text(title)
                         .font(WhoopType.rowCaps(13))
                         .tracking(0.8)
-                        .foregroundStyle(.white)
+                        .foregroundStyle(WhoopleRestylePalette.ink)
                     Spacer()
                 }
                 .padding(16)

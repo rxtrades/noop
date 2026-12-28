@@ -6,26 +6,26 @@ import StrandDesign
 
 enum WhoopIOSDesign {
     // Background gradient stops (GAP §2)
-    static let bgTop = Color(hex: "#263135")
-    static let bgMid = Color(hex: "#191E22")
-    static let bgBase = Color(hex: "#111619")
-    static let bgBottom = Color(hex: "#030504")
+    static let bgTop = Color(hex: "#EFECE6")
+    static let bgMid = Color(hex: "#EFECE6")
+    static let bgBase = Color(hex: "#EFECE6")
+    static let bgBottom = Color(hex: "#EFECE6")
     /// Flat fallback / deep canvas after the gradient band.
     static let background = bgBottom
 
-    static let card = Color(hex: "#1F2427")
-    static let cardRaised = Color(hex: "#2B2F32")
-    static let cardElevated = Color(hex: "#2B2F32")
-    static let surfaceList = Color(hex: "#29343A")
-    static let tabBarFill = Color(hex: "#2E2E2E")
-    static let cardBorder = Color(hex: "#3A4248").opacity(0.55)
-    static let ringTrack = Color(hex: "#2A3238")
-    static let gridLine = Color(hex: "#2A3238")
+    static let card = Color.white
+    static let cardRaised = Color(hex: "#F7F5F0")
+    static let cardElevated = Color.white
+    static let surfaceList = Color.white
+    static let tabBarFill = Color.white
+    static let cardBorder = Color(hex: "#111111").opacity(0.06)
+    static let ringTrack = Color(hex: "#E5E3DC")
+    static let gridLine = Color(hex: "#E5E3DC")
 
-    static let textPrimary = Color.white
-    static let textBody = Color(hex: "#C9CED2")
-    static let textSecondary = Color(hex: "#8A9399")
-    static let textTertiary = Color(hex: "#5E676D")
+    static let textPrimary = Color(hex: "#111111")
+    static let textBody = Color(hex: "#3A3936")
+    static let textSecondary = Color(hex: "#8A8882")
+    static let textTertiary = Color(hex: "#9A9891")
 
     static let sleepBlue = Color(hex: "#7BA1BB")
     static let strainBlue = Color(hex: "#0093E7")
@@ -87,9 +87,9 @@ enum WhoopIOSDesign {
         LinearGradient(
             stops: [
                 .init(color: bgTop, location: 0),
-                .init(color: Color(hex: "#20272D"), location: 0.18),
+                .init(color: bgMid, location: 0.18),
                 .init(color: bgMid, location: 0.35),
-                .init(color: Color(hex: "#12171B"), location: 0.52),
+                .init(color: bgBase, location: 0.52),
                 .init(color: bgBase, location: 0.72),
                 .init(color: bgBottom, location: 1)
             ],

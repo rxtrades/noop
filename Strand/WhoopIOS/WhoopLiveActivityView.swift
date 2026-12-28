@@ -54,7 +54,6 @@ struct WhoopLiveActivityView: View {
             )
             .ignoresSafeArea()
         )
-        .preferredColorScheme(.dark)
         .onReceive(timer) { tick = $0 }
         .onAppear {
             if model.activeWorkout == nil {
@@ -113,7 +112,7 @@ struct WhoopLiveActivityView: View {
             } label: {
                 Label("Discard", systemImage: "trash")
                     .font(WhoopType.labelCaps(12))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(WhoopleRestylePalette.ink)
             }
             .buttonStyle(.plain)
             Spacer()
@@ -128,7 +127,7 @@ struct WhoopLiveActivityView: View {
             } label: {
                 Label("End & Save", systemImage: "square.and.arrow.down")
                     .font(WhoopType.labelCaps(12))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(WhoopleRestylePalette.ink)
             }
             .buttonStyle(.plain)
         }
@@ -140,10 +139,10 @@ struct WhoopLiveActivityView: View {
     private var timerBar: some View {
         HStack(spacing: 10) {
             Image(systemName: workout?.isPaused == true ? "pause.fill" : "play.fill")
-                .foregroundStyle(.white)
+                .foregroundStyle(WhoopleRestylePalette.ink)
             Text(timerLabel)
                 .font(WhoopType.metric(18))
-                .foregroundStyle(.white)
+                .foregroundStyle(WhoopleRestylePalette.ink)
                 .monospacedDigit()
             Spacer()
             if let sport = workout?.sport {
@@ -171,11 +170,11 @@ struct WhoopLiveActivityView: View {
                     .foregroundStyle(WhoopIOSDesign.textSecondary)
                 Text(hr > 0 ? "\(hr)" : WhoopleRestyleCopy.noData)
                     .font(WhoopType.hero(64))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(WhoopleRestylePalette.ink)
                     .monospacedDigit()
                 Text(hr > 0 ? "Zone \(zone)" : "Waiting")
                     .font(WhoopType.cardTitle(16))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(WhoopleRestylePalette.ink)
             }
         }
         .padding(.top, 12)
@@ -218,7 +217,7 @@ struct WhoopLiveActivityView: View {
                 .foregroundStyle(WhoopIOSDesign.textSecondary)
             Text(value)
                 .font(WhoopType.metric(22))
-                .foregroundStyle(.white)
+                .foregroundStyle(WhoopleRestylePalette.ink)
                 .monospacedDigit()
         }
         .frame(maxWidth: .infinity)

@@ -56,10 +56,10 @@ struct WhoopProfileView: View {
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
                     ToolbarItem(placement: .principal) {
-                        Text("PROFILE").font(WhoopType.labelCaps(13)).tracking(1.3).foregroundStyle(.white)
+                        Text("PROFILE").font(WhoopType.labelCaps(13)).tracking(1.3).foregroundStyle(WhoopleRestylePalette.ink)
                     }
                 }
-                .toolbarColorScheme(.dark, for: .navigationBar)
+                .toolbarColorScheme(nil, for: .navigationBar)
                 .toolbarBackground(.hidden, for: .navigationBar)
             }
         }
@@ -114,9 +114,9 @@ struct WhoopProfileView: View {
                     Circle().fill(WhoopIOSDesign.cardRaised).frame(width: 84, height: 84)
                         .overlay(Circle().stroke(Color.white.opacity(0.18), lineWidth: 1))
                     Text(String(name.prefix(1)).uppercased())
-                        .font(.system(size: 34, weight: .semibold, design: .rounded)).foregroundStyle(.white)
+                        .font(.system(size: 34, weight: .semibold, design: .rounded)).foregroundStyle(WhoopleRestylePalette.ink)
                 }
-                Text(name).font(WhoopType.title(24)).foregroundStyle(.white)
+                Text(name).font(WhoopType.title(24)).foregroundStyle(WhoopleRestylePalette.ink)
                 Text(repo.days.first.map { "Tracking since \(Self.sinceLabel($0.day))" } ?? "No data yet")
                     .font(WhoopType.caption(12)).foregroundStyle(WhoopIOSDesign.textSecondary)
                     .padding(.bottom, 14)
@@ -155,7 +155,7 @@ struct WhoopProfileView: View {
                 }
                 HStack(alignment: .firstTextBaseline, spacing: 4) {
                     if cur > 0 { Image(systemName: "flame.fill").foregroundStyle(WhoopIOSDesign.streakFlame).font(.system(size: 16)) }
-                    Text("\(cur)").font(WhoopType.metric(30)).foregroundStyle(.white).monospacedDigit()
+                    Text("\(cur)").font(WhoopType.metric(30)).foregroundStyle(WhoopleRestylePalette.ink).monospacedDigit()
                     Text(cur == 1 ? "day" : "days").font(WhoopType.caption(12)).foregroundStyle(WhoopIOSDesign.textSecondary)
                 }
                 Text("Best: \(best)").font(WhoopType.caption(11)).foregroundStyle(WhoopIOSDesign.textTertiary)
@@ -171,13 +171,13 @@ struct WhoopProfileView: View {
             WhoopCard {
                 VStack(alignment: .leading, spacing: 14) {
                     Stepper(value: $stepGoal, in: 2000...30000, step: 500) {
-                        Text("Daily steps: \(stepGoal.formatted())").font(WhoopType.body(15)).foregroundStyle(.white)
+                        Text("Daily steps: \(stepGoal.formatted())").font(WhoopType.body(15)).foregroundStyle(WhoopleRestylePalette.ink)
                     }
                     HStack {
-                        Text("Sleep need").font(WhoopType.body(15)).foregroundStyle(.white)
+                        Text("Sleep need").font(WhoopType.body(15)).foregroundStyle(WhoopleRestylePalette.ink)
                         Spacer()
                         Text(WhoopleSleepPlanner.durationLabel(minutes: needMin))
-                            .font(WhoopType.cardTitle(15)).foregroundStyle(.white)
+                            .font(WhoopType.cardTitle(15)).foregroundStyle(WhoopleRestylePalette.ink)
                     }
                     Text("Sleep need is set in Smart Alarm and drives your bedtime plan.")
                         .font(WhoopType.caption(11)).foregroundStyle(WhoopIOSDesign.textTertiary)
@@ -212,7 +212,7 @@ struct WhoopProfileView: View {
                 if let day { Text(Self.sinceLabel(day)).font(WhoopType.caption(11)).foregroundStyle(WhoopIOSDesign.textTertiary) }
             }
             Spacer()
-            Text(value ?? "—").font(WhoopType.cardTitle(16)).foregroundStyle(.white)
+            Text(value ?? "—").font(WhoopType.cardTitle(16)).foregroundStyle(WhoopleRestylePalette.ink)
         }
     }
 
@@ -232,7 +232,7 @@ struct WhoopProfileView: View {
     private func total(_ v: String, _ label: String) -> some View {
         WhoopCard {
             VStack(alignment: .leading, spacing: 4) {
-                Text(v).font(WhoopType.metric(24)).foregroundStyle(.white).monospacedDigit()
+                Text(v).font(WhoopType.metric(24)).foregroundStyle(WhoopleRestylePalette.ink).monospacedDigit()
                 Text(label).font(WhoopType.caption(9)).tracking(0.6).foregroundStyle(WhoopIOSDesign.textSecondary)
             }
         }

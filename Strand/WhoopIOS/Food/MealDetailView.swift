@@ -31,7 +31,7 @@ struct MealDetailView: View {
                     .navigationTitle("Meal")
                     .navigationBarTitleDisplayMode(.inline)
                     .toolbar(.visible, for: .navigationBar)
-                    .toolbarColorScheme(.dark, for: .navigationBar)
+                    .toolbarColorScheme(nil, for: .navigationBar)
             }
         }
         .sheet(isPresented: $showAdjust, onDismiss: saveEdits) {
@@ -137,14 +137,22 @@ struct MealDetailView: View {
             ForEach(meal.items) { item in
                 HStack(alignment: .firstTextBaseline) {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(item.name).font(WhoopType.cardTitle(15)).foregroundStyle(.white)
+                        Text(item.name).font(WhoopType.cardTitle(15))
+                            .foregroundStyle(WhoopIOSDesign.inkValue(colorScheme, whoople: whoopleRestyleActive))
                         Text("\(Int(item.grams.rounded())) g").font(WhoopType.caption()).foregroundStyle(WhoopIOSDesign.textTertiary)
                     }
                     Spacer()
                     VStack(alignment: .trailing, spacing: 2) {
-                        Text("\(FoodStyle.grams(item.nutrients.carbs)) g carbs").font(WhoopType.rowCaps()).foregroundStyle(FoodStyle.carbs)
-                            .brightness(0.1)
-                        Text("\(FoodStyle.grams(item.nutrients.sugar)) g sugar").font(WhoopType.caption()).foregroundStyle(FoodStyle.sugar)
+                        Text(WhoopleFoodFormat.carbsBadge(item.nutrients.carbs))
+                            .font(.system(size: 12, weight: .bold))
+                            .foregroundStyle(WhoopleApexTheme.ink)
+                            .padding(.horizontal, 8).padding(.vertical, 3)
+                            .background(RoundedRectangle(cornerRadius: 8).fill(WhoopleApexTheme.stone))
+                        Text(WhoopleFoodFormat.sugarBadge(item.nutrients.sugar))
+                            .font(.system(size: 12, weight: .bold))
+                            .foregroundStyle(.white)
+                            .padding(.horizontal, 8).padding(.vertical, 3)
+                            .background(RoundedRectangle(cornerRadius: 8).fill(WhoopleApexTheme.ink))
                     }
                 }
                 .padding(.vertical, 10)

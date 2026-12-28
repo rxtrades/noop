@@ -53,7 +53,7 @@ struct WhoopSetupChecklistCard: View {
         }
         .task { await load() }
         .sheet(isPresented: $showJournal) {
-            WhoopJournalView().presentationDetents([.large]).preferredColorScheme(.dark)
+            WhoopJournalView().presentationDetents([.large])
         }
     }
 
@@ -211,10 +211,10 @@ struct WhoopTutorialsView: View {
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
                     ToolbarItem(placement: .principal) {
-                        Text("TUTORIALS").font(WhoopType.labelCaps(13)).tracking(1.2).foregroundStyle(.white)
+                        Text("TUTORIALS").font(WhoopType.labelCaps(13)).tracking(1.2).foregroundStyle(WhoopleRestylePalette.ink)
                     }
                 }
-                .toolbarColorScheme(.dark, for: .navigationBar)
+                .toolbarColorScheme(nil, for: .navigationBar)
             }
         }
         .sheet(isPresented: $showHow) {
@@ -254,7 +254,7 @@ struct WhoopTutorialsView: View {
                 HStack(spacing: 14) {
                     Image(systemName: icon).font(.system(size: 20)).foregroundStyle(WhoopIOSDesign.strainBlue).frame(width: 28)
                     VStack(alignment: .leading, spacing: 3) {
-                        Text(title).font(WhoopType.cardTitle(16)).foregroundStyle(.white)
+                        Text(title).font(WhoopType.cardTitle(16)).foregroundStyle(WhoopleRestylePalette.ink)
                         Text(detail).font(WhoopType.caption(12)).foregroundStyle(WhoopIOSDesign.textSecondary)
                             .multilineTextAlignment(.leading)
                     }
@@ -268,7 +268,7 @@ struct WhoopTutorialsView: View {
 
     private func step(_ when: String, _ what: String) -> some View {
         HStack(alignment: .top, spacing: 10) {
-            Text(when).font(WhoopType.labelCaps(12)).foregroundStyle(.white).frame(width: 76, alignment: .leading)
+            Text(when).font(WhoopType.labelCaps(12)).foregroundStyle(WhoopleRestylePalette.ink).frame(width: 76, alignment: .leading)
             Text(what).font(WhoopType.body(14)).foregroundStyle(WhoopIOSDesign.textBody)
         }
     }
@@ -302,10 +302,10 @@ struct WhoopAboutView: View {
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
                     ToolbarItem(placement: .principal) {
-                        Text("ABOUT").font(WhoopType.labelCaps(13)).tracking(1.2).foregroundStyle(.white)
+                        Text("ABOUT").font(WhoopType.labelCaps(13)).tracking(1.2).foregroundStyle(WhoopleRestylePalette.ink)
                     }
                 }
-                .toolbarColorScheme(.dark, for: .navigationBar)
+                .toolbarColorScheme(nil, for: .navigationBar)
             }
         }
     }

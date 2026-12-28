@@ -86,7 +86,7 @@ struct WhoopleQuickAddMenu: View {
                 HStack(spacing: 8) {
                     Text(row.title)
                         .font(WhoopType.cardTitle(17))
-                        .foregroundStyle(.white)
+                        .foregroundStyle(WhoopleRestylePalette.ink)
                     if let badge = row.badge, !row.badgeTrailing {
                         Text(badge)
                             .font(WhoopType.caption(10))
@@ -180,7 +180,7 @@ struct WhoopleQuickAddMenu: View {
                 HStack(spacing: 10) {
                     TextField("", text: $coachDraft, prompt: Text("Ask Coach anything").foregroundStyle(.white.opacity(0.6)))
                         .font(WhoopType.body(15))
-                        .foregroundStyle(.white)
+                        .foregroundStyle(WhoopleRestylePalette.ink)
                         .focused($coachFocused)
                         .submitLabel(.send)
                         .onSubmit { submitCoach() }

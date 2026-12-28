@@ -11,6 +11,7 @@ struct TermsGateView: View {
     @State private var checks: [Bool] = Array(repeating: false, count: Terms.attestations.count)
     #if os(iOS)
     @AppStorage("noop.whoopHomeEnabled") private var whoopHomeEnabled = true
+    @Environment(\.colorScheme) private var colorScheme
     @State private var scrolledFar = false
     #endif
 
@@ -31,12 +32,12 @@ struct TermsGateView: View {
     #if os(iOS)
     private var whoopleBody: some View {
         ZStack {
-            WhoopIOSDesign.pageBackground.ignoresSafeArea()
+            WhoopleApexTheme.canvas(colorScheme).ignoresSafeArea()
             VStack(spacing: 0) {
                 VStack(spacing: 8) {
                     Text("BEFORE YOU USE \(ProductBrand.displayName.uppercased())")
                         .font(WhoopType.title(22))
-                        .foregroundStyle(.white)
+                        .foregroundStyle(WhoopleApexTheme.primary(colorScheme))
                         .multilineTextAlignment(.center)
                     Text("Please read the points below, then confirm each statement.")
                         .font(WhoopType.body(14))

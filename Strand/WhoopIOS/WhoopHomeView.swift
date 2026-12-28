@@ -221,7 +221,6 @@ struct WhoopHomeView: View {
                 NavigationStack {
                     WhoopSettingsHubView(showsClose: true, onClose: { showSettings = false })
                 }
-                .preferredColorScheme(.dark)
             }
             .sheet(isPresented: $showShare) { WhoopShareSheet(card: shareCard).presentationDetents([.large]) }
             .sheet(isPresented: $showStartActivity) {
@@ -231,7 +230,6 @@ struct WhoopHomeView: View {
                 ManualWorkoutSheet(editing: nil) { row, replacing in
                     Task { await repo.saveManualWorkout(row, replacing: replacing); await load() }
                 }
-                .preferredColorScheme(.dark)
             }
         }
     }
@@ -366,7 +364,7 @@ struct WhoopHomeView: View {
                     HStack(alignment: .top) {
                         Text(current.0)
                             .font(WhoopType.cardTitle())
-                            .foregroundStyle(.white)
+                            .foregroundStyle(WhoopleRestylePalette.ink)
                         Spacer(minLength: 8)
                         if cards.count > 1 {
                             Button {
@@ -419,7 +417,7 @@ struct WhoopHomeView: View {
                     HStack(alignment: .firstTextBaseline, spacing: 8) {
                         Text(WhoopleStress.valueText(stressLevel))
                             .font(WhoopType.metric(22))
-                            .foregroundStyle(.white)
+                            .foregroundStyle(WhoopleRestylePalette.ink)
                             .monospacedDigit()
                         VStack(alignment: .leading, spacing: 2) {
                             Text(stressLabel)
@@ -493,7 +491,7 @@ struct WhoopHomeView: View {
             HStack {
                 Text("My Day")
                     .font(WhoopType.title())
-                    .foregroundStyle(.white)
+                    .foregroundStyle(WhoopleRestylePalette.ink)
                 Spacer()
                 Button { router.requestQuickActions() } label: {
                     Image(systemName: "plus")
@@ -551,7 +549,7 @@ struct WhoopHomeView: View {
                             .tracking(0.8)
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 12)
-                            .foregroundStyle(.white)
+                            .foregroundStyle(WhoopleRestylePalette.ink)
                             .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(WhoopIOSDesign.surfaceList))
                     }
                     .buttonStyle(.plain)
@@ -561,7 +559,7 @@ struct WhoopHomeView: View {
                             .tracking(0.8)
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 12)
-                            .foregroundStyle(.white)
+                            .foregroundStyle(WhoopleRestylePalette.ink)
                             .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(WhoopIOSDesign.surfaceList))
                     }
                     .buttonStyle(.plain)
@@ -582,7 +580,7 @@ struct WhoopHomeView: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(title.uppercased())
                     .font(WhoopType.labelCaps(12))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(WhoopleRestylePalette.ink)
                 Text(detail)
                     .font(WhoopType.caption())
                     .foregroundStyle(WhoopIOSDesign.textSecondary)
@@ -623,7 +621,7 @@ struct WhoopHomeView: View {
             HStack {
                 Text("My Dashboard")
                     .font(WhoopType.title(20))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(WhoopleRestylePalette.ink)
                 Spacer()
                 NavigationLink { WhoopDashboardView() } label: {
                     HStack(spacing: 4) {
@@ -815,7 +813,7 @@ struct WhoopHomeView: View {
             VStack(alignment: .leading, spacing: 10) {
                 Text("Calibration")
                     .font(WhoopType.cardTitle())
-                    .foregroundStyle(.white)
+                    .foregroundStyle(WhoopleRestylePalette.ink)
                 Text("Wear \(WhoopleBranding.displayName) to sleep for a few nights to calibrate recovery, strain, and sleep scores.")
                     .font(WhoopType.body(14))
                     .foregroundStyle(WhoopIOSDesign.textSecondary)
