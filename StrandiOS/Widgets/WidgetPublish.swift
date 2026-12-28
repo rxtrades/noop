@@ -1,5 +1,6 @@
 #if os(iOS)
 import Foundation
+import FoodLog
 import WidgetKit
 
 extension WidgetSnapshot {

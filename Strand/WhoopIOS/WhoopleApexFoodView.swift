@@ -162,7 +162,7 @@ struct WhoopleApexFoodView: View {
                 ZStack(alignment: .leading) {
                     Capsule().fill(WhoopleApexTheme.stone)
                     Capsule().fill(scheme == .dark ? Color.white : fill)
-                        .frame(width: geo.size.width * fraction)
+                        .frame(width: geo.size.width * CGFloat(fraction))
                 }
             }
             .frame(height: 7)

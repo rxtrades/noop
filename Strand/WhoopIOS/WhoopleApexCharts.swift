@@ -13,17 +13,17 @@ struct WhoopleHalftoneDial: View {
             let cx = canvasSize.width / 2
             let cy = canvasSize.height / 2
             let grid = 11
-            let spacing = 5.4 * (size / 112)
-            let maxDist = (Double(grid) / 2) * spacing
+            let spacing = CGFloat(5.4) * (size / 112)
+            let maxDist = (CGFloat(grid) / 2) * spacing
             let fill = dark ? Color(hex: "#A78BFA") : WhoopleApexTheme.ink
             for r in 0..<grid {
                 for c in 0..<grid {
-                    let dx = (Double(c) - Double(grid - 1) / 2) * spacing
-                    let dy = (Double(r) - Double(grid - 1) / 2) * spacing
+                    let dx = (CGFloat(c) - CGFloat(grid - 1) / 2) * spacing
+                    let dy = (CGFloat(r) - CGFloat(grid - 1) / 2) * spacing
                     let d = hypot(dx, dy)
                     if d <= maxDist * 0.92 {
-                        let rad = max(0.55, 2.25 * (1 - d / (maxDist * 1.05)))
-                        let op = max(0.18, 1 - d / (maxDist * 1.05))
+                        let rad = max(CGFloat(0.55), 2.25 * (1 - d / (maxDist * 1.05)))
+                        let op = max(0.18, 1 - Double(d) / (Double(maxDist) * 1.05))
                         let rect = CGRect(x: cx + dx - rad, y: cy + dy - rad, width: rad * 2, height: rad * 2)
                         context.fill(Path(ellipseIn: rect), with: .color(fill.opacity(op)))
                     }
@@ -118,7 +118,7 @@ struct WhoopleWavyTimeline: View {
             var points: [(CGFloat, CGFloat, Double)] = []
             for i in 0..<n {
                 let t = Double(i) / Double(n - 1)
-                let x = 8 + t * (size.width - 16)
+                let x = 8 + CGFloat(t) * (size.width - 16)
                 let y = 38 - sin(t * Double.pi * 1.32 - 0.35) * 20 - t * 6
                 points.append((x, CGFloat(y), t))
             }

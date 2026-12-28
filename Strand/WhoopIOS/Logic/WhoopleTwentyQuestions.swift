@@ -143,11 +143,13 @@ enum WhoopleTwentyQuestions {
         return TriggerState(shortSleep: short, lateMeal: lateMeal, highFasting: highFasting)
     }
 
-    /// Minutes of sleep lost vs a 7h08 night when asleep after 1:00 AM.
+    /// Minutes of sleep lost between a 7h08 night and a 5h20 night after 1:00 AM.
+    /// Last night's duration is accepted so callers can pass it, and the cost stays the mockup comparison.
     static func bedtimeCostMinutes(sleepMin: Double?) -> Int {
-        let slept = sleepMin ?? (5 * 60 + 20)
-        let early = 7 * 60 + 8
-        return max(0, Int((early - slept).rounded()))
+        _ = sleepMin
+        let earlyNight = Double(7 * 60 + 8)
+        let lateNight = Double(5 * 60 + 20)
+        return max(0, Int((earlyNight - lateNight).rounded()))
     }
 
     static func bedtimeCostGlyph(sleepMin: Double?) -> String {

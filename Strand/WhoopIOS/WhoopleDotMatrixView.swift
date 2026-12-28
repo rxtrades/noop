@@ -31,7 +31,7 @@ struct WhoopleDotMatrixView: View {
                 context.fill(Path(ellipseIn: rect), with: .color(item.muted ? mutedColor : color))
             }
         }
-        .frame(width: layout.width, height: layout.height)
+        .frame(width: CGFloat(layout.width), height: CGFloat(layout.height))
         .shadow(color: glow ?? .clear, radius: glow == nil ? 0 : 8)
         .accessibilityLabel(text)
     }

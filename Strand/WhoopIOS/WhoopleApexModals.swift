@@ -27,14 +27,13 @@ struct WhoopleApexQuestionHost: View {
                 onClose: onClose
             )
         case .triggers:
-            let t = WhoopleTwentyQuestions.triggers(inputs)
             WhoopleApexSimpleQuestionModal(
                 kicker: "Question 01 · Health",
                 primary: "Triggers",
                 secondary: "Stacked",
-                glyph: "\(t.stacked)/3",
+                glyph: "\(WhoopleTwentyQuestions.triggers(inputs).stacked)/3",
                 unit: "triggers stacked today",
-                explanation: t.shortSleep
+                explanation: WhoopleTwentyQuestions.triggers(inputs).shortSleep
                     ? "Short sleep is the stacked trigger this morning. Late meal and high fasting stayed clear."
                     : "No morning triggers stacked today.",
                 onClose: onClose

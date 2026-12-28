@@ -13,12 +13,12 @@ final class WhoopleApexTests: XCTestCase {
     func testDotMatrixLayoutLightsDigits() {
         let layout = WhoopleDotMatrix.layout("6h42", dot: 4, gap: 2, charGap: 8)
         XCTAssertFalse(layout.dots.isEmpty)
-        XCTAssertGreaterThan(layout.width, 20)
-        XCTAssertEqual(layout.height, 7 * 6 - 2, accuracy: 0.01)
+        XCTAssertGreaterThan(layout.width, 20.0)
+        XCTAssertEqual(layout.height, 40.0, accuracy: 0.01)
     }
 
     func testDurationAndPercentGlyphs() {
-        XCTAssertEqual(WhoopleDotMatrix.durationGlyph(6 * 60 + 42), "6h42")
+        XCTAssertEqual(WhoopleDotMatrix.durationGlyph(402), "6h42")
         XCTAssertEqual(WhoopleDotMatrix.percentGlyph(84), "84%")
         XCTAssertEqual(WhoopleDotMatrix.gramsGlyph(14), "14g")
         XCTAssertEqual(WhoopleDotMatrix.durationGlyph(nil), "--")
@@ -69,16 +69,16 @@ final class WhoopleApexTests: XCTestCase {
         XCTAssertEqual(WhoopleFoodFormat.sugarBadge(0), "0g sugar")
         XCTAssertTrue(WhoopleFoodFormat.underSugarLimit(consumed: 14))
         XCTAssertFalse(WhoopleFoodFormat.underSugarLimit(consumed: 26))
-        XCTAssertEqual(WhoopleFoodFormat.sugarLeft(consumed: 14), 11)
+        XCTAssertEqual(WhoopleFoodFormat.sugarLeft(consumed: 14), 11.0)
     }
 
     func testTwentyQuestionsDemoMatchesMockup() {
         let demo = WhoopleTwentyQuestions.demo
-        XCTAssertEqual(demo.sleepMin, 402)
-        XCTAssertEqual(demo.recovery, 84)
-        XCTAssertEqual(demo.hrv, 48)
-        XCTAssertEqual(demo.sugarG, 14)
-        XCTAssertEqual(demo.carbsG, 68)
+        XCTAssertEqual(demo.sleepMin, 402.0)
+        XCTAssertEqual(demo.recovery, 84.0)
+        XCTAssertEqual(demo.hrv, 48.0)
+        XCTAssertEqual(demo.sugarG, 14.0)
+        XCTAssertEqual(demo.carbsG, 68.0)
         XCTAssertEqual(WhoopleTwentyQuestions.bedtimeCostGlyph(sleepMin: demo.sleepMin), "-1h48")
         XCTAssertEqual(WhoopleTwentyQuestions.triggers(demo).stacked, 1)
         XCTAssertEqual(WhoopleTwentyQuestions.deviceAgreement(demo).agreeCount, 3)
@@ -108,8 +108,8 @@ final class WhoopleApexTests: XCTestCase {
             todayKey: "2026-12-28",
             demo: nil
         )
-        XCTAssertEqual(snap.recovery, 84)
+        XCTAssertEqual(snap.recovery, 84.0)
         XCTAssertEqual(snap.strain, 9.4)
-        XCTAssertEqual(snap.sleepDay?.totalSleepMin, 402)
+        XCTAssertEqual(snap.sleepDay?.totalSleepMin, 402.0)
     }
 }
