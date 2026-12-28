@@ -2861,4 +2861,11 @@
     <string name="today_customize_live_session_availability">Apparaît aujourd’hui si les sessions en direct sont activées dans Paramètres ou si une session est active.</string>
     <string name="l10n_app_changelog_today_your_way_heart_rate_any_5e1308b3">Aujourd\'hui à votre façon, fréquence cardiaque lisible par toute application, et l\'italien</string>
     <string name="sleep_debt_from_whoop">De WHOOP</string>
+    <string name="l10n_devices_sync_ring_now">Synchroniser la bague maintenant</string>
+    <string name="l10n_devices_sync_ring_body">Met le WHOOP en pause, laisse la bague se vider, puis revient.</string>
+    <string name="l10n_devices_cancel_ring_sync">Annuler la synchro de la bague</string>
+    <string name="l10n_hydration_of_goal">sur %1$s</string>
+    <string name="l10n_hydration_fl_oz">onces liquides</string>
+    <string name="l10n_hydration_enter_fl_oz">Saisissez de %1$d à %2$d fl oz, par pas de %3$d.</string>
+    <string name="l10n_hydration_spoken_of">%1$s sur %2$s</string>
 </resources>

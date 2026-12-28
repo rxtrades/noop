@@ -9,6 +9,7 @@ struct WhoopPairingFlowView: View {
 
     @State private var step: Step = .intro
     @State private var pulse = false
+    @ObservedObject private var motion = NoopMotionState.shared
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.colorScheme) private var colorScheme
 
@@ -48,7 +49,7 @@ struct WhoopPairingFlowView: View {
             }
         }
         .onAppear {
-            guard !reduceMotion else { pulse = true; return }
+            guard !motion.poseStill(reduceMotion) else { pulse = true; return }
             withAnimation(.easeInOut(duration: 1.2).repeatForever(autoreverses: true)) {
                 pulse = true
             }

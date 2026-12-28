@@ -2757,4 +2757,11 @@
     <string name="today_customize_live_session_availability">Появляется сегодня, если сессии в реальном времени включены в Настройках или сеанс уже активен.</string>
     <string name="l10n_app_changelog_today_your_way_heart_rate_any_5e1308b3">«Сегодня» на ваш вкус, пульс для любого приложения и итальянский язык</string>
     <string name="sleep_debt_from_whoop">Данные WHOOP</string>
+    <string name="l10n_devices_sync_ring_now">Синхронизировать кольцо сейчас</string>
+    <string name="l10n_devices_sync_ring_body">Приостанавливает WHOOP, даёт кольцу выгрузить историю и переключается обратно.</string>
+    <string name="l10n_devices_cancel_ring_sync">Отменить синхронизацию кольца</string>
+    <string name="l10n_hydration_of_goal">из %1$s</string>
+    <string name="l10n_hydration_fl_oz">жидк. унции</string>
+    <string name="l10n_hydration_enter_fl_oz">Введите от %1$d до %2$d жидк. унций, с шагом %3$d.</string>
+    <string name="l10n_hydration_spoken_of">%1$s из %2$s</string>
 </resources>

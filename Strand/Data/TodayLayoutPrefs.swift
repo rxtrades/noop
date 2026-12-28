@@ -105,14 +105,14 @@ enum TodayLayoutPrefs {
     static let workoutsFieldsKey = "today.workoutsFields"
 
     /// Encode the enabled chips as a comma-joined string in canonical `WorkoutField` order (deterministic
-    /// regardless of toggle order). Twin of the Kotlin `encodeWorkoutFields`.
+    /// regardless of toggle order). Android does not yet persist this chip list.
     static func encodeWorkoutFields(_ fields: Set<WorkoutField>) -> String {
         WorkoutField.allCases.filter { fields.contains($0) }.map(\.rawValue).joined(separator: ",")
     }
 
     /// Decode the stored string into the enabled chip set. An empty/unset string means every chip is enabled
     /// (the default); unknown tokens are ignored and duplicates collapsed, and an all-unknown string degrades
-    /// to the same default. Twin of the Kotlin `decodeWorkoutFields`.
+    /// to the same default. Android does not yet persist this chip list.
     static func decodeWorkoutFields(_ raw: String) -> Set<WorkoutField> {
         let trimmed = raw.trimmingCharacters(in: .whitespaces)
         guard !trimmed.isEmpty else { return Set(WorkoutField.allCases) }

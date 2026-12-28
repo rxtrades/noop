@@ -53,19 +53,27 @@ private struct WhoopStrapTurntable: View {
     var reduceMotion: Bool
 
     private let frames = ["StrapHero0", "StrapHero1", "StrapHero2", "StrapHero3"]
-    @State private var index = 0
+    @ObservedObject private var motion = NoopMotionState.shared
 
     var body: some View {
-        TimelineView(.animation(minimumInterval: reduceMotion ? 3600 : 1.75, paused: reduceMotion)) { context in
-            let tick = Int(context.date.timeIntervalSinceReferenceDate / 1.75)
-            let frameName = currentFrameName(tick: tick)
-            Image(frameName)
-                .resizable()
-                .scaledToFit()
-                .transition(.opacity)
-                .id(frameName)
-                .animation(reduceMotion ? nil : .easeInOut(duration: 0.85), value: frameName)
+        // A paused TimelineView still keeps the render server busy, so the resting frame is a still image.
+        if motion.poseStill(reduceMotion) {
+            strapImage(currentFrameName(tick: 0))
+        } else {
+            TimelineView(.animation(minimumInterval: 1.75)) { context in
+                let tick = Int(context.date.timeIntervalSinceReferenceDate / 1.75)
+                strapImage(currentFrameName(tick: tick))
+            }
         }
+    }
+
+    private func strapImage(_ frameName: String) -> some View {
+        Image(frameName)
+            .resizable()
+            .scaledToFit()
+            .transition(.opacity)
+            .id(frameName)
+            .animation(motion.poseStill(reduceMotion) ? nil : .easeInOut(duration: 0.85), value: frameName)
     }
 
     private func currentFrameName(tick: Int) -> String {

@@ -157,8 +157,19 @@ fun HydrationScreen(viewModel: AppViewModel) {
         }
     }
 
-    val fraction = if (goalMl > 0) (totalMl / goalMl).toFloat() else 0f
+    val fraction = HydrationGoal.fraction(totalMl, goalMl).toFloat()
     val accent = hydrationAccent
+    // Water follows the body-measurement unit preference, matching the iOS HydrationView.
+    val volumeSystem = remember {
+        if (UnitPrefs.system(context) == UnitSystem.IMPERIAL) {
+            HydrationGoal.VolumeSystem.IMPERIAL
+        } else {
+            HydrationGoal.VolumeSystem.METRIC
+        }
+    }
+    val quickCaption = HydrationGoal.quickAmountsCaption(volumeSystem)
+    val spokenToday = HydrationGoal.spokenTotal(totalMl, volumeSystem)
+    val spokenGoal = HydrationGoal.spokenTotal(goalMl.toDouble(), volumeSystem)
 
     // #798 - the custom-amount entry. Logs any whole-ml amount the Sip/Cup/Bottle quick buttons don't
     // cover (a bespoke container), clamped to a sane 1..MAX_CUSTOM_ML, then routed through the SAME
@@ -166,6 +177,7 @@ fun HydrationScreen(viewModel: AppViewModel) {
     if (showCustom) {
         CustomAmountDialog(
             accent = accent,
+            system = volumeSystem,
             onDismiss = { showCustom = false },
             onConfirm = { ml ->
                 showCustom = false
@@ -237,7 +249,7 @@ fun HydrationScreen(viewModel: AppViewModel) {
                                 color = Color.White,
                             )
                             Text(
-                                String.format(Locale.US, "of %.1f L", goalMl / 1000.0),
+                                uiString(R.string.l10n_hydration_of_goal, HydrationGoal.formatTotal(goalMl.toDouble(), volumeSystem)),
                                 style = NoopType.subhead,
                                 color = Color.White.copy(alpha = 0.72f),
                             )
@@ -253,8 +265,7 @@ fun HydrationScreen(viewModel: AppViewModel) {
                         modifier = Modifier
                             .fillMaxWidth()
                             .semantics {
-                                contentDescription =
-                                    uiString(R.string.l10n_hydration_screen_kotlin_math_min_100_fraction_100_416d2889, kotlin.math.min(100, (fraction * 100).toInt()))
+                                contentDescription = uiString(R.string.l10n_hydration_spoken_of, spokenToday, spokenGoal)
                             },
                     )
                     Text(
@@ -304,7 +315,11 @@ fun HydrationScreen(viewModel: AppViewModel) {
         }
         item {
             Text(
-                uiString(R.string.l10n_hydration_screen_sip_hydrationgoal_sip_ml_ml_cup_287647f5, HydrationGoal.SIP_ML, HydrationGoal.CUP_ML, HydrationGoal.BOTTLE_ML),
+                if (volumeSystem == HydrationGoal.VolumeSystem.IMPERIAL) {
+                    quickCaption
+                } else {
+                    uiString(R.string.l10n_hydration_screen_sip_hydrationgoal_sip_ml_ml_cup_287647f5, HydrationGoal.SIP_ML, HydrationGoal.CUP_ML, HydrationGoal.BOTTLE_ML)
+                },
                 style = NoopType.footnote,
                 color = Palette.textTertiary,
             )
@@ -557,11 +572,25 @@ private fun weekdayInitial(dayKey: String): String =
 @Composable
 private fun CustomAmountDialog(
     accent: Color,
+    system: HydrationGoal.VolumeSystem,
     onDismiss: () -> Unit,
     onConfirm: (Int) -> Unit,
 ) {
     var text by remember { mutableStateOf("") }
-    val parsed = parseCustomHydrationMl(text)
+    val step = HydrationGoal.amountStep(system)
+    val range = HydrationGoal.amountRange(system)
+    val parsed = if (system == HydrationGoal.VolumeSystem.IMPERIAL) {
+        text.toDoubleOrNull()?.let { display ->
+            if (display < range.first || display > range.second) null
+            else HydrationGoal.millilitres(display, system).takeIf { it > 0 }
+        }
+    } else {
+        // Metric keeps the existing 1 ml floor. Step and range still bound the imperial sheet,
+        // and the metric dialog reads them so the same limits stay visible to the amount parser.
+        parseCustomHydrationMl(text)?.takeIf { ml ->
+            ml.toDouble() <= range.second && step > 0.0
+        }
+    }
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = Palette.surfaceOverlay,
@@ -582,7 +611,13 @@ private fun CustomAmountDialog(
                 OutlinedTextField(
                     value = text,
                     onValueChange = { new -> text = new.filter { it.isDigit() }.take(5) },
-                    label = { Text(uiString(R.string.l10n_hydration_screen_millilitres_ml_0fb0d2a4), style = NoopType.footnote) },
+                    label = {
+                        Text(
+                            if (system == HydrationGoal.VolumeSystem.IMPERIAL) uiString(R.string.l10n_hydration_fl_oz)
+                            else uiString(R.string.l10n_hydration_screen_millilitres_ml_0fb0d2a4),
+                            style = NoopType.footnote,
+                        )
+                    },
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     colors = OutlinedTextFieldDefaults.colors(
@@ -599,7 +634,11 @@ private fun CustomAmountDialog(
                     modifier = Modifier.fillMaxWidth(),
                 )
                 Text(
-                    uiString(R.string.l10n_hydration_screen_enter_any_amount_from_1_to_a85a639e, MAX_CUSTOM_ML),
+                    if (system == HydrationGoal.VolumeSystem.IMPERIAL) {
+                        uiString(R.string.l10n_hydration_enter_fl_oz, range.first.toInt(), range.second.toInt(), step.toInt())
+                    } else {
+                        uiString(R.string.l10n_hydration_screen_enter_any_amount_from_1_to_a85a639e, MAX_CUSTOM_ML)
+                    },
                     style = NoopType.footnote,
                     color = if (text.isNotEmpty() && parsed == null) Palette.statusWarning else Palette.textTertiary,
                 )

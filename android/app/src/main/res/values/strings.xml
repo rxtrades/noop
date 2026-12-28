@@ -2891,4 +2891,11 @@
     <string name="today_customize_live_session_availability">Appears today when Live Sessions is enabled in Settings or a session is active.</string>
     <string name="l10n_app_changelog_today_your_way_heart_rate_any_5e1308b3">Today your way, heart rate any app can read, and Italian</string>
     <string name="sleep_debt_from_whoop">From WHOOP</string>
+    <string name="l10n_devices_sync_ring_now">Sync ring now</string>
+    <string name="l10n_devices_sync_ring_body">Pauses the WHOOP, lets the ring drain, then switches back.</string>
+    <string name="l10n_devices_cancel_ring_sync">Cancel ring sync</string>
+    <string name="l10n_hydration_of_goal">of %1$s</string>
+    <string name="l10n_hydration_fl_oz">fl oz</string>
+    <string name="l10n_hydration_enter_fl_oz">Enter %1$d to %2$d fl oz, in steps of %3$d.</string>
+    <string name="l10n_hydration_spoken_of">%1$s of %2$s</string>
 </resources>

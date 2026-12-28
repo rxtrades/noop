@@ -336,16 +336,16 @@
     {
       "type": "platform_specific",
       "kind": "add-unpaired-function",
-      "identity": "kotlin\u0000android/app/src/main/java/com/noop/data/Entities.kt::equals/1#3",
-      "identity_sha256": "292175a2bc7495579c0f38118e9d6737c27f42bb15950c27bf1b9b78bcb6b394",
+      "identity": "kotlin\u0000android/app/src/main/java/com/noop/data/Entities.kt::equals/1#2",
+      "identity_sha256": "a8fa6321ee5c7016e79e6e52cfd1fb236cb27e1818994bc67e6c1087f8a3e8f4",
       "platform": "kotlin",
       "rationale": "Structural equals on EcgWaveformSampleEntity (#2847). A Kotlin data class holding a ByteArray needs hand-written equals/hashCode, because the generated ones compare array identity and break every round-trip assertion. Swift's EcgWaveformSample holds [UInt8], which is Equatable by value, so there is no Swift declaration to pair with; PpgWaveformSampleEntity carries the same pair."
     },
     {
       "type": "platform_specific",
       "kind": "add-unpaired-function",
-      "identity": "kotlin\u0000android/app/src/main/java/com/noop/data/Entities.kt::hashCode/0#3",
-      "identity_sha256": "71668ed9e85158b3476cca80c927596f6dec021e807f5a3fd1b3ac94284eb5f7",
+      "identity": "kotlin\u0000android/app/src/main/java/com/noop/data/Entities.kt::hashCode/0#2",
+      "identity_sha256": "44a42f970a35823d349c60910be4bc5c63ce955be723a2fe3dc69899a9fdbc11",
       "platform": "kotlin",
       "rationale": "Structural hashCode on EcgWaveformSampleEntity (#2847), written for the same reason as its equals: a ByteArray member makes the generated hashCode identity-based. Swift's [UInt8] hashes by value, so there is no Swift declaration to pair with."
     },
@@ -454,6 +454,54 @@
       "platform": "kotlin",
       "rationale": "Swift IntelligenceEngine.resolveDayOwner finds the archived rows sharing the active row's peripheralId inline in the excluded app layer, from the registry devices it is already handed (#2880); this disposition does not assert behavioral parity.",
       "twin_path": "Strand/Data/IntelligenceEngine.swift"
+    },
+    {
+      "type": "platform_specific",
+      "kind": "add-unpaired-constant",
+      "identity": "swift\u0000Packages/StrandAnalytics/Sources/StrandAnalytics/HydrationGoal.swift::imperialQuickAddFlOz",
+      "platform": "swift",
+      "rationale": "Twin of Kotlin HydrationGoal.IMPERIAL_QUICK_ADD_FL_OZ. The ledger inventories Kotlin const val only, and the Android copy is a val list, so the pair cannot be indexed.",
+      "identity_sha256": "27b6133cb9a7af3403e4e0495a53f87caed1e71490e858df1009b2b9a0404301"
+    },
+    {
+      "type": "platform_specific",
+      "kind": "add-unpaired-constant",
+      "identity": "swift\u0000Packages/StrandAnalytics/Sources/StrandAnalytics/SedentaryDetector.swift::sensitivityPresetsMinutes",
+      "platform": "swift",
+      "rationale": "Twin of Kotlin SedentaryDetector.SENSITIVITY_PRESETS_MINUTES. The ledger inventories Kotlin const val only, and the Android copy is a val list, so the pair cannot be indexed.",
+      "identity_sha256": "305eb1147666b5b50479ae2f869d9fd0251628a09c71fda65aa0c6a648ea2eb1"
+    },
+    {
+      "type": "platform_specific",
+      "kind": "add-unpaired-property",
+      "identity": "swift\u0000Packages/StrandAnalytics/Sources/StrandAnalytics/AnalyticsEngine.swift::stagingSparse@property#1",
+      "platform": "swift",
+      "rationale": "Twin of Kotlin DayResult.stagingSparse in AnalyticsModels.kt. The two properties share a name and role, but the ledger pairs properties only when the file stems match.",
+      "identity_sha256": "764c1da8d013762eb1ee395050cce2e8fd4937b6c7914c901eb4e73d1aa9fcbf"
+    },
+    {
+      "type": "platform_specific",
+      "kind": "add-unpaired-property",
+      "identity": "kotlin\u0000android/app/src/main/java/com/noop/analytics/AnalyticsModels.kt::stagingSparse@property#1",
+      "platform": "kotlin",
+      "rationale": "Twin of Swift DayResult.stagingSparse in AnalyticsEngine.swift. The two properties share a name and role, but the ledger pairs properties only when the file stems match.",
+      "identity_sha256": "44e78ae8102b61a19454abbcb5e08b75fc5611fdd3247ecf7605ebbfb8e651a7"
+    },
+    {
+      "type": "platform_specific",
+      "kind": "add-unpaired-function",
+      "identity": "kotlin\u0000android/app/src/main/java/com/noop/data/Entities.kt::equals/1#3",
+      "platform": "kotlin",
+      "rationale": "Structural equals on V18AuxSampleEntity. A Kotlin data class holding a ByteArray needs hand-written equals/hashCode, because the generated ones compare array identity. Swift stores the same bytes as a value type, so there is no Swift declaration to pair with.",
+      "identity_sha256": "292175a2bc7495579c0f38118e9d6737c27f42bb15950c27bf1b9b78bcb6b394"
+    },
+    {
+      "type": "platform_specific",
+      "kind": "add-unpaired-function",
+      "identity": "kotlin\u0000android/app/src/main/java/com/noop/data/Entities.kt::hashCode/0#3",
+      "platform": "kotlin",
+      "rationale": "Structural hashCode on V18AuxSampleEntity, written for the same reason as its equals: a ByteArray member makes the generated hashCode identity-based. Swift hashes the same bytes by value, so there is no Swift declaration to pair with.",
+      "identity_sha256": "71668ed9e85158b3476cca80c927596f6dec021e807f5a3fd1b3ac94284eb5f7"
     }
   ]
 }

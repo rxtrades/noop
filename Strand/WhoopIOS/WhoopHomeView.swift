@@ -451,7 +451,7 @@ struct WhoopHomeView: View {
                 icon: "battery.25",
                 tint: WhoopIOSDesign.recoveryRed,
                 title: String(localized: "Low Battery"),
-                detail: String(localized: "\(pct)% — charge before bed")
+                detail: String(localized: "\(pct)% · charge before bed")
             )
         } else if src.kind == .none, selectedDayOffset == 0, repo.days.isEmpty {
             Button { router.openDevices() } label: {

@@ -15,6 +15,7 @@ struct FoodScanView: View {
     @EnvironmentObject private var repo: Repository
     @ObservedObject private var food = FoodLogController.shared
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @ObservedObject private var motion = NoopMotionState.shared
     @Environment(\.colorScheme) private var colorScheme
     @AppStorage(FoodSettingsKeys.mealCarbThreshold) private var carbThreshold = FoodSettingsKeys.mealCarbThresholdDefault
 
@@ -75,17 +76,12 @@ struct FoodScanView: View {
         let d = min(size.width, size.height) * 0.9
         // Driven by a timeline (not a repeatForever animation) so the ring can never drift with layout.
         return ZStack {
-            TimelineView(.animation(minimumInterval: 1 / 60, paused: reduceMotion)) { ctx in
-                let t = ctx.date.timeIntervalSinceReferenceDate
-                ZStack {
-                    ForEach(0..<2, id: \.self) { i in
-                        let phase = reduceMotion ? 0.55 : ((t / 1.6) + Double(i) * 0.5).truncatingRemainder(dividingBy: 1)
-                        Circle()
-                            .stroke(Color.white.opacity(0.85), lineWidth: 2)
-                            .frame(width: d, height: d)
-                            .scaleEffect(0.15 + phase * 1.0)
-                            .opacity(reduceMotion ? 0.6 : 0.9 * (1 - phase))
-                    }
+            // Draw the resting rings with no timeline. A paused clock still costs the render server.
+            if motion.poseStill(reduceMotion) {
+                scanRings(diameter: d, time: 0, still: true)
+            } else {
+                TimelineView(.animation(minimumInterval: 1 / 60)) { ctx in
+                    scanRings(diameter: d, time: ctx.date.timeIntervalSinceReferenceDate, still: false)
                 }
             }
             Text("Finding foods…")
@@ -96,6 +92,19 @@ struct FoodScanView: View {
         }
         .frame(width: size.width, height: size.height)
         .accessibilityLabel("Finding foods in the photo")
+    }
+
+    private func scanRings(diameter: CGFloat, time: TimeInterval, still: Bool) -> some View {
+        ZStack {
+            ForEach(0..<2, id: \.self) { i in
+                let phase = still ? 0.55 : ((time / 1.6) + Double(i) * 0.5).truncatingRemainder(dividingBy: 1)
+                Circle()
+                    .stroke(Color.white.opacity(0.85), lineWidth: 2)
+                    .frame(width: diameter, height: diameter)
+                    .scaleEffect(0.15 + phase * 1.0)
+                    .opacity(still ? 0.6 : 0.9 * (1 - phase))
+            }
+        }
     }
 
     /// Maps a normalized image point (origin top-left) to the aspect-filled frame.

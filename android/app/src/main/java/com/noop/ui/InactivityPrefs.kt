@@ -38,6 +38,7 @@ object InactivityPrefs {
     const val LAST_BUZZED_BOUT_START = "inactivity.lastBuzzedBoutStart"
     const val LAST_BUZZED_BOUT_END = "inactivity.lastBuzzedBoutEnd"
     const val LAST_PROCESSED_GRAVITY_TS = "inactivity.lastProcessedGravityTs"
+    const val LAST_PHONE_MOVEMENT_AT = "inactivity.lastPhoneMovementAt"
 
     // Defaults (match SedentaryDetector / the PR #419 numbers).
     const val DEFAULT_THRESHOLD_MIN = SedentaryDetector.DEFAULT_THRESHOLD_MINUTES   // 45
@@ -92,6 +93,7 @@ object InactivityPrefs {
         lastBuzzAt = getLong(ctx, LAST_BUZZ_AT, 0L),
         lastBuzzedBoutStart = getLong(ctx, LAST_BUZZED_BOUT_START, 0L),
         lastBuzzedBoutEnd = getLong(ctx, LAST_BUZZED_BOUT_END, 0L),
+        lastPhoneMovementAt = getLong(ctx, LAST_PHONE_MOVEMENT_AT, 0L),
     )
 
     /** Persist the engine's `nextState` so a process/service restart can't re-buzz a replayed window. */
@@ -100,6 +102,7 @@ object InactivityPrefs {
         setLong(ctx, LAST_BUZZ_AT, s.lastBuzzAt)
         setLong(ctx, LAST_BUZZED_BOUT_START, s.lastBuzzedBoutStart)
         setLong(ctx, LAST_BUZZED_BOUT_END, s.lastBuzzedBoutEnd)
+        setLong(ctx, LAST_PHONE_MOVEMENT_AT, s.lastPhoneMovementAt)
     }
 
     /** Local tz offset (seconds east of UTC) at [epochSec] — the engine evaluates active/quiet hours

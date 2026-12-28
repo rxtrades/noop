@@ -87,4 +87,58 @@ class HydrationGoalTest {
         assertEquals(237, HydrationGoal.CUP_ML)
         assertEquals(500, HydrationGoal.BOTTLE_ML)
     }
+
+    // ── Imperial volume display (goldens from HydrationGoalTests.swift) ─────────
+
+    @Test fun fluid_ounce_factor_and_round_trip() {
+        assertEquals(29.5735295625, HydrationGoal.MILLILITRES_PER_US_FLUID_OUNCE, 0.0)
+        assertEquals(237, HydrationGoal.millilitres(fromFluidOunces = 8.0))
+        assertEquals(HydrationGoal.CUP_ML, HydrationGoal.millilitres(fromFluidOunces = 8.0))
+        assertEquals("8 fl oz", HydrationGoal.formatAmount(237.0, HydrationGoal.VolumeSystem.IMPERIAL))
+        for (oz in listOf(1, 4, 8, 12, 16, 20, 32, 64)) {
+            val ml = HydrationGoal.millilitres(fromFluidOunces = oz.toDouble())
+            assertEquals("$oz fl oz", HydrationGoal.formatAmount(ml.toDouble(), HydrationGoal.VolumeSystem.IMPERIAL))
+            assertEquals(ml, HydrationGoal.millilitres(oz.toDouble(), HydrationGoal.VolumeSystem.IMPERIAL))
+        }
+    }
+
+    @Test fun metric_format_unchanged() {
+        assertEquals("250 ml", HydrationGoal.formatAmount(250.0, HydrationGoal.VolumeSystem.METRIC))
+        assertEquals("1.2 L", HydrationGoal.formatTotal(1200.0, HydrationGoal.VolumeSystem.METRIC))
+        assertEquals("1.2 / 3.2 L", HydrationGoal.cardValueString(1200.0, 3200))
+        assertEquals("1.2 / 3.2 L", HydrationGoal.cardValueString(1200.0, 3200, HydrationGoal.VolumeSystem.METRIC))
+        assertEquals("250 millilitres", HydrationGoal.spokenAmount(250.0, HydrationGoal.VolumeSystem.METRIC))
+        assertEquals("1.2 litres", HydrationGoal.spokenTotal(1200.0, HydrationGoal.VolumeSystem.METRIC))
+    }
+
+    @Test fun imperial_card_and_totals() {
+        assertEquals("41 / 108 fl oz", HydrationGoal.cardValueString(1200.0, 3200, HydrationGoal.VolumeSystem.IMPERIAL))
+        assertEquals("8 / 125 fl oz", HydrationGoal.cardValueString(237.0, 3700, HydrationGoal.VolumeSystem.IMPERIAL))
+        assertEquals("8 fl oz", HydrationGoal.formatTotal(237.0, HydrationGoal.VolumeSystem.IMPERIAL))
+        assertEquals("8 fluid ounces", HydrationGoal.spokenAmount(237.0, HydrationGoal.VolumeSystem.IMPERIAL))
+        assertEquals("8 fl oz", HydrationGoal.formatAmount(250.0, HydrationGoal.VolumeSystem.IMPERIAL))
+        assertEquals("130 fl oz", HydrationGoal.formatTotal(3850.0, HydrationGoal.VolumeSystem.IMPERIAL))
+    }
+
+    @Test fun imperial_quick_add_presets() {
+        assertEquals(listOf(8, 12, 16, 20), HydrationGoal.IMPERIAL_QUICK_ADD_FL_OZ)
+        val chips = HydrationGoal.quickAmounts(HydrationGoal.VolumeSystem.IMPERIAL)
+        assertEquals(listOf("8 fl oz", "12 fl oz", "16 fl oz", "20 fl oz"), chips.map { it.title })
+        assertEquals(listOf(237, 355, 473, 591), chips.map { it.ml })
+        assertEquals("8 fl oz · 12 fl oz · 16 fl oz · 20 fl oz", HydrationGoal.quickAmountsCaption(HydrationGoal.VolumeSystem.IMPERIAL))
+        val metric = HydrationGoal.quickAmounts(HydrationGoal.VolumeSystem.METRIC)
+        assertEquals(listOf("Sip", "Cup", "Bottle"), metric.map { it.title })
+        assertEquals(listOf(30, 237, 500), metric.map { it.ml })
+        assertEquals("Sip 30 ml · Cup 237 ml · Bottle 500 ml", HydrationGoal.quickAmountsCaption(HydrationGoal.VolumeSystem.METRIC))
+    }
+
+    @Test fun amount_sheet_step_and_range() {
+        assertEquals(10.0, HydrationGoal.amountStep(HydrationGoal.VolumeSystem.METRIC), 0.0)
+        assertEquals(1.0, HydrationGoal.amountStep(HydrationGoal.VolumeSystem.IMPERIAL), 0.0)
+        assertEquals(10.0 to 3000.0, HydrationGoal.amountRange(HydrationGoal.VolumeSystem.METRIC))
+        assertEquals(1.0 to 100.0, HydrationGoal.amountRange(HydrationGoal.VolumeSystem.IMPERIAL))
+        val goal = HydrationGoal.dailyGoalMl("male", null)
+        assertEquals("125 fl oz", HydrationGoal.formatTotal(goal.toDouble(), HydrationGoal.VolumeSystem.IMPERIAL))
+        assertEquals("3.7 L", HydrationGoal.formatTotal(goal.toDouble(), HydrationGoal.VolumeSystem.METRIC))
+    }
 }

@@ -4533,9 +4533,10 @@ private fun dashboardCardValue(
         DashboardCard.HYDRATION ->
             // "<total> / <goal> L" in litres to 1 dp, e.g. "1.2 / 3.2 L". Always shows a value (a fresh
             // day reads "0.0 / 3.2 L"), since the goal is always derivable from the profile.
-            String.format(
-                Locale.getDefault(), "%.1f / %.1f L",
-                hydrationTotalMl / 1000.0, hydrationGoalMl / 1000.0,
+            HydrationGoal.cardValueString(
+                hydrationTotalMl,
+                hydrationGoalMl,
+                HydrationGoal.VolumeSystem.METRIC,
             )
         DashboardCard.COUPLED ->
             // A tap-through row with no metric value of its own, the row shows just the chevron. An empty

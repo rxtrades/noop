@@ -2830,4 +2830,11 @@
     <string name="today_customize_live_session_availability">Compare oggi se le sessioni in diretta sono attivate nelle Impostazioni o una sessione è attiva.</string>
     <string name="l10n_app_changelog_today_your_way_heart_rate_any_5e1308b3">Oggi a modo tuo, frequenza cardiaca leggibile da ogni app e l\'italiano</string>
     <string name="sleep_debt_from_whoop">Da WHOOP</string>
+    <string name="l10n_devices_sync_ring_now">Sincronizza l anello ora</string>
+    <string name="l10n_devices_sync_ring_body">Mette in pausa il WHOOP, lascia scaricare l anello e poi torna indietro.</string>
+    <string name="l10n_devices_cancel_ring_sync">Annulla la sincronizzazione dell anello</string>
+    <string name="l10n_hydration_of_goal">di %1$s</string>
+    <string name="l10n_hydration_fl_oz">once fluide</string>
+    <string name="l10n_hydration_enter_fl_oz">Inserisci da %1$d a %2$d fl oz, a passi di %3$d.</string>
+    <string name="l10n_hydration_spoken_of">%1$s di %2$s</string>
 </resources>

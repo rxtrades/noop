@@ -9,6 +9,9 @@ struct WhoopFloatingTabBar: View {
     var onReselect: (Int) -> Void
     var onFAB: () -> Void
 
+    @ObservedObject private var motion = NoopMotionState.shared
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
     private struct Item: Identifiable {
         let id: Int
         let tag: Int
@@ -48,7 +51,7 @@ struct WhoopFloatingTabBar: View {
         .padding(.horizontal, 16)
         .padding(.bottom, 8)
         .onAppear {
-            guard !ProcessInfo.processInfo.isLowPowerModeEnabled else { return }
+            guard !motion.poseStill(reduceMotion) else { return }
             withAnimation(.easeInOut(duration: 2.2).repeatForever(autoreverses: true)) {
                 fabPulse = true
             }

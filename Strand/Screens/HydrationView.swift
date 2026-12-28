@@ -51,6 +51,10 @@ struct HydrationView: View {
     private var goalML: Int { repo.hydrationGoalML(profileSex: profile.sex) }
     private var fraction: Double { HydrationGoal.fraction(totalML: totalML, goalML: goalML) }
     private var percent: Int { min(100, Int((fraction * 100).rounded(.towardZero))) }
+    private var goalTotalText: String { HydrationGoal.formatTotal(ml: Double(goalML), system: volumeSystem) }
+    private var spokenToday: String { HydrationGoal.spokenTotal(ml: totalML, system: volumeSystem) }
+    private var spokenGoal: String { HydrationGoal.spokenTotal(ml: Double(goalML), system: volumeSystem) }
+    private func spokenBar(_ ml: Double) -> String { HydrationGoal.spokenTotal(ml: ml, system: volumeSystem) }
 
     var body: some View {
         ScreenScaffold(title: "Hydration",
@@ -118,7 +122,7 @@ struct HydrationView: View {
                                     font: StrandFont.rounded(40, weight: .bold),
                                     color: StrandPalette.textPrimary)
                             .shadow(color: .black.opacity(0.5), radius: 6, y: 1)
-                        Text("of \(HydrationGoal.formatTotal(ml: Double(goalML), system: volumeSystem))")
+                        Text("of \(goalTotalText)")
                             .font(StrandFont.subhead)
                             .foregroundStyle(StrandPalette.textSecondary)
                     }
@@ -126,7 +130,7 @@ struct HydrationView: View {
                 }
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel("Hydration today")
-                .accessibilityValue("\(HydrationGoal.spokenTotal(ml: totalML, system: volumeSystem)) of \(HydrationGoal.spokenTotal(ml: Double(goalML), system: volumeSystem))")
+                .accessibilityValue("\(spokenToday) of \(spokenGoal)")
 
                 Text("\(percent)% of today's goal")
                     .font(StrandFont.footnote)
@@ -347,7 +351,7 @@ struct HydrationView: View {
                     }
                     .frame(maxWidth: .infinity)
                     .accessibilityElement(children: .ignore)
-                    .accessibilityLabel("\(weekdayInitial(bar.day)): \(HydrationGoal.spokenTotal(ml: bar.value, system: volumeSystem))")
+                    .accessibilityLabel("\(weekdayInitial(bar.day)): \(spokenBar(bar.value))")
                 }
             }
         }

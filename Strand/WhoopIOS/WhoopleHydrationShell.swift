@@ -36,6 +36,7 @@ struct WhoopleHydrationShell: View {
     }
 
     private var fraction: Double { HydrationGoal.fraction(totalML: displayTotalML, goalML: goalML) }
+    private var goalTotalText: String { HydrationGoal.formatTotal(ml: Double(goalML), system: volumeSystem) }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -92,7 +93,7 @@ struct WhoopleHydrationShell: View {
                         lineWidth: 3.5,
                         onHeroGlass: true
                     )
-                    Text("of \(HydrationGoal.formatTotal(ml: Double(goalML), system: volumeSystem))")
+                    Text("of \(goalTotalText)")
                         .font(WhoopType.caption(12))
                         .foregroundStyle(WhoopleRestylePalette.secondaryText(colorScheme))
                     Text("\(Int((fraction * 100).rounded()))% of today's goal")

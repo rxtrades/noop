@@ -2832,4 +2832,11 @@
     <string name="today_customize_live_session_availability">在设置中启用Live Sessions 实时记录或有正在进行的训练时，今天会显示此部分。</string>
     <string name="l10n_app_changelog_today_your_way_heart_rate_any_5e1308b3">自定义「今天」页面、任何应用都能读取的心率，以及意大利语</string>
     <string name="sleep_debt_from_whoop">来自 WHOOP</string>
+    <string name="l10n_devices_sync_ring_now">立即同步戒指</string>
+    <string name="l10n_devices_sync_ring_body">暂停 WHOOP，让戒指导出记录，然后切回。</string>
+    <string name="l10n_devices_cancel_ring_sync">取消戒指同步</string>
+    <string name="l10n_hydration_of_goal">共 %1$s</string>
+    <string name="l10n_hydration_fl_oz">液量盎司</string>
+    <string name="l10n_hydration_enter_fl_oz">请输入 %1$d 到 %2$d 液量盎司，步进 %3$d。</string>
+    <string name="l10n_hydration_spoken_of">%1$s，目标 %2$s</string>
 </resources>

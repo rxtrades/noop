@@ -55,11 +55,28 @@ data class SedentaryState(
     val lastBuzzedBoutStart: Long = 0L,
     /** End of the last buzzed bout (0 = none). */
     val lastBuzzedBoutEnd: Long = 0L,
+    /**
+     * Unix-seconds of the last time the phone step counter showed walking (0 = never).
+     * A seated bout can only count from this instant. Twin of Swift `lastPhoneMovementAt`.
+     */
+    val lastPhoneMovementAt: Long = 0L,
 ) {
     companion object {
         /** A cold-start state (never processed, never buzzed). */
         val INITIAL = SedentaryState()
     }
+}
+
+/** Why the engine stayed quiet. Diagnostic only. Twin of Swift `SedentarySuppression`. */
+enum class SedentarySuppression {
+    DISABLED,
+    NO_NEW_DATA,
+    STALE_DATA,
+    NO_QUALIFYING_BOUT,
+    BOUT_NOT_CURRENT,
+    GATED,
+    PHONE_MOVEMENT,
+    COOLDOWN,
 }
 
 /**
@@ -75,6 +92,8 @@ data class SedentaryDecision(
     val bout: InactivityPeriod?,
     /** The state to persist for the next offload (always advance [SedentaryState.lastProcessedGravityTs]). */
     val nextState: SedentaryState,
+    /** Why nothing fired (null when [shouldBuzz]). Twin of Swift `suppression`. */
+    val suppression: SedentarySuppression? = null,
 )
 
 /**
@@ -117,6 +136,16 @@ data class SedentaryConfig(
     // Only-when-worn gate (reused from NotifPrefs).
     /** Require the strap to be worn (NotifPrefs.WORN, default ON). */
     val onlyWhenWorn: Boolean = true,
+    /** Newest strap sample must be at most this old (s). Twin of Swift `maxDataAgeS`. */
+    val maxDataAgeS: Int = SedentaryDetector.DEFAULT_MAX_DATA_AGE_S,
+    /** A data hole longer than this (s) ends the bout. Twin of Swift `maxCoverageGapS`. */
+    val maxCoverageGapS: Int = SedentaryDetector.DEFAULT_MAX_COVERAGE_GAP_S,
+    /** Short-window motion that ends a bout. Twin of Swift `burstWindowSeconds`. */
+    val burstWindowSeconds: Double = SedentaryDetector.DEFAULT_BURST_WINDOW_S,
+    /** Burst motion level (g). Twin of Swift `burstThresholdG`. */
+    val burstThresholdG: Double = SedentaryDetector.DEFAULT_BURST_THRESHOLD_G,
+    /** Phone steps that mean the user is up. Twin of Swift `phoneStepVetoSteps`. */
+    val phoneStepVetoSteps: Int = SedentaryDetector.DEFAULT_PHONE_STEP_VETO_STEPS,
 )
 
 object SedentaryDetector {
@@ -133,6 +162,19 @@ object SedentaryDetector {
     /** Break a sedentary bout when the inter-record time gap exceeds this (seconds). Also the freshness
      *  tolerance the live path uses to decide a bout is still "current". */
     const val MAX_GAP_S: Long = 20 * 60
+
+    /** Newest strap sample must be this fresh (s). Twin of Swift `defaultMaxDataAgeS`. */
+    const val DEFAULT_MAX_DATA_AGE_S: Int = 25 * 60
+    /** A hole longer than this is missing data, not stillness. Twin of Swift `defaultMaxCoverageGapS`. */
+    const val DEFAULT_MAX_COVERAGE_GAP_S: Int = 5 * 60
+    /** Short smoothing window that ends a bout on a walking burst. Twin of Swift `defaultBurstWindowS`. */
+    const val DEFAULT_BURST_WINDOW_S: Double = 60.0
+    /** Burst level (g). Twin of Swift `defaultBurstThresholdG`. */
+    const val DEFAULT_BURST_THRESHOLD_G: Double = 0.25
+    /** Phone steps that veto the alert. Twin of Swift `defaultPhoneStepVetoSteps`. */
+    const val DEFAULT_PHONE_STEP_VETO_STEPS: Int = 40
+    /** Sensitivity presets (minutes). Twin of Swift `sensitivityPresetsMinutes`. */
+    val SENSITIVITY_PRESETS_MINUTES: List<Int> = listOf(30, 45, 60, 90)
 
     /** Default minimum sedentary-bout length (minutes) — InactivityPrefs threshold default. */
     const val DEFAULT_THRESHOLD_MINUTES: Int = 45
@@ -155,16 +197,21 @@ object SedentaryDetector {
      * — the user hasn't walked around — for ≥ [minMinutes]. Typing and the occasional reach stay below
      * the threshold and keep the bout alive; sustained walking ends it, as does a data gap > [MAX_GAP_S].
      */
+    /** Twin of Swift `SedentaryDetector.detectSedentaryBouts`. */
     fun detectSedentaryBouts(
         gravity: List<GravitySample>,
         moveThresholdG: Double = DEFAULT_MOVE_THRESHOLD_G,
         minMinutes: Int = DEFAULT_MIN_MINUTES,
         smoothWindowSeconds: Double = DEFAULT_SMOOTH_WINDOW_S,
+        maxGapSeconds: Long = MAX_GAP_S,
+        burstWindowSeconds: Double? = null,
+        burstThresholdG: Double = DEFAULT_BURST_THRESHOLD_G,
     ): List<InactivityPeriod> {
         val rows = gravity.sortedBy { it.ts }
         if (rows.size < 2) return emptyList()
         val motion = WorkoutDetector.activitySeries(rows)
         val smoothed = WorkoutDetector.smoothedIntensity(motion, smoothWindowSeconds)
+        val burst = burstWindowSeconds?.let { WorkoutDetector.smoothedIntensity(motion, it) }
         val ts = motion.map { it.ts }
         val n = ts.size
         val minS = minMinutes * 60L
@@ -180,8 +227,9 @@ object SedentaryDetector {
             runStart = -1
         }
         for (i in 0 until n) {
-            if (i > 0 && ts[i] - ts[i - 1] > MAX_GAP_S) closeRun(i - 1) // data gap ends the run
-            if (smoothed[i] > moveThresholdG) {
+            if (i > 0 && ts[i] - ts[i - 1] > maxGapSeconds) closeRun(i - 1) // data gap ends the run
+            val walkingBurst = burst != null && burst[i] > burstThresholdG
+            if (smoothed[i] > moveThresholdG || walkingBurst) {
                 closeRun(i - 1) // walking-level motion ends the sedentary run
             } else if (runStart < 0) {
                 runStart = i
@@ -238,6 +286,7 @@ object SedentaryDetector {
      *   6. Re-nudge a continuing bout on the user's cadence; alert a distinct new bout (one that starts
      *      after the last buzzed bout's end, separated by movement) on its own crossing.
      */
+    /** Twin of Swift `SedentaryDetector.evaluate`. */
     fun evaluate(
         gravity: List<GravitySample>,
         state: SedentaryState,
@@ -245,35 +294,69 @@ object SedentaryDetector {
         worn: Boolean,
         nowSec: Long,
         tzOffsetSec: Long,
+        recentPhoneSteps: Int? = null,
     ): SedentaryDecision {
-        fun noBuzz(next: SedentaryState, bout: InactivityPeriod? = null) =
-            SedentaryDecision(shouldBuzz = false, buzzLoops = config.buzzLoops, bout = bout, nextState = next)
+        /** Twin of Swift `SedentaryDetector.noBuzz`. */
+        fun noBuzz(next: SedentaryState, why: SedentarySuppression, bout: InactivityPeriod? = null) =
+            SedentaryDecision(
+                shouldBuzz = false,
+                buzzLoops = config.buzzLoops,
+                bout = bout,
+                nextState = next,
+                suppression = why,
+            )
 
-        if (!config.enabled) return noBuzz(state)
+        if (!config.enabled) return noBuzz(state, SedentarySuppression.DISABLED)
 
-        val newest = gravity.maxOfOrNull { it.ts } ?: return noBuzz(state)
+        val newest = gravity.maxOfOrNull { it.ts }
+            ?: return noBuzz(state, SedentarySuppression.NO_NEW_DATA)
 
         // Only act when this offload brought new gravity (a replayed / no-new-rows sync can't fire).
-        if (newest <= state.lastProcessedGravityTs) return noBuzz(state)
+        if (newest <= state.lastProcessedGravityTs) return noBuzz(state, SedentarySuppression.NO_NEW_DATA)
         var next = state.copy(lastProcessedGravityTs = newest)
 
-        val bout = detectSedentaryBouts(
+        // Phone saw walking: not seated. Remember when, so the same still-wrist bout cannot fire next time.
+        if (recentPhoneSteps != null && recentPhoneSteps >= config.phoneStepVetoSteps) {
+            next = next.copy(lastPhoneMovementAt = nowSec)
+            return noBuzz(next, SedentarySuppression.PHONE_MOVEMENT)
+        }
+
+        // Stale data says nothing about now.
+        if (nowSec - newest > config.maxDataAgeS) return noBuzz(next, SedentarySuppression.STALE_DATA)
+
+        val bouts = detectSedentaryBouts(
             gravity,
             moveThresholdG = config.moveThresholdG,
-            minMinutes = config.thresholdMinutes,
+            minMinutes = 1,
             smoothWindowSeconds = config.smoothWindowSeconds,
-        ).maxByOrNull { it.end } ?: return noBuzz(next)
+            maxGapSeconds = config.maxCoverageGapS.toLong(),
+            burstWindowSeconds = config.burstWindowSeconds,
+            burstThresholdG = config.burstThresholdG,
+        )
+        val latest = bouts.maxByOrNull { it.end }
+            ?: return noBuzz(next, SedentarySuppression.NO_QUALIFYING_BOUT)
 
         // The bout must be current — its end near the newest sample (the user is still seated).
-        if (newest - bout.end > MAX_GAP_S) return noBuzz(next, bout)
-        if (!mayBuzz(config, worn, bout.end, tzOffsetSec)) return noBuzz(next, bout)
+        if (newest - latest.end > MAX_GAP_S) {
+            return noBuzz(next, SedentarySuppression.BOUT_NOT_CURRENT, latest)
+        }
+
+        // Count the stretch only from the last phone-confirmed walk, then apply the user's threshold.
+        val effStart = maxOf(latest.start, state.lastPhoneMovementAt)
+        if (latest.end - effStart < config.thresholdMinutes * 60L) {
+            return noBuzz(next, SedentarySuppression.NO_QUALIFYING_BOUT, latest)
+        }
+        val bout = InactivityPeriod(effStart, latest.end, (latest.end - effStart).toDouble())
+
+        if (!mayBuzz(config, worn, bout.end, tzOffsetSec) || !mayBuzz(config, worn, nowSec, tzOffsetSec)) {
+            return noBuzz(next, SedentarySuppression.GATED, bout)
+        }
 
         val reNudgeS = config.reNudgeMinutes * 60L
-        // Continues the last buzzed bout → re-nudge on cadence; a distinct new bout (which starts after
-        // the last buzzed bout's end, separated by movement) alerts on its own crossing.
+        // Continues the last buzzed bout → re-nudge on cadence; a distinct new bout alerts on its own crossing.
         val continues = bout.start <= state.lastBuzzedBoutEnd
         val shouldBuzz = state.lastBuzzAt == 0L || !continues || (nowSec - state.lastBuzzAt >= reNudgeS)
-        if (!shouldBuzz) return noBuzz(next, bout)
+        if (!shouldBuzz) return noBuzz(next, SedentarySuppression.COOLDOWN, bout)
 
         next = next.copy(
             lastBuzzAt = nowSec,

@@ -629,6 +629,8 @@ struct WhoopDeviceSettingsView: View {
 private struct ChargingMeterGlow: View {
     var height: CGFloat
     @State private var phase = false
+    @ObservedObject private var motion = NoopMotionState.shared
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     var body: some View {
         Capsule()
             .fill(
@@ -644,6 +646,7 @@ private struct ChargingMeterGlow: View {
             )
             .frame(width: 12, height: height)
             .onAppear {
+                guard !motion.poseStill(reduceMotion) else { phase = true; return }
                 withAnimation(.easeInOut(duration: 1.05).repeatForever(autoreverses: true)) {
                     phase = true
                 }
