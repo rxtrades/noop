@@ -38,7 +38,7 @@ struct WhoopleApexTodayView: View {
         .scrollIndicators(.hidden)
         .whoopleApexScreen()
         .foodCapture(source: $captureSource) { _ in }
-        .task { await day.reload(repo: repo, food: food) }
+        .whoopleApexReloadDay(day, repo: repo, food: food)
         .refreshable { await repo.refresh(); await day.reload(repo: repo, food: food) }
         .sheet(isPresented: $showSettings) {
             NavigationStack { WhoopSettingsHubView(showsClose: true, onClose: { showSettings = false }) }
@@ -46,6 +46,7 @@ struct WhoopleApexTodayView: View {
         }
         .sheet(isPresented: $showShare) {
             WhoopleApexShareCardView(inputs: q, onClose: { showShare = false })
+                .whoopleApexSheetChrome()
         }
         .sheet(isPresented: $showWhatMatters) {
             WhoopleApexWhatMattersView(
@@ -56,12 +57,15 @@ struct WhoopleApexTodayView: View {
                     seeWhy = question
                 }
             )
+            .whoopleApexSheetChrome()
         }
         .sheet(item: $seeWhy) { question in
             WhoopleApexQuestionHost(question: question, inputs: q, glucose: day.glucoseMgdl, onClose: { seeWhy = nil })
+                .whoopleApexSheetChrome()
         }
         .sheet(isPresented: $showEveningGlucose) {
             WhoopleApexEveningGlucoseModal(inputs: q, glucose: day.glucoseMgdl, onClose: { showEveningGlucose = false })
+                .whoopleApexSheetChrome()
         }
     }
 

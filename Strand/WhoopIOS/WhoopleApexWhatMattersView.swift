@@ -11,6 +11,7 @@ enum WhoopleApexQuestion: String, Identifiable {
 
 /// Screen 2: What Matters Today action sheet.
 struct WhoopleApexWhatMattersView: View {
+    @Environment(\.colorScheme) private var scheme
     var inputs: WhoopleTwentyQuestions.Inputs
     var onClose: () -> Void
     var onSeeWhy: (WhoopleApexQuestion) -> Void
@@ -23,14 +24,7 @@ struct WhoopleApexWhatMattersView: View {
         WhoopleApexModalShell(showsDial: false, onClose: onClose) {
             VStack(alignment: .leading, spacing: 14) {
                 HStack {
-                    Button(action: onClose) {
-                        Image(systemName: "xmark")
-                            .font(.system(size: 14, weight: .semibold))
-                            .foregroundStyle(WhoopleApexTheme.ink)
-                            .frame(width: 38, height: 38)
-                            .background(Circle().fill(Color.white).overlay(Circle().stroke(WhoopleApexTheme.hairline)))
-                    }
-                    .buttonStyle(.plain)
+                    WhoopleApexCloseButton(action: onClose)
                     Spacer()
                     Text("4 actions · \(dateLabel)")
                         .font(.system(size: 13, weight: .semibold))
@@ -73,6 +67,8 @@ struct WhoopleApexWhatMattersView: View {
             }
             .padding(.horizontal, 20)
         }
+        .background(WhoopleApexTheme.background(scheme).ignoresSafeArea())
+        .presentationBackground(WhoopleApexTheme.background(scheme))
     }
 
     private func actionCard(
@@ -90,10 +86,10 @@ struct WhoopleApexWhatMattersView: View {
                 VStack(alignment: .leading, spacing: 6) {
                     Text(title)
                         .font(.system(size: 16, weight: .bold))
-                        .foregroundStyle(WhoopleApexTheme.ink)
+                        .foregroundStyle(WhoopleApexTheme.primary(scheme))
                     Text(why)
                         .font(.system(size: 12.8))
-                        .foregroundStyle(Color(hex: "#73716B"))
+                        .foregroundStyle(WhoopleApexTheme.secondary(scheme))
                     HStack(spacing: 8) {
                         Button("Remind me", action: remind).buttonStyle(WhoopleApexBlackPill())
                         Button("See why", action: whyTap).buttonStyle(WhoopleApexGreyPill())

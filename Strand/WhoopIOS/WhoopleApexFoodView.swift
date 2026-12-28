@@ -83,12 +83,29 @@ struct WhoopleApexFoodView: View {
         .navigationDestination(item: $openedMeal) { MealDetailView(mealID: $0) }
         .sheet(isPresented: $showLunchQuestion) {
             WhoopleApexQuestionHost(question: .lunchGlucose, inputs: day.questions, glucose: day.glucoseMgdl, onClose: { showLunchQuestion = false })
+                .whoopleApexSheetChrome()
         }
         .sheet(isPresented: $showManual, onDismiss: saveManualMeal) {
             FoodAdjustView(items: $manualItems, table: food.table)
         }
-        .task { await day.reload(repo: repo, food: food) }
+        .whoopleApexReloadDay(day, repo: repo, food: food)
         .onAppear { food.reload() }
+    }
+
+    private var underLimit: Bool { WhoopleFoodFormat.underSugarLimit(consumed: totals.sugar) }
+
+    private var underLimitInk: Color {
+        if underLimit {
+            return scheme == .dark ? Color(hex: "#4ADE80") : Color(hex: "#15803D")
+        }
+        return WhoopleApexTheme.coral
+    }
+
+    private var underLimitFill: Color {
+        if underLimit {
+            return scheme == .dark ? Color(hex: "#30D158").opacity(0.18) : WhoopleApexTheme.successSoft
+        }
+        return scheme == .dark ? WhoopleApexTheme.coral.opacity(0.22) : Color(hex: "#FDECEC")
     }
 
     private func saveManualMeal() {
@@ -110,10 +127,10 @@ struct WhoopleApexFoodView: View {
                     Spacer()
                     Text(WhoopleFoodFormat.underSugarLimit(consumed: totals.sugar) ? "Under limit" : "Over limit")
                         .font(.system(size: 12, weight: .bold))
-                        .foregroundStyle(WhoopleFoodFormat.underSugarLimit(consumed: totals.sugar) ? Color(hex: "#15803D") : WhoopleApexTheme.coral)
+                        .foregroundStyle(underLimitInk)
                         .padding(.horizontal, 10)
                         .padding(.vertical, 5)
-                        .background(Capsule().fill(WhoopleFoodFormat.underSugarLimit(consumed: totals.sugar) ? WhoopleApexTheme.successSoft : Color(hex: "#FDECEC")))
+                        .background(Capsule().fill(underLimitFill))
                 }
                 HStack(alignment: .bottom) {
                     VStack(alignment: .leading, spacing: 8) {
@@ -157,10 +174,10 @@ struct WhoopleApexFoodView: View {
                 Text(value)
             }
             .font(.system(size: 11.5, weight: .semibold))
-            .foregroundStyle(Color(hex: "#6E6C66"))
+            .foregroundStyle(WhoopleApexTheme.secondary(scheme))
             GeometryReader { geo in
                 ZStack(alignment: .leading) {
-                    Capsule().fill(WhoopleApexTheme.stone)
+                    Capsule().fill(scheme == .dark ? Color.white.opacity(0.12) : WhoopleApexTheme.stone)
                     Capsule().fill(scheme == .dark ? Color.white : fill)
                         .frame(width: geo.size.width * CGFloat(fraction))
                 }
@@ -222,16 +239,26 @@ struct WhoopleApexFoodView: View {
                     HStack(spacing: 7) {
                         Text(WhoopleFoodFormat.carbsBadge(carbs))
                             .font(.system(size: 12, weight: .bold))
-                            .foregroundStyle(WhoopleApexTheme.ink)
+                            .foregroundStyle(scheme == .dark ? Color.white : WhoopleApexTheme.ink)
                             .padding(.horizontal, 9)
                             .padding(.vertical, 4)
-                            .background(RoundedRectangle(cornerRadius: 8).fill(WhoopleApexTheme.stone))
+                            .background(
+                                RoundedRectangle(cornerRadius: 8)
+                                    .fill(scheme == .dark ? Color.white.opacity(0.12) : WhoopleApexTheme.stone)
+                            )
                         Text(WhoopleFoodFormat.sugarBadge(sugar))
                             .font(.system(size: 12, weight: .bold))
-                            .foregroundStyle(.white)
+                            .foregroundStyle(scheme == .dark ? Color(hex: "#FF8A70") : Color.white)
                             .padding(.horizontal, 9)
                             .padding(.vertical, 4)
-                            .background(RoundedRectangle(cornerRadius: 8).fill(WhoopleApexTheme.ink))
+                            .background(
+                                RoundedRectangle(cornerRadius: 8)
+                                    .fill(scheme == .dark ? Color(hex: "#FF5A36").opacity(0.22) : WhoopleApexTheme.ink)
+                                    .overlay(
+                                        RoundedRectangle(cornerRadius: 8)
+                                            .stroke(scheme == .dark ? Color(hex: "#FF5A36").opacity(0.40) : Color.clear, lineWidth: 1)
+                                    )
+                            )
                         Spacer()
                         Text(WhoopleFoodFormat.kcalLabel(kcal))
                             .font(.system(size: 11.5, weight: .medium))
@@ -256,13 +283,15 @@ struct WhoopleApexFoodView: View {
                 Spacer()
                 Text("+18")
                     .font(.system(size: 16, weight: .bold))
+                    .foregroundStyle(WhoopleApexTheme.primary(scheme))
                 Text("mg/dL")
                     .font(.system(size: 12))
                     .foregroundStyle(WhoopleApexTheme.secondary(scheme))
                 Image(systemName: "arrow.up.right")
                     .font(.system(size: 11, weight: .semibold))
+                    .foregroundStyle(WhoopleApexTheme.secondary(scheme))
                     .frame(width: 28, height: 28)
-                    .background(Circle().fill(WhoopleApexTheme.stone))
+                    .background(Circle().fill(scheme == .dark ? Color.white.opacity(0.08) : WhoopleApexTheme.stone))
             }
             .padding(.horizontal, 16)
             .padding(.vertical, 13)

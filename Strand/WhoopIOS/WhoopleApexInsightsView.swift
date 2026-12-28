@@ -45,9 +45,10 @@ struct WhoopleApexInsightsView: View {
         }
         .scrollIndicators(.hidden)
         .whoopleApexScreen()
-        .task { await day.reload(repo: repo, food: food) }
+        .whoopleApexReloadDay(day, repo: repo, food: food)
         .sheet(isPresented: $showAgreement) {
             WhoopleApexAgreementModal(inputs: day.questions, onClose: { showAgreement = false })
+                .whoopleApexSheetChrome()
         }
     }
 

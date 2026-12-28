@@ -29,6 +29,11 @@ enum WhoopleApexTheme {
         scheme == .dark ? .black : stone
     }
 
+    /// Full-bleed canvas. Light `#EFECE6`, dark `#000000`.
+    static func background(_ scheme: ColorScheme) -> Color {
+        canvas(scheme)
+    }
+
     static func card(_ scheme: ColorScheme) -> Color {
         scheme == .dark ? cardDark : cardLight
     }
@@ -49,7 +54,7 @@ enum WhoopleApexTheme {
 struct WhoopleApexCanvas: View {
     @Environment(\.colorScheme) private var scheme
     var body: some View {
-        WhoopleApexTheme.canvas(scheme).ignoresSafeArea()
+        WhoopleApexTheme.background(scheme).ignoresSafeArea()
     }
 }
 
@@ -190,30 +195,61 @@ struct WhoopleApexModalShell<Content: View>: View {
     @ViewBuilder var content: () -> Content
 
     var body: some View {
-        VStack(spacing: 0) {
-            Capsule()
-                .fill(scheme == .dark ? Color.white.opacity(0.22) : Color.black.opacity(0.16))
-                .frame(width: 42, height: 5)
-                .padding(.top, 8)
-                .padding(.bottom, 10)
-            content()
-            if showsDial {
-                WhoopleApexModalDial(onClose: onClose, onPlus: onPlus)
-                    .padding(.horizontal, 20)
-                    .padding(.bottom, 8)
+        ZStack(alignment: .top) {
+            WhoopleApexTheme.background(scheme)
+                .ignoresSafeArea()
+            VStack(spacing: 0) {
+                Capsule()
+                    .fill(scheme == .dark ? Color.white.opacity(0.22) : Color.black.opacity(0.16))
+                    .frame(width: 42, height: 5)
+                    .padding(.top, 8)
+                    .padding(.bottom, 10)
+                content()
+                if showsDial {
+                    WhoopleApexModalDial(onClose: onClose, onPlus: onPlus)
+                        .padding(.horizontal, 20)
+                        .padding(.bottom, 8)
+                }
             }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+            .clipShape(
+                UnevenRoundedRectangle(
+                    topLeadingRadius: WhoopleApexTheme.sheetRadius,
+                    bottomLeadingRadius: 0,
+                    bottomTrailingRadius: 0,
+                    topTrailingRadius: WhoopleApexTheme.sheetRadius,
+                    style: .continuous
+                )
+            )
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-        .background(WhoopleApexTheme.canvas(scheme).ignoresSafeArea())
-        .clipShape(
-            UnevenRoundedRectangle(
-                topLeadingRadius: WhoopleApexTheme.sheetRadius,
-                bottomLeadingRadius: 0,
-                bottomTrailingRadius: 0,
-                topTrailingRadius: WhoopleApexTheme.sheetRadius,
-                style: .continuous
-            )
-        )
+        .background(WhoopleApexTheme.background(scheme).ignoresSafeArea())
+        .presentationBackground(WhoopleApexTheme.background(scheme))
+    }
+}
+
+/// Scheme-aware circular close control used by Apex question sheets.
+struct WhoopleApexCloseButton: View {
+    @Environment(\.colorScheme) private var scheme
+    var action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: "xmark")
+                .font(.system(size: 14, weight: .semibold))
+                .foregroundStyle(scheme == .dark ? Color.white : WhoopleApexTheme.ink)
+                .frame(width: 38, height: 38)
+                .background(
+                    Circle()
+                        .fill(scheme == .dark ? Color(hex: "#1C1C1E") : Color.white)
+                        .overlay(
+                            Circle().stroke(
+                                scheme == .dark ? Color.white.opacity(0.14) : WhoopleApexTheme.hairline
+                            )
+                        )
+                )
+        }
+        .buttonStyle(.plain)
     }
 }
 
@@ -326,7 +362,7 @@ struct WhoopleApexTabBarInset: View {
         WhoopleApexTabBar(selectedTab: $selectedTab, onReselect: onReselect)
             .padding(.top, 8)
             .frame(maxWidth: .infinity)
-            .background(WhoopleApexTheme.canvas(scheme).ignoresSafeArea(edges: .bottom))
+            .background(WhoopleApexTheme.background(scheme).ignoresSafeArea(edges: .bottom))
     }
 }
 
@@ -334,13 +370,27 @@ extension View {
     func whoopleApexScreen() -> some View {
         modifier(WhoopleApexScreenModifier())
     }
+
+    /// Paint the Apex canvas behind a sheet, including the home-indicator safe area.
+    func whoopleApexSheetChrome() -> some View {
+        modifier(WhoopleApexSheetChromeModifier())
+    }
+}
+
+private struct WhoopleApexSheetChromeModifier: ViewModifier {
+    @Environment(\.colorScheme) private var scheme
+    func body(content: Content) -> some View {
+        content
+            .background(WhoopleApexTheme.background(scheme).ignoresSafeArea())
+            .presentationBackground(WhoopleApexTheme.background(scheme))
+    }
 }
 
 private struct WhoopleApexScreenModifier: ViewModifier {
     @Environment(\.colorScheme) private var scheme
     func body(content: Content) -> some View {
         content
-            .background(WhoopleApexTheme.canvas(scheme).ignoresSafeArea())
+            .background(WhoopleApexTheme.background(scheme).ignoresSafeArea())
             .toolbar(.hidden, for: .navigationBar)
     }
 }

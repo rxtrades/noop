@@ -1,4 +1,5 @@
 #if os(iOS)
+import Combine
 import Foundation
 import SwiftUI
 import FoodLog
@@ -65,6 +66,38 @@ final class WhoopleApexDayModel: ObservableObject {
         let vals = days.suffix(35).compactMap(\.avgHrv)
         guard !vals.isEmpty else { return nil }
         return vals.reduce(0, +) / Double(vals.count)
+    }
+}
+
+extension View {
+    /// Reload the Apex day snapshot on appear and whenever Repository publishes a refresh.
+    func whoopleApexReloadDay(
+        _ day: WhoopleApexDayModel,
+        repo: Repository,
+        food: FoodLogController
+    ) -> some View {
+        modifier(WhoopleApexReloadDayModifier(day: day, repo: repo, food: food))
+    }
+}
+
+private struct WhoopleApexReloadDayModifier: ViewModifier {
+    @ObservedObject var day: WhoopleApexDayModel
+    @ObservedObject var repo: Repository
+    var food: FoodLogController
+
+    func body(content: Content) -> some View {
+        content
+            .task(id: repo.refreshSeq) {
+                await day.reload(repo: repo, food: food)
+            }
+            .onChange(of: repo.days) { _, _ in
+                Task { await day.reload(repo: repo, food: food) }
+            }
+            .onReceive(repo.objectWillChange.debounce(for: .milliseconds(80), scheduler: RunLoop.main)) { _ in
+                Task { @MainActor in
+                    await day.reload(repo: repo, food: food)
+                }
+            }
     }
 }
 #endif

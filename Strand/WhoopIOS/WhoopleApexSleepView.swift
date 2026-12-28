@@ -72,9 +72,10 @@ struct WhoopleApexSleepView: View {
         }
         .scrollIndicators(.hidden)
         .whoopleApexScreen()
-        .task { await day.reload(repo: repo, food: food) }
+        .whoopleApexReloadDay(day, repo: repo, food: food)
         .sheet(item: $question) { item in
             WhoopleApexQuestionHost(question: item, inputs: q, glucose: day.glucoseMgdl, onClose: { question = nil })
+                .whoopleApexSheetChrome()
         }
     }
 

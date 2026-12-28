@@ -682,7 +682,10 @@ enum DemoScreens {
         case "today":
             return AnyView(WhoopleRestyleScreenshotHost(chromeTab: 0) { WhoopleApexTodayView() })
         case "what-matters":
-            return AnyView(WhoopleApexWhatMattersView(inputs: WhoopleTwentyQuestions.demo, onClose: {}, onSeeWhy: { _ in }))
+            return AnyView(
+                WhoopleApexWhatMattersView(inputs: WhoopleTwentyQuestions.demo, onClose: {}, onSeeWhy: { _ in })
+                    .whoopleApexSheetChrome()
+            )
         case "food":
             return AnyView(WhoopleRestyleScreenshotHost(chromeTab: 5) { WhoopleApexFoodView() })
         case "sleep":
@@ -692,15 +695,15 @@ enum DemoScreens {
         case "insights":
             return AnyView(WhoopleRestyleScreenshotHost(chromeTab: 2) { WhoopleApexInsightsView() })
         case "recovery-modal":
-            return AnyView(WhoopleApexRecoveryModal(inputs: WhoopleTwentyQuestions.demo, onClose: {}))
+            return AnyView(WhoopleApexRecoveryModal(inputs: WhoopleTwentyQuestions.demo, onClose: {}).whoopleApexSheetChrome())
         case "bedtime-modal":
-            return AnyView(WhoopleApexBedtimeModal(inputs: WhoopleTwentyQuestions.demo, onClose: {}))
+            return AnyView(WhoopleApexBedtimeModal(inputs: WhoopleTwentyQuestions.demo, onClose: {}).whoopleApexSheetChrome())
         case "agreement-modal":
-            return AnyView(WhoopleApexAgreementModal(inputs: WhoopleTwentyQuestions.demo, onClose: {}))
+            return AnyView(WhoopleApexAgreementModal(inputs: WhoopleTwentyQuestions.demo, onClose: {}).whoopleApexSheetChrome())
         case "evening-glucose":
-            return AnyView(WhoopleApexEveningGlucoseModal(inputs: WhoopleTwentyQuestions.demo, glucose: 102, onClose: {}))
+            return AnyView(WhoopleApexEveningGlucoseModal(inputs: WhoopleTwentyQuestions.demo, glucose: 102, onClose: {}).whoopleApexSheetChrome())
         case "share-card":
-            return AnyView(WhoopleApexShareCardView(inputs: WhoopleTwentyQuestions.demo, onClose: {}))
+            return AnyView(WhoopleApexShareCardView(inputs: WhoopleTwentyQuestions.demo, onClose: {}).whoopleApexSheetChrome())
         // The DEFAULT iOS Today (`noop.liquidTodayEnabled` ships true), so it needs its own entry — plain
         // "today" renders the CLASSIC screen, which is exactly the screen whose behaviour Liquid was found
         // to have diverged from. Without this, the default Today was the one screen the harness could not

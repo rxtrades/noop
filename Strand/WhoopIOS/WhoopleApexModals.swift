@@ -301,7 +301,7 @@ struct WhoopleApexEveningGlucoseModal: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
                     HStack {
-                        closeButton(onClose)
+                        WhoopleApexCloseButton(action: onClose)
                         Spacer()
                         Text("7-day low-sugar streak")
                             .font(.system(size: 12, weight: .bold))
@@ -405,22 +405,12 @@ struct WhoopleApexSimpleQuestionModal: View {
 
 private func modalHeader(kicker: String, onClose: @escaping () -> Void) -> some View {
     HStack {
-        closeButton(onClose)
+        WhoopleApexCloseButton(action: onClose)
         Spacer()
         Text(kicker)
             .font(.system(size: 12.5, weight: .semibold))
             .foregroundStyle(WhoopleApexTheme.muted)
     }
-}
-
-private func closeButton(_ onClose: @escaping () -> Void) -> some View {
-    Button(action: onClose) {
-        Image(systemName: "xmark")
-            .font(.system(size: 14, weight: .semibold))
-            .frame(width: 38, height: 38)
-            .background(Circle().fill(Color.white).overlay(Circle().stroke(WhoopleApexTheme.hairline)))
-    }
-    .buttonStyle(.plain)
 }
 
 private func mini(_ a: String, _ b: String, _ value: String, _ unit: String?, stone: Bool) -> some View {

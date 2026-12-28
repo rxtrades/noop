@@ -55,19 +55,26 @@ struct WhoopleApexHealthView: View {
                     ) { question = .pulseStand }
                 }
                 NavigationLink { WhoopleHealthMetricsView() } label: { healthLink("Health metrics") }
+                    .buttonStyle(.plain)
                 NavigationLink { WhoopStressMonitorView() } label: { healthLink("Stress monitor") }
+                    .buttonStyle(.plain)
                 NavigationLink { WhoopleHydrationShell() } label: { healthLink("Hydration and caffeine") }
+                    .buttonStyle(.plain)
                 NavigationLink { WhoopleMoveBreakView() } label: { healthLink("Move breaks") }
+                    .buttonStyle(.plain)
                 NavigationLink { WhoopDevicesView() } label: { healthLink("Devices and sync") }
+                    .buttonStyle(.plain)
             }
             .padding(.horizontal, 20)
             .padding(.bottom, 28)
         }
         .scrollIndicators(.hidden)
+        .foregroundStyle(WhoopleApexTheme.primary(scheme))
         .whoopleApexScreen()
-        .task { await day.reload(repo: repo, food: food) }
+        .whoopleApexReloadDay(day, repo: repo, food: food)
         .sheet(item: $question) { item in
             WhoopleApexQuestionHost(question: item, inputs: q, glucose: day.glucoseMgdl, onClose: { question = nil })
+                .whoopleApexSheetChrome()
         }
     }
 
@@ -76,7 +83,7 @@ struct WhoopleApexHealthView: View {
             VStack(alignment: .leading, spacing: 18) {
                 Text("Morning check, \(Date.now.formatted(.dateTime.day().month(.abbreviated)))")
                     .font(.system(size: 14.5, weight: .semibold))
-                    .foregroundStyle(Color(hex: "#6E6C66"))
+                    .foregroundStyle(WhoopleApexTheme.secondary(scheme))
                 HStack {
                     triggerCol("Short sleep", active: triggers.shortSleep)
                     triggerCol("Late meal", active: triggers.lateMeal)
@@ -88,6 +95,7 @@ struct WhoopleApexHealthView: View {
                         dot: 5.0, gap: 2.6, charGap: 9,
                         color: WhoopleApexTheme.primary(scheme),
                         mutedChars: "/",
+                        mutedColor: WhoopleApexTheme.secondary(scheme),
                         glow: scheme == .dark ? WhoopleApexTheme.neonPink.opacity(0.5) : nil
                     )
                     Text("triggers stacked today")
@@ -118,7 +126,14 @@ struct WhoopleApexHealthView: View {
                 .foregroundStyle(WhoopleApexTheme.secondary(scheme))
         }
         .padding(16)
-        .background(RoundedRectangle(cornerRadius: 18).fill(WhoopleApexTheme.card(scheme)))
+        .background(
+            RoundedRectangle(cornerRadius: 18)
+                .fill(WhoopleApexTheme.card(scheme))
+                .overlay(
+                    RoundedRectangle(cornerRadius: 18)
+                        .stroke(WhoopleApexTheme.cardBorder(scheme), lineWidth: 1)
+                )
+        )
     }
 }
 #endif

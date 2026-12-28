@@ -282,16 +282,21 @@ struct WhoopleTriggerCircle: View {
             if active {
                 Circle().fill(dark ? Color.white : WhoopleApexTheme.ink)
             } else {
+                Circle()
+                    .fill(dark ? Color.white.opacity(0.06) : Color.white)
+                    .overlay(
+                        Circle().stroke(dark ? Color.white.opacity(0.16) : Color.black.opacity(0.06), lineWidth: 1)
+                    )
                 Canvas { context, size in
                     let rect = CGRect(origin: .zero, size: size).insetBy(dx: 1, dy: 1)
-                    context.stroke(Path(ellipseIn: rect), with: .color(Color.black.opacity(0.06)), lineWidth: 1)
                     context.clip(to: Path(ellipseIn: rect))
                     var x: CGFloat = -size.height
+                    let hatch = dark ? Color.white.opacity(0.38) : Color(hex: "#C5C2BA")
                     while x < size.width + size.height {
                         var line = Path()
                         line.move(to: CGPoint(x: x, y: 0))
                         line.addLine(to: CGPoint(x: x + size.height, y: size.height))
-                        context.stroke(line, with: .color(Color(hex: "#C5C2BA")), lineWidth: 2.2)
+                        context.stroke(line, with: .color(hatch), lineWidth: 2.2)
                         x += 6
                     }
                 }
