@@ -196,8 +196,8 @@ object SedentaryDetector {
      * Detect SEDENTARY bouts: stretches where the smoothed wrist-motion stays at/under [moveThresholdG]
      * — the user hasn't walked around — for ≥ [minMinutes]. Typing and the occasional reach stay below
      * the threshold and keep the bout alive; sustained walking ends it, as does a data gap > [MAX_GAP_S].
+     * Twin of Swift `SedentaryDetector.detectSedentaryBouts`.
      */
-    /** Twin of Swift `SedentaryDetector.detectSedentaryBouts`. */
     fun detectSedentaryBouts(
         gravity: List<GravitySample>,
         moveThresholdG: Double = DEFAULT_MOVE_THRESHOLD_G,
@@ -285,8 +285,8 @@ object SedentaryDetector {
      *   5. Pass the global + active/quiet/worn gate ([mayBuzz]) on the bout's local end time.
      *   6. Re-nudge a continuing bout on the user's cadence; alert a distinct new bout (one that starts
      *      after the last buzzed bout's end, separated by movement) on its own crossing.
+     * Twin of Swift `SedentaryDetector.evaluate`.
      */
-    /** Twin of Swift `SedentaryDetector.evaluate`. */
     fun evaluate(
         gravity: List<GravitySample>,
         state: SedentaryState,
