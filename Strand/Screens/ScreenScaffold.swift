@@ -31,12 +31,17 @@ struct ScreenScaffold<Content: View, Trailing: View>: View {
     // by `#if os(iOS)` — a runtime size-class check alone would also narrow the Mac detail pane.
     #if os(iOS)
     @Environment(\.horizontalSizeClass) private var hSizeClass
+    @Environment(\.colorScheme) private var colorScheme
     #endif
 
     /// Bumped (via the environment) when the iOS tab shell wants THIS screen scrolled to the top — an
     /// at-root re-tap of the active tab (#198 follow-up). Default 0 never changes, so macOS and every
     /// non-tab screen keep their exact prior scroll behaviour.
     @Environment(\.scrollToTopSignal) private var scrollToTopSignal
+    #if os(iOS)
+    /// Whoople chrome: flat true-black canvas; suppress day-sky washes that read as "light" on other tabs.
+    @AppStorage("noop.whoopHomeEnabled") private var whoopHomeEnabled = true
+    #endif
 
     var body: some View {
         ScrollViewReader { proxy in
@@ -75,8 +80,17 @@ struct ScreenScaffold<Content: View, Trailing: View>: View {
         // on the opaque canvas and stay fully legible (2026-06-23: cards were "losing the data").
         .background(alignment: .top) {
             ZStack(alignment: .top) {
+                #if os(iOS)
+                if whoopHomeEnabled {
+                    WhoopleRestylePalette.canvasBackground(colorScheme)
+                } else {
+                    StrandPalette.surfaceBase
+                    topBackground
+                }
+                #else
                 StrandPalette.surfaceBase
                 topBackground
+                #endif
             }
             .ignoresSafeArea()
         }
@@ -114,16 +128,28 @@ struct ScreenScaffold<Content: View, Trailing: View>: View {
         }
     }
 
+    #if os(iOS)
+    private var scaffoldTitleColor: Color {
+        whoopHomeEnabled ? WhoopleRestylePalette.primaryText(colorScheme) : StrandPalette.textPrimary
+    }
+    private var scaffoldSubtitleColor: Color {
+        whoopHomeEnabled ? WhoopleRestylePalette.secondaryText(colorScheme) : StrandPalette.textSecondary
+    }
+    #else
+    private var scaffoldTitleColor: Color { StrandPalette.textPrimary }
+    private var scaffoldSubtitleColor: Color { StrandPalette.textSecondary }
+    #endif
+
     private var header: some View {
         HStack(alignment: .center, spacing: 12) {
             VStack(alignment: .leading, spacing: 2) {
                 if let title {
                     // Match the liquid home's title face (SF Rounded 28) so every page's header reads
                     // identically (2026-07-02 cohesion pass).
-                    Text(title).font(StrandFont.rounded(28)).foregroundStyle(StrandPalette.textPrimary)
+                    Text(title).font(StrandFont.rounded(28)).foregroundStyle(scaffoldTitleColor)
                 }
                 if let subtitle {
-                    Text(subtitle).font(StrandFont.subhead).foregroundStyle(StrandPalette.textSecondary)
+                    Text(subtitle).font(StrandFont.subhead).foregroundStyle(scaffoldSubtitleColor)
                 }
             }
             Spacer(minLength: 0)

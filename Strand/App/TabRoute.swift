@@ -35,6 +35,8 @@ enum TabRoute: Hashable {
     case health
     case hydration
     case coupled
+    /// Whoople Trend View for a metric catalog key (Phase 4).
+    case whoopTrend(String)
 }
 
 extension View {
@@ -64,13 +66,31 @@ extension View {
                     HealthView()
                 }
             case .metricExplorer: MetricExplorerView()
+#if os(iOS)
+            case .workouts: WhoopWorkoutsListView()
+#else
             case .workouts: WorkoutsView()
+#endif
             case .dataSources: DataSourcesView()
+#if os(iOS)
+            case .stress: WhoopStressMonitorView()
+            case .sleep: WhoopSleepPlannerView()
+#else
             case .stress: StressView()
             case .sleep: SleepView()
+#endif
+#if os(iOS)
+            case .health: WhoopleHealthMetricsView()
+#else
             case .health: HealthView()
+#endif
             case .hydration: HydrationView()
             case .coupled: CoupledView()
+#if os(iOS)
+            case .whoopTrend(let key): WhoopTrendView(metricKey: key)
+#else
+            case .whoopTrend(_): HealthView()
+#endif
             }
         }
     }

@@ -1,5 +1,8 @@
 #if os(iOS)
 import SwiftUI
+import WhoopStore
+import StrandAnalytics
+import UIKit
 import StrandDesign
 import UserNotifications
 
@@ -32,6 +35,9 @@ struct StrandiOSApp: App {
     /// activity is suppressed rather than stacked beside it. Built in `init`, where the strap log it
     /// writes to exists.
     @State private var liftActivity: LiftLiveActivityController
+    /// The live-tracked workout's own Live Activity (time, distance, pace, heart rate), with its own switch.
+    /// Built and fed from `init` (`WorkoutLiveActivityController.follow`), like the live-HR one.
+    @State private var workoutActivity: WorkoutLiveActivityController
     /// The live gym session. Owned HERE, at the app root, rather than by the screen that shows it:
     /// swiping the workout sheet away must not stop the clock, silence the strap or drop the
     /// double-tap handler. See `LiftSessionController`.
@@ -39,10 +45,15 @@ struct StrandiOSApp: App {
     @Environment(\.scenePhase) private var scenePhase
     /// Appearance preference (System/Light/Dark). Default follows the OS; the Settings picker writes it.
     @AppStorage(AppearanceMode.storageKey) private var appearanceRaw = AppearanceMode.system.rawValue
+    @AppStorage(WhoopleApexAppearance.storageKey) private var apexAppearanceRaw = WhoopleApexAppearance.auto.rawValue
+    /// Whoople home (default ON): restyle shell with system light/dark (mockup 01 / 06-dusk).
+    @AppStorage("noop.whoopHomeEnabled") private var whoopHomeEnabled = true
+    @State private var appearanceClock = Date()
     /// Chart data-colour style (Titanium / Classic throwback). Re-colours gauges + charts.
-    @AppStorage(ChartStyle.storageKey) private var chartStyleRaw = ChartStyle.titanium.rawValue
-    /// Chrome accent colour (mint / WHOOP blue / custom). Chrome only — never the data colour worlds.
-    @AppStorage(AccentColor.storageKey) private var accentRaw = AccentColor.mint.rawValue
+    /// Classic data ramps (green recovery, blue strain) match the WHOOP-inspired iOS skin; macOS defaults stay titanium.
+    @AppStorage(ChartStyle.storageKey) private var chartStyleRaw = ChartStyle.classic.rawValue
+    /// WHOOP blue chrome on iOS by default.
+    @AppStorage(AccentColor.storageKey) private var accentRaw = AccentColor.whoopBlue.rawValue
     @AppStorage(AccentColor.customHexKey) private var accentCustomHex = AccentColor.defaultCustomHex
     /// Effort's display scale is also embedded in the shared widget snapshot. Observe it here so a
     /// Settings change gets one accurate full rebuild instead of waiting for an unrelated repo refresh.
@@ -66,7 +77,9 @@ struct StrandiOSApp: App {
         // Same reason this lives here rather than StrandApp.swift: that file is the macOS @main and is
         // excluded from the iOS target. See DemoSyncHarness.swift.
         DemoSyncHarness.applyLaunchArgsIfNeeded()
+        WhoopleRestyleDemo.applyLaunchArguments()
         #endif
+        WhoopleApexAppearance.applyLaunchArguments()
         // Debug-only canary: trips if the App Group entitlement is missing on this target before any
         // silent no-op (PendingIntents, WidgetSnapshot.publish, Live Activity) can mask the issue as
         // "the widget doesn't show anything yet." No-op in Release.
@@ -116,17 +129,24 @@ struct StrandiOSApp: App {
             model?.live.append(log: AppModel.stamped(line))
         })
         _liftActivity = State(initialValue: liftActivity)
-        // The live heart rate banner makes room only for the Lift Log banner actually on screen, which carries the
-        // heart rate itself — not for a sync (`LiveHRBannerLifecycle`).
+        let workoutActivity = WorkoutLiveActivityController()
+        workoutActivity.follow(model)
+        _workoutActivity = State(initialValue: workoutActivity)
+        // The live heart rate banner makes room only for a Lift Log or workout banner actually on screen, each of
+        // which carries the heart rate itself — not for a sync (`LiveHRBannerLifecycle`).
         let liveActivity = LiveActivityController()
-        liveActivity.follow(model, standsAside: { [weak liftActivity] in liftActivity?.isShowing == true })
+        liveActivity.follow(model, standsAside: { [weak liftActivity, weak workoutActivity] in
+            liftActivity?.isShowing == true || workoutActivity?.isShowing == true
+        })
         _liveActivity = State(initialValue: liveActivity)
         // A gym session keeps ONE banner on the Lock Screen, its own — as the live-HR banner already
         // stands aside for it. A sync started in the foreground mid-session starts no sync banner.
         // Held back only for a gym banner that will actually show: with its switch off, a session leaves the
         // Lock Screen to the sync, rather than to nothing.
-        SyncLiveActivityController.shared.holdsBackNewBanner = { [weak liftSession] in
-            liftSession?.isActive == true && UnitPrefs.liftLiveActivityEnabled()
+        // A live-tracked workout keeps the Lock Screen to its own banner the same way.
+        SyncLiveActivityController.shared.holdsBackNewBanner = { [weak liftSession, weak model] in
+            (liftSession?.isActive == true && UnitPrefs.liftLiveActivityEnabled())
+                || (model?.activeWorkout != nil && UnitPrefs.workoutLiveActivityEnabled())
         }
         // Before any view or publisher exists: the first push to the Lock Screen banner must find the
         // session already running, or it ends the banner iOS kept alive across the restart.
@@ -149,6 +169,7 @@ struct StrandiOSApp: App {
             await model?.checkStrapNotSeen()
         })
         StaleBatteryBackgroundScheduler.schedule()
+        WhoopIOSTabBarAppearance.apply()
         let bridge = HealthKitBridge(
             repo: model.repo,
             appleDeviceId: model.appleDeviceId,
@@ -234,7 +255,12 @@ struct StrandiOSApp: App {
                 // v5 L3: the shared stress check-in nudge surface, so the Breathe screen's passive
                 // card observes the SAME instance the central detector (AppModel.evaluateStress) posts to.
                 .environment(\.stressNudgeCenter, model.stressNudgeCenter)
-                .preferredColorScheme(AppearanceMode.resolve(appearanceRaw).colorScheme)
+                .preferredColorScheme(whoopleColorScheme)
+                .onReceive(Timer.publish(every: 30, on: .main, in: .common).autoconnect()) { appearanceClock = $0 }
+                // Belt-and-suspenders: UIKit windows stay dark whenever Whoople chrome is on, so sheets,
+                // alerts and UIKit-backed lists cannot fall back to the phone's light appearance.
+                .onAppear { Self.applyWhoopleInterfaceStyle(whoopHomeEnabled) }
+                .onChange(of: whoopHomeEnabled) { _, on in Self.applyWhoopleInterfaceStyle(on) }
                 // Match SwiftUI format styles to the localization selected by the app's bundles. Language
                 // changes are process-wide on Apple and are applied after the documented reopen.
                 .environment(\.locale, AppLanguage.activeLocale)
@@ -347,11 +373,14 @@ struct StrandiOSApp: App {
         // safe no-op until the user opts in.
         .onChange(of: scenePhase, initial: true) { _, phase in
             if phase == .active {
+                Self.applyStoredAppIcon()
                 CoachBriefScheduler.activateIfEnabled { await model.coach.generateBrief() }
                 model.drainPendingIntents(router: router)
                 // iOS starts a Lift Log banner only for an app on screen, so a banner lost while NOOP was in
                 // the background comes back now, whether or not the strap is sending anything.
                 pushLiftActivity()
+                // The same for a running workout's banner — before the heart rate banner, which stands aside for it.
+                workoutActivity.appBecameActive()
                 // Only the foreground may start the live heart rate banner: offer it now.
                 liveActivity.appBecameActive()
                 // End a "Connecting…" sync island whose sync never came, rather than leave it greyed.
@@ -422,6 +451,59 @@ struct StrandiOSApp: App {
     /// last-known bpm on a Lock Screen reads as live and is not. `alert` lights the Lock Screen for this
     /// push — see `LiftLiveActivityController.update`.
     @MainActor
+
+    private var whoopleColorScheme: ColorScheme? {
+        if whoopHomeEnabled {
+            let pref = WhoopleApexAppearance.resolve(apexAppearanceRaw)
+            return WhoopleApexAppearance.isDark(preference: pref, now: appearanceClock) ? .dark : .light
+        }
+        return AppearanceMode.resolve(appearanceRaw).colorScheme
+    }
+
+    /// Whoople Apex appearance follows Auto-by-time, with a Settings override.
+    private static func applyWhoopleInterfaceStyle(_ whoople: Bool) {
+        for scene in UIApplication.shared.connectedScenes {
+            guard let windowScene = scene as? UIWindowScene else { continue }
+            for window in windowScene.windows {
+                window.overrideUserInterfaceStyle = .unspecified
+            }
+        }
+        if whoople {
+            let nav = UINavigationBarAppearance()
+            nav.configureWithDefaultBackground()
+            UINavigationBar.appearance().standardAppearance = nav
+            UINavigationBar.appearance().scrollEdgeAppearance = nav
+            UINavigationBar.appearance().compactAppearance = nav
+        }
+    }
+
+    /// Home Screen icon follows `appIcon.alt` (false = primary AppIcon, the Whoople mark).
+    /// SpringBoard can keep AppIcon-Navy, the old gold ring, for this bundle id after a reinstall
+    /// even though the preference was cleared. Correct that once per process, and only after the
+    /// scene is active (the API fails earlier). Do nothing when they already match, including when
+    /// iOS reports the primary set name instead of nil.
+    private static func applyStoredAppIcon() {
+        guard !didApplyStoredAppIcon else { return }
+        didApplyStoredAppIcon = true
+        guard UIApplication.shared.supportsAlternateIcons else { return }
+        let wantNavy = UserDefaults.standard.bool(forKey: "appIcon.alt")
+        let current = UIApplication.shared.alternateIconName
+        let showingPrimary = current == nil || current == "AppIcon"
+        if wantNavy {
+            guard current != "AppIcon-Navy" else { return }
+            Task { @MainActor in
+                try? await UIApplication.shared.setAlternateIconName("AppIcon-Navy")
+            }
+        } else {
+            guard !showingPrimary else { return }
+            Task { @MainActor in
+                try? await UIApplication.shared.setAlternateIconName(nil)
+            }
+        }
+    }
+
+    private static var didApplyStoredAppIcon = false
+
     private func pushLiftActivity(alert: Bool = false) {
         let system = UnitSystem(rawValue: unitSystemRaw) ?? .metric
         guard let p = liftSession.presentation(system: system) else {
@@ -455,6 +537,7 @@ private struct iOSRootView: View {
     @AppStorage("noop.onboarded") private var onboarded = false
     @AppStorage("noop.lastSeenChangelogVersion") private var lastSeenChangelog = ""
     @AppStorage("noop.acceptedTermsVersion") private var acceptedTerms = ""
+    @AppStorage("noop.whoopHomeEnabled") private var whoopHomeEnabled = true
     @State private var showWhatsNew = false
     /// Starts false so a cold-launch external action can't race this view's onAppear decision about the
     /// automatic What's New sheet. It becomes true only when no sheet is due or its dismissal completes.
@@ -466,8 +549,13 @@ private struct iOSRootView: View {
         // seeded simulator build can be screenshotted deterministically for verification + marketing.
         // No-op in Release (whole branch is #if DEBUG) and when the arg is absent.
         if let demo = DemoScreens.requested {
-            // Inherit the app appearance (set via the Theme picker, or `-theme.appearance light|dark`
-            // in the launch arguments) so demo/marketing shots can be taken in either scheme.
+            // Inherit appearance via `theme.appearance` / `WhoopleRestyleDemo` launch args.
+            if DemoScreens.isWhoopleRestyleCapture {
+                return AnyView(
+                    demo
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                )
+            }
             return AnyView(
                 NavigationStack {
                     demo
@@ -486,12 +574,21 @@ private struct iOSRootView: View {
                 demoBypass || (onboarded && acceptedTerms == Terms.currentVersion
                     && automaticLaunchSheetResolved))
             if !onboarded && !demoBypass {
-                OnboardingWizard(onFinished: {
-                    onboarded = true
-                    // A brand-new user just saw the expectations in onboarding — don't also pop the
-                    // changelog at them; mark them current.
-                    lastSeenChangelog = AppChangelog.currentVersion
-                })
+                Group {
+                    if whoopHomeEnabled {
+                        WhoopOnboardingFlow(onFinished: {
+                            onboarded = true
+                            lastSeenChangelog = AppChangelog.currentVersion
+                        })
+                    } else {
+                        OnboardingWizard(onFinished: {
+                            onboarded = true
+                            // A brand-new user just saw the expectations in onboarding — don't also pop the
+                            // changelog at them; mark them current.
+                            lastSeenChangelog = AppChangelog.currentVersion
+                        })
+                    }
+                }
                 .transition(.opacity)
                 .zIndex(1)
             }
@@ -568,29 +665,136 @@ private struct iOSRootView: View {
 /// DEBUG-only screenshot harness. Maps `--demo-screen <name>` to a single screen so a seeded
 /// simulator build can be captured deterministically (verification + marketing). Stripped from Release.
 enum DemoScreens {
+    static var isWhoopleRestyleCapture: Bool {
+        let args = CommandLine.arguments
+        guard let i = args.firstIndex(of: "--demo-screen"), i + 1 < args.count else { return false }
+        let name = args[i + 1].lowercased()
+        let apex = ["today", "what-matters", "food", "sleep", "health", "insights",
+                    "recovery-modal", "bedtime-modal", "agreement-modal", "evening-glucose", "share-card"]
+        return name.hasPrefix("restyle-") || apex.contains(name)
+    }
+
     /// The screen named by `--demo-screen <name>`, or nil if the arg is absent/unknown.
     static var requested: AnyView? {
         let args = CommandLine.arguments
         guard let i = args.firstIndex(of: "--demo-screen"), i + 1 < args.count else { return nil }
         switch args[i + 1].lowercased() {
-        case "today":    return AnyView(TodayView())
+        case "today":
+            return AnyView(WhoopleRestyleScreenshotHost(chromeTab: 0) { WhoopleApexTodayView() })
+        case "what-matters":
+            return AnyView(
+                WhoopleApexWhatMattersView(inputs: WhoopleTwentyQuestions.demo, onClose: {}, onSeeWhy: { _ in })
+                    .whoopleApexSheetChrome()
+            )
+        case "food":
+            return AnyView(WhoopleRestyleScreenshotHost(chromeTab: 5) { WhoopleApexFoodView() })
+        case "sleep":
+            return AnyView(WhoopleRestyleScreenshotHost(chromeTab: 6) { WhoopleApexSleepView() })
+        case "health":
+            return AnyView(WhoopleRestyleScreenshotHost(chromeTab: 1) { WhoopleApexHealthView() })
+        case "insights":
+            return AnyView(WhoopleRestyleScreenshotHost(chromeTab: 2) { WhoopleApexInsightsView() })
+        case "recovery-modal":
+            return AnyView(WhoopleApexRecoveryModal(inputs: WhoopleTwentyQuestions.demo, onClose: {}).whoopleApexSheetChrome())
+        case "bedtime-modal":
+            return AnyView(WhoopleApexBedtimeModal(inputs: WhoopleTwentyQuestions.demo, onClose: {}).whoopleApexSheetChrome())
+        case "agreement-modal":
+            return AnyView(WhoopleApexAgreementModal(inputs: WhoopleTwentyQuestions.demo, onClose: {}).whoopleApexSheetChrome())
+        case "evening-glucose":
+            return AnyView(WhoopleApexEveningGlucoseModal(inputs: WhoopleTwentyQuestions.demo, glucose: 102, onClose: {}).whoopleApexSheetChrome())
+        case "share-card":
+            return AnyView(WhoopleApexShareCardView(inputs: WhoopleTwentyQuestions.demo, onClose: {}).whoopleApexSheetChrome())
         // The DEFAULT iOS Today (`noop.liquidTodayEnabled` ships true), so it needs its own entry — plain
         // "today" renders the CLASSIC screen, which is exactly the screen whose behaviour Liquid was found
         // to have diverged from. Without this, the default Today was the one screen the harness could not
         // capture.
         case "liquidtoday": return AnyView(LiquidTodayView())
         case "trends":   return AnyView(TrendsView())
-        case "sleep":    return AnyView(SleepView())
+        case "classic-sleep": return AnyView(SleepView())
         case "live":     return AnyView(LiveView())
         case "stress":   return AnyView(StressView())
         case "workouts": return AnyView(WorkoutsView())
-        case "health":   return AnyView(HealthView())
-        case "insights": return AnyView(InsightsView())
+        case "classic-health": return AnyView(HealthView())
+        case "classic-insights": return AnyView(InsightsView())
         case "explore":  return AnyView(MetricExplorerView())
         case "compare":  return AnyView(CompareView())
         case "settings": return AnyView(SettingsView())
         case "chargebreakdown": return AnyView(ChargeBreakdownDemoHost())
         case "devices":  return AnyView(DevicesView())
+        case "whoopledevices": return AnyView(WhoopDevicesView())
+        case "devicesettings", "devicecharging", "devicepack":
+            return AnyView(NavigationStack { WhoopDeviceSettingsView(device: nil) })
+        case "devicesettingsadvanced": return AnyView(NavigationStack { WhoopDeviceSettingsView(device: nil) })
+        case "pairing": return AnyView(WhoopPairingFlowView(onFinished: {}, onOpenClassicWizard: {}))
+        case "whoopleplus":
+            return AnyView(
+                ZStack(alignment: .bottom) {
+                    WhoopIOSDesign.bgBase.ignoresSafeArea()
+                    WhoopPlusMenuSheet(onStartActivity: {}, onAddActivity: {}, onJournal: {}, onLive: {}, onBreathwork: {})
+                        .frame(maxHeight: 380)
+                }
+                .preferredColorScheme(.dark)
+            )
+        case "activitypicker":
+            return AnyView(WhoopActivityPickerView(title: "Start Activity", onPick: { _ in }).preferredColorScheme(.dark))
+        case "startactivity":
+            return AnyView(
+                WhoopStartActivitySheet(sport: "Running", onStart: { _ in }, onChangeSport: {})
+                    .background(WhoopIOSDesign.bgBase.ignoresSafeArea())
+                    .preferredColorScheme(.dark)
+            )
+        case "liveactivity":
+            return AnyView(WhoopLiveActivityView().preferredColorScheme(.dark))
+        case "activitydetail":
+            return AnyView(
+                NavigationStack {
+                    WhoopActivityDetailView(sport: "Running", strain: 12.4, avgHr: 148, peakHr: 172,
+                                           calories: 420, durationS: 2340, zoneMinutes: [8, 12, 15, 6, 2])
+                }
+                .preferredColorScheme(.dark)
+            )
+        case "breathwork":
+            return AnyView(NavigationStack { WhoopBreathworkView() }.preferredColorScheme(.dark))
+        case "whooplejournal":
+            return AnyView(WhoopJournalView().preferredColorScheme(.dark))
+        case "journalsaved":
+            return AnyView(
+                ZStack {
+                    WhoopIOSDesign.bgBase.ignoresSafeArea()
+                    WhoopJournalSavedView(onDone: {})
+                }
+                .preferredColorScheme(.dark)
+            )
+        case "journalcustomize":
+            return AnyView(WhoopJournalCustomizeDemoHost())
+        case "whooplesettings":
+            return AnyView(NavigationStack { WhoopSettingsHubView() }.preferredColorScheme(.dark))
+        case "whoopprofile":
+            return AnyView(NavigationStack { WhoopProfileView() }.preferredColorScheme(.dark))
+        case "whoopappsettings":
+            return AnyView(NavigationStack { WhoopAppSettingsView() }.preferredColorScheme(.dark))
+        case "whoopcoachkey":
+            return AnyView(NavigationStack { WhoopCoachAPIKeySettingsView() }.preferredColorScheme(.dark))
+        case "whooplehealth":
+            return AnyView(WhoopHealthTabView().preferredColorScheme(.dark))
+        case "whooplestress":
+            return AnyView(NavigationStack { WhoopStressMonitorView() }.preferredColorScheme(.dark))
+        case "whooplecoach":
+            return AnyView(WhoopCoachSheet().preferredColorScheme(.dark))
+        case "whooplewelcome":
+            return AnyView(WhoopWelcomeSplashView(onHaveDevice: {}, onNoDevice: {}).preferredColorScheme(.dark))
+        case "whoopleonboarding":
+            return AnyView(WhoopOnboardingFlow(onFinished: {}).preferredColorScheme(.dark))
+        case "whoopleinsights":
+            return AnyView(NavigationStack { WhoopInsightsView() }.preferredColorScheme(.dark))
+        case "whooplesleep":
+            return AnyView(NavigationStack { WhoopSleepPlannerView() }.preferredColorScheme(.dark))
+        case "whoopleworkouts":
+            return AnyView(NavigationStack { WhoopWorkoutsListView() }.preferredColorScheme(.dark))
+        case "whoopleworkoutdetail":
+            return AnyView(WhoopWorkoutDetailDemoHost().preferredColorScheme(.dark))
+        case "whooplewhatsnew":
+            return AnyView(WhatsNewView(onClose: {}).preferredColorScheme(.dark))
         case "devicescatalog": return AnyView(DeviceCardCatalog())
         case "fitnessage": return AnyView(FitnessAgeDemoScreen())
         case "vitality": return AnyView(VitalityDemoScreen())
@@ -606,6 +810,44 @@ enum DemoScreens {
         // + self-service pairing guidance, screenshot-able WITHOUT reproducing the bond refusal on real
         // hardware.
         case "bondrefused": return AnyView(BondRefusedDemoScreen())
+        case "terms": return AnyView(TermsGateView(onAccept: {}))
+        case "whoophome", "home": return AnyView(WhoopHomeView())
+        case "recoverydetail": return AnyView(WhoopRecoveryDetailDemoHost())
+        case "straindetail": return AnyView(WhoopStrainDetailDemoHost())
+        case "sleepdetail": return AnyView(WhoopSleepDetailDemoHost())
+        case "weeklytrends": return AnyView(WhoopWeeklyTrendsView())
+        case "trendview": return AnyView(NavigationStack { WhoopTrendView(metricKey: "hrv") })
+        case "dashboard": return AnyView(WhoopDashboardView())
+        case "coach": return AnyView(CoachView())
+        case "foodcapture": return FoodDemo.captureScreen()
+        case "foodmeal": return AnyView(MealDetailView(mealID: FoodDemo.dinnerID))
+        case "food-legacy": return AnyView(WhoopFoodTabView())
+        case "restyle-home":
+            return AnyView(WhoopleRestyleScreenshotHost(chromeTab: 0) { WhoopleRestyleHomeView() })
+        case "restyle-home-dark":
+            return AnyView(WhoopleRestyleScreenshotHost(chromeTab: 0) { WhoopleRestyleHomeView() })
+        case "restyle-quickadd":
+            return AnyView(
+                WhoopleRestyleScreenshotHost(chromeTab: 0, quickAddOpen: true) { WhoopleRestyleHomeView() }
+            )
+        case "restyle-food":
+            return AnyView(WhoopleRestyleScreenshotHost(chromeTab: 5) { WhoopFoodTabView() })
+        case "restyle-hydration":
+            return AnyView(WhoopleRestyleScreenshotHost(chromeTab: 5) { WhoopleHydrationShell() })
+        case "restyle-move":
+            return AnyView(WhoopleRestyleScreenshotHost(chromeTab: 0) { WhoopleMoveBreakView() })
+        case "restyle-health":
+            return AnyView(WhoopleRestyleScreenshotHost(chromeTab: 1) { WhoopHealthTabView() })
+        case "restyle-insights":
+            return AnyView(WhoopleRestyleScreenshotHost(chromeTab: 2) { WhoopInsightsView() })
+        case "restyle-insights-dashboard":
+            return AnyView(
+                WhoopleRestyleScreenshotHost(chromeTab: 2, scrollInsightsToDashboard: true) {
+                    WhoopInsightsView()
+                }
+            )
+        case "restyle-settings":
+            return AnyView(WhoopleRestyleScreenshotHost(chromeTab: 0) { WhoopSettingsHubView() })
         default:         return nil
         }
     }
@@ -614,9 +856,32 @@ enum DemoScreens {
 #endif
 
 #if DEBUG
+/// DEBUG-only: opens the most recent stored workout's detail (`--demo-screen whoopleworkoutdetail`).
+private struct WhoopWorkoutDetailDemoHost: View {
+    @EnvironmentObject private var repo: Repository
+    @State private var latest: WorkoutRow?
+    var body: some View {
+        NavigationStack {
+            if let latest { WhoopWorkoutDetailView(workout: latest) }
+            else { Text("No workouts").foregroundStyle(.white).frame(maxWidth: .infinity, maxHeight: .infinity).background(WhoopIOSDesign.bgBase) }
+        }
+        .task { latest = await repo.workoutRows(days: 365).max { $0.startTs < $1.startTs } }
+    }
+}
+
 /// DEBUG-only host so `--demo-screen addwizard` can render the multi-step Add-a-device wizard.
 /// A SwiftUI View body is main-actor, so it can pull the injected LiveState and hand it to the
 /// wizard's `init(live:)` (the nonisolated DemoScreens switch can't construct a LiveState itself).
+private struct WhoopJournalCustomizeDemoHost: View {
+    @StateObject private var catalog = JournalCatalogStore()
+    var body: some View {
+        NavigationStack {
+            WhoopJournalCustomizeView(catalog: catalog, importedQuestions: [])
+        }
+        .preferredColorScheme(.dark)
+    }
+}
+
 private struct AddWizardDemoHost: View {
     @EnvironmentObject var live: LiveState
     var body: some View { AddDeviceWizard(live: live, onClose: {}) }
@@ -626,6 +891,53 @@ private struct AddWizardDemoHost: View {
 /// Oura factory-reset-and-adopt prep step (the Beta banner + what-you-get/what-you-lose card + the red
 /// irreversible-consent gate). A SwiftUI View body is main-actor, so it can pull the injected LiveState
 /// and seed the wizard's `startAt` into the Oura prep step without a ring present.
+
+
+#if DEBUG
+/// Seeded Recovery detail for `--demo-screen recoverydetail`.
+private struct WhoopRecoveryDetailDemoHost: View {
+    @EnvironmentObject private var repo: Repository
+    var body: some View {
+        NavigationStack {
+            WhoopRecoveryDetailView(
+                recovery: day?.recovery,
+                hrv: day?.avgHrv,
+                rhr: day?.restingHr,
+                respRate: day?.respRateBpm,
+                sleepPerf: day.flatMap { AnalyticsEngine.Rest.composite(daily: $0) },
+                hrvBaseline: repo.chargeBaselines?.hrv.baseline,
+                rhrBaseline: repo.chargeBaselines.map { Int($0.restingHR.baseline.rounded()) },
+                respBaseline: repo.chargeBaselines?.resp.baseline,
+                sleepBaseline: nil
+            )
+        }
+    }
+    private var day: DailyMetric? { repo.today ?? repo.days.last }
+}
+
+private struct WhoopStrainDetailDemoHost: View {
+    @EnvironmentObject private var repo: Repository
+    var body: some View {
+        NavigationStack {
+            WhoopStrainDetailView(
+                strain: day?.strain,
+                steps: day?.steps,
+                hrZoneMinutes: nil,
+                strengthMinutes: nil
+            )
+        }
+    }
+    private var day: DailyMetric? { repo.today ?? repo.days.last }
+}
+
+private struct WhoopSleepDetailDemoHost: View {
+    var body: some View {
+        NavigationStack { WhoopSleepDetailView() }
+    }
+}
+
+#endif
+
 private struct OuraOnboardingDemoHost: View {
     @EnvironmentObject var live: LiveState
     var body: some View {

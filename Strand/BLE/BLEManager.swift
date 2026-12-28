@@ -134,6 +134,26 @@ struct PostBondTimeoutLoopDetector {
     }
 }
 
+/// Why auto-reconnect is paused, so the paused-disconnect line names what was observed rather than one
+/// cause for all of them. The pause trips on a refused bond (#747), on a link that drops within seconds of
+/// pairing (#617), or (Android only) on a pairing that never finishes (#971/#982); only the first is a
+/// refusal. Twin of Kotlin `BondLoopPauseCause`, same phrases.
+enum BondLoopPauseCause: Equatable {
+    case refusedBond
+    case pairingNeverFinished
+    case droppedAfterPairing(cycles: Int)
+
+    /// The parenthetical of the paused-disconnect line.
+    var pausedReason: String {
+        switch self {
+        case .refusedBond: return "strap keeps refusing to pair"
+        case .pairingNeverFinished: return "pairing never finished"
+        case .droppedAfterPairing(let cycles):
+            return "the link dropped within seconds of pairing \(cycles) times in a row"
+        }
+    }
+}
+
 /// #747 / #750: decides when a strap that keeps REFUSING the encrypted bond ("Encryption/Authentication is
 /// insufficient", no genuine bond in between) has refused enough times that hammering it further is
 /// pointless. Two responsibilities, both pure so they're unit-testable without a CoreBluetooth seam:
@@ -599,6 +619,8 @@ public final class BLEManager: NSObject, ObservableObject {
     /// comfortably spans the threshold + re-nudge cadence and a separating Active break for bout
     /// continuity). Mirrors the Android WhoopBleClient.INACTIVITY_LOOKBACK_S.
     static let inactivityLookbackSeconds = 4 * 3600
+    /// How far back the phone's step counter is asked about on each offload (≈ one offload cadence).
+    static let inactivityPhoneStepLookbackSeconds = 15 * 60
     /// Safety-net detector: strap reports newer data than us AND our frontier frozen 10 min ⇒ flag for
     /// reboot. behindGapSeconds avoids false positives when off-wrist / caught up. Insurance only.
     private var stuckDetector = StuckStrapDetector(stuckAfterSeconds: 600, behindGapSeconds: 300)
@@ -1056,6 +1078,9 @@ public final class BLEManager: NSObject, ObservableObject {
 
     private var disSerial: String?
     private var disHwRev: String?
+    /// DIS 0x2A24, the strap's own model number — the authoritative variant signal (#520). A real MG
+    /// reports "MG" here while its serial prefix and hardware revision match neither heuristic.
+    private var disModelNumber: String?
     /// #1635 follow-up: the DIS identity extras (firmware, manufacturer, model, software revision) as
     /// discovered. Held as a list rather than one property each because nothing branches on them
     /// individually — they are read as a set and reported as a set.
@@ -1249,6 +1274,8 @@ public final class BLEManager: NSObject, ObservableObject {
     /// disconnect() clears it via `bondGiveUp.reset()`. Distinct from `intentionalDisconnect` so a paused
     /// link still reports its state honestly rather than looking like a user teardown.
     private var autoReconnectPausedForBondLoop = false
+    /// What tripped the current pause, for the paused-disconnect line. Set with the latch at every trip site.
+    private var bondLoopPauseCause: BondLoopPauseCause = .refusedBond
     /// When the bond-loop pause last tripped (or last salvage-probed). Drives the #78 hole-4 salvage
     /// probe's 10-minute floor (`shouldSalvageProbe`): a paused strap the user has since FREED self-heals
     /// on the next app-foreground instead of staying disconnected until a manual Connect, while a strap
@@ -1298,7 +1325,7 @@ public final class BLEManager: NSObject, ObservableObject {
     /// off until the hardware actually attests to itself.
     var whoop5Variant: Whoop5Variant {
         guard selectedModel.deviceFamily == .whoop5 else { return .unknown }
-        return Whoop5Variant.from(serial: disSerial, hardwareRevision: disHwRev)
+        return Whoop5Variant.from(serial: disSerial, hardwareRevision: disHwRev, modelNumber: disModelNumber)
     }
 
     /// True only for a POSITIVELY identified WHOOP MG — the one variant with ECG electrodes. Gates the
@@ -1951,17 +1978,35 @@ public final class BLEManager: NSObject, ObservableObject {
     /// is backgrounded, which is exactly where the foreground probe cannot reach. Re-stamps
     /// `bondLoopPausedAt` so a strap that is reachable and still refusing gets one attempt per window
     /// rather than a connect/refuse spin.
+    ///
+    /// Evaluated on the next main-queue turn, as the Kotlin twin's `handler.post` is. Every trip site runs
+    /// inside `didDisconnectPeripheral` before that handler sets `state.connected = false`; read there, the
+    /// dying link still counted as up, nothing was parked, and the floored re-park in the paused branch then
+    /// refused because the trip had just started the floor. The pause stayed stranded until the next app
+    /// foreground, the #1539 symptom this exists to prevent.
     func standingConnectWhilePausedIfDue(now: Date = Date(), justTripped: Bool = false) {
-        let since = justTripped ? nil : bondLoopPausedAt.map { now.timeIntervalSince($0) }
-        guard BLEManager.shouldStandingConnectWhilePaused(
-            pausedForBondLoop: autoReconnectPausedForBondLoop,
-            connected: state.connected,
-            intentionalDisconnect: intentionalDisconnect,
-            secondsSincePauseTripped: since) else { return }
-        bondLoopPausedAt = now
-        log("Bond-loop pause: parking a standing connect so the strap is claimed the moment it is reachable (#1539) - the give-up stays latched")
-        issueStandingConnect(whilePausedForBondLoop: true)
+        DispatchQueue.main.async { [weak self] in
+            guard let self else { return }
+            let since = justTripped ? nil : self.bondLoopPausedAt.map { now.timeIntervalSince($0) }
+            guard BLEManager.shouldStandingConnectWhilePaused(
+                pausedForBondLoop: self.autoReconnectPausedForBondLoop,
+                connected: self.state.connected,
+                intentionalDisconnect: self.intentionalDisconnect,
+                secondsSincePauseTripped: since) else { return }
+            self.bondLoopPausedAt = now
+            self.log("Bond-loop pause: parking a standing connect so the strap is claimed the moment it is reachable (#1539) - the give-up stays latched")
+            self.issueStandingConnect(whilePausedForBondLoop: true)
+        }
     }
+
+    #if DEBUG
+    /// Test seam: latch the bond-loop pause the way a trip site does, without a CoreBluetooth link.
+    func latchBondLoopPauseForTesting(cause: BondLoopPauseCause) {
+        autoReconnectPausedForBondLoop = true
+        bondLoopPauseCause = cause
+        bondLoopPausedAt = Date()
+    }
+    #endif
 
     /// Observe the app-foreground notification and run the salvage probe. Installed once per manager from
     /// init; self-contained here so the probe needs no per-target scene wiring. iOS and macOS only (the
@@ -2255,12 +2300,33 @@ public final class BLEManager: NSObject, ObservableObject {
     }
 
     /// Stop a realtime IMU producer left armed after a crash, lost stop write, or another client.
+    ///
+    /// A live MG ECG record is EXEMPT (#2846). Type 43 is `REALTIME_RAW_DATA`, which is also the type an
+    /// MG emits during an ECG capture: an R17 record is type 43, revision 17. Nothing else in this guard
+    /// knows a capture exists, so before the exemption the fail-safe fired every 30 s for as long as
+    /// generation ran — 49 unrequested `stopRawData` + `toggleIMUMode` pairs measured in one 25-minute
+    /// session (#891). The recording survived it; the app was still telling the strap to stop a producer
+    /// it had started itself.
+    ///
+    /// The exemption keys on the FRAME, not on probe state, and that is the load-bearing choice. Neither
+    /// flag describes generation's lifetime: `ecgProbeArmed` covers only the listen window while
+    /// generation runs to the strap's own 10-minute limit, so a state-keyed carve-out would go quiet for
+    /// a minute and then resume writing into the rest of the recording. `ecgMayBeRunning` does outlive
+    /// the window, and is the worse choice for the opposite reason: it stays latched until a completed
+    /// stop, so keying on it would disarm the fail-safe for exactly the abandoned sessions it exists to
+    /// recover. Per-frame keeps that recovery intact, because an orphaned IMU producer streaming
+    /// alongside a capture emits frames that do not decode as R17.
+    ///
+    /// `r17FromFrame` is the same predicate `noteEcgProbeCandidate` counts a packet with, so the probe
+    /// and this guard cannot disagree about whether a frame is ECG. It is last in the guard because it is
+    /// the only clause that walks the body: the state and rate-limit checks short-circuit ahead of it.
     private func stopUnexpectedRealtimeImu(_ frame: [UInt8], isOffload: Bool, now: Date = Date()) {
         guard selectedModel.deviceFamily == .whoop5, !isOffload, frame.count > 8,
               frame[8] == 43 || frame[8] == 51,
               !rawCaptureInFlight, !UserDefaults.standard.bool(forKey: "enableRawCapture"),
               now.timeIntervalSince(rawCaptureStoppedAt) >= 3,
-              now.timeIntervalSince(unexpectedImuStopAt) >= 30 else { return }
+              now.timeIntervalSince(unexpectedImuStopAt) >= 30,
+              Whoop5Ecg.r17FromFrame(frame) == nil else { return }
         unexpectedImuStopAt = now
         send(.stopRawData, payload: [0x01], writeType: .withResponse)
         send(.toggleIMUMode, payload: [0x01, 0x00], writeType: .withResponse)
@@ -2641,8 +2707,24 @@ public final class BLEManager: NSObject, ObservableObject {
         }
     }
 
-    /// Re-arm the idle watchdog. Called on every offload frame during backfill so the timer resets
-    /// as long as the strap keeps sending HISTORY; if the strap goes silent the timer fires and we
+    /// True when an offload frame is evidence that the strap is still handing over history, so the
+    /// backfill idle watchdog may re-arm on it. Every `isOffloadFrame` frame is still routed to the
+    /// Backfiller; this only decides which ones count as PROGRESS.
+    ///
+    /// A WHOOP 4.0 EVENT frame (type 48) does not. The strap emits a fresh event roughly every 15 s
+    /// whether or not it is offloading, and when it answers SEND_HISTORICAL_DATA with PENDING but never
+    /// starts the type-47 stream, those events alone re-armed the 60 s watchdog forever: the session
+    /// neither completed nor timed out, and `backfilling` stayed true, so every later sync trigger was
+    /// refused for the life of the connection. A real offload streams type-47 records and closes chunks
+    /// with METADATA (49), both of which still re-arm. 5/MG is unchanged: its offload has not been
+    /// observed in this state, and its event cadence is unmeasured.
+    static func offloadFrameShowsProgress(_ frame: [UInt8], family: DeviceFamily) -> Bool {
+        guard isOffloadFrame(frame, family: family) else { return false }
+        return !(family == .whoop4 && frame[4] == 48)
+    }
+
+    /// Re-arm the idle watchdog. Called on every progress frame (`offloadFrameShowsProgress`) so the
+    /// timer resets as long as the strap keeps sending HISTORY; if the strap goes silent the timer fires and we
     /// exit the session (the durable strap_trim cursor means the next session resumes where we left
     /// off). Timeout is generous (60 s, not 20 s): the unstoppable ~2/s type-43 raw flood eats BLE
     /// airtime, so genuine offload frames can arrive in bursts with multi-second lulls between chunks
@@ -4951,12 +5033,20 @@ public final class BLEManager: NSObject, ObservableObject {
         // live HR lapses. Feed the already-tracked future-dated signal into BackfillPolicy, which SKIPS
         // the .strap/.periodic triggers entirely for such a strap (the .connect pass still re-checks it).
         let clockUntrusted = BackfillContinuation.isFutureDatedNewest(strapNewestTs, wallNowUnix: Int(now))
+        // Power saving must gate pushed events too: a slower timer alone still permits an offload
+        // every 90 s. Reuse the timer's cadence only while a user-elected saving lever is active;
+        // ordinary event syncing retains its existing floor, including above the battery threshold.
+        let (pct, charging) = batteryPctAndCharging()
+        let powerSavingActive = lowRefreshMode || BLEManager.lowPowerThrottleActive(
+            batteryPct: pct, charging: charging, thresholdPct: lowBatteryOffloadPct)
+        let automaticFloor = powerSavingActive ? TimeInterval(nextBackfillInterval()) : 0
         guard BackfillPolicy.shouldRun(trigger: trigger, now: now, lastBackfillAt: last,
                                        // #battery: back off on EITHER a console-only streak (clock-lost) OR a
                                        // plain empty-offload streak incl. idle-timeout stalls — the latter is
                                        // what stops the 15-min poll spinning on a caught-up strap.
                                        emptyStreak: max(emptySyncTracker.consecutiveEmptySyncs, consecutiveEmptyOffloads),
-                                       clockUntrusted: clockUntrusted) else {
+                                       clockUntrusted: clockUntrusted,
+                                       automaticFloorSeconds: automaticFloor) else {
             log("Backfill: \(trigger) skipped (rate-limited; last \(last.map { Int(now - $0) } ?? -1)s ago)")
             return
         }
@@ -5081,6 +5171,7 @@ public final class BLEManager: NSObject, ObservableObject {
         disRead = false
         disSerial = nil
         disHwRev = nil
+        disModelNumber = nil
         disFirmware = nil
         whoop5NotifyCharacteristics.removeAll()
     }
@@ -5293,7 +5384,7 @@ public final class BLEManager: NSObject, ObservableObject {
     /// The serial is a device identifier, so ONLY its 3-character prefix is logged (that is the entire
     /// information content here) — never the full string, which would land in a shareable strap log.
     private func noteWhoop5VariantFromDIS() {
-        let variant = Whoop5Variant.from(serial: disSerial, hardwareRevision: disHwRev)
+        let variant = Whoop5Variant.from(serial: disSerial, hardwareRevision: disHwRev, modelNumber: disModelNumber)
         let prefix = (disSerial?.trimmingCharacters(in: .whitespacesAndNewlines).uppercased())
             .map { String($0.prefix(3)) } ?? "?"
         log("DIS: serialPrefix=\(prefix) hwRev=\(disHwRev ?? "?") -> variant=\(variant.label)")
@@ -5385,10 +5476,9 @@ public final class BLEManager: NSObject, ObservableObject {
         // alongside a 5/MG and leaves the 4.0 active — at which point relabelling by status rewrites the
         // 4.0's row as "WHOOP 5.0 / MG" on the strength of the OTHER strap's DIS block.
         //
-        // Unreachable today, because `Whoop5Variant.from` here is never given a model number and a real MG
-        // reports a serial prefix and hardware revision matching neither heuristic — so this returns on
-        // `.unknown` every time. Fixed anyway: the Android twin's identical bug went live the moment its
-        // resolver was widened, and twinning the DIS model-number read would do exactly that here (#520).
+        // Live since the DIS model-number read was twinned from Android (#520): a real MG reports a serial
+        // prefix and hardware revision matching neither heuristic, so only its 2A24 "MG" resolves it, and
+        // that is exactly the path on which attributing to the wrong row would corrupt a 4.0 alongside it.
         let devices = (try? rs.all())?.filter { $0.status != .archived } ?? []
         let byId = devices.first { $0.peripheralId?.caseInsensitiveCompare(attestingId) == .orderedSame }
         // The sole non-archived device is not a guess: there is nothing else the attestation could have
@@ -5656,15 +5746,26 @@ public final class BLEManager: NSObject, ObservableObject {
             // figure. Gated on the zero-cost active() Bool, so this is a no-op when the mode is off.
             if TestCentre.active(.sleep) { state.recordSleepLiveGravity(gravity) }
 
+            // Phone pedometer as a second, independent witness (no permission prompt; nil = no reading,
+            // never "zero steps"). A wrist-still walk (hand in a pocket, carrying something) shows up here.
+            let phoneSteps = await WorkoutPedometer.stepsIfAuthorized(
+                fromSec: nowSec - BLEManager.inactivityPhoneStepLookbackSeconds, toSec: nowSec)
             let decision = SedentaryDetector.evaluate(
                 gravity, state: InactivityPrefs.loadState(),
                 config: InactivityPrefs.loadConfig(),
                 worn: state.worn, nowSec: nowSec,
-                tzOffsetSec: InactivityPrefs.tzOffsetSec(nowSec))
+                tzOffsetSec: InactivityPrefs.tzOffsetSec(nowSec),
+                recentPhoneSteps: phoneSteps)
             // The engine always advances lastProcessedGravityTs when a window arrived, so persist the
             // de-dup state every run — a replayed window then can't re-buzz across a relaunch.
             InactivityPrefs.saveState(decision.nextState)
 
+            if decision.suppression == .phoneMovement {
+                AppModel.clearInactivityNotification()   // he got up: retract a nudge still on the lock screen
+            }
+            if let why = decision.suppression, why == .staleData || why == .phoneMovement {
+                log("Inactivity: held back (\(why.rawValue)).")
+            }
             if decision.shouldBuzz {
                 send(.runHapticsPattern, payload: [2, UInt8(clamping: decision.buzzLoops), 0, 0, 0])
                 let mins = Int((decision.bout?.durationS ?? 0) / 60)
@@ -5892,16 +5993,6 @@ extension BLEManager: @preconcurrency CBCentralManagerDelegate {
                     advertisementData[CBAdvertisementDataLocalNameKey] as? String),
                 connectable: (advertisementData[CBAdvertisementDataIsConnectable] as? NSNumber)?.boolValue ?? true))
         }
-        // #716: the seeded "my-whoop" device has model "WHOOP" (no generation). Once a live scan
-        // confirms which service family the strap advertises, stamp the correct model so
-        // forRegistryModel returns the right DeviceFamily (fixes skin-temp ADC scale + display).
-        if !modelStamped, let rs = registryStore,
-           let stale = try? rs.all().first(where: { $0.status == .active && $0.model == "WHOOP" }) {
-            let correct = selectedModel == .whoop4 ? "WHOOP 4.0" : "WHOOP 5.0 / MG"
-            try? rs.setModel(stale.id, model: correct)
-            log("Updated device model from \"WHOOP\" to \"\(correct)\" (#716)")
-            modelStamped = true
-        }
         let advertisedServiceUUIDs = (advertisementData[CBAdvertisementDataServiceUUIDsKey] as? [CBUUID] ?? [])
             .map { $0.uuidString.lowercased() }
         let scanDecision = whoopGattScanDecision(
@@ -5941,10 +6032,26 @@ extension BLEManager: @preconcurrency CBCentralManagerDelegate {
         // and a scan only runs because the user asked or because the gated system entry allowed it.
         cancelScanFallback()
         persistSelectedModel(selectedModel)
+        stampSeededModelIfNeeded()
         log("Discovered \(safeName) (rssi \(RSSI)) — connecting")
         central.stopScan()
         preparePeripheral(peripheral)
         central.connect(peripheral, options: nil)
+    }
+
+    /// #716: the seeded "my-whoop" device has model "WHOOP" (no generation). Stamp the family of the
+    /// strap NOOP is about to connect to, so `forRegistryModel` returns the right DeviceFamily (skin-temp
+    /// ADC scale + display). Called only once the scan has accepted a strap for `selectedModel`: stamping
+    /// on ANY advertisement labelled a 5/MG install "WHOOP 4.0" whenever an unsupported advertiser
+    /// (e.g. service 1150) was heard during the auto-scan's 4.0 leg, before the 5/MG leg even ran.
+    private func stampSeededModelIfNeeded() {
+        guard !modelStamped, let rs = registryStore,
+              let stale = try? rs.all().first(where: { $0.status == .active && $0.model == "WHOOP" })
+        else { return }
+        let correct = selectedModel == .whoop4 ? "WHOOP 4.0" : "WHOOP 5.0 / MG"
+        try? rs.setModel(stale.id, model: correct)
+        log("Updated device model from \"WHOOP\" to \"\(correct)\" (#716)")
+        modelStamped = true
     }
 
     public func centralManager(_ central: CBCentralManager, didConnect peripheral: CBPeripheral) {
@@ -6078,6 +6185,7 @@ extension BLEManager: @preconcurrency CBCentralManagerDelegate {
             log(BondRefusalGiveUp.helloSuppressedEpitaph(refusals: bondGiveUp.refusals, opaqueId: opaque))
         } else {
             autoReconnectPausedForBondLoop = true
+            bondLoopPauseCause = .refusedBond
             bondLoopPausedAt = Date()   // starts the #78 hole-4 salvage-probe floor
             // #1539: park the connect in the same breath as the pause, so this can end while backgrounded.
             standingConnectWhilePausedIfDue(justTripped: true)
@@ -6106,6 +6214,10 @@ extension BLEManager: @preconcurrency CBCentralManagerDelegate {
                                didDisconnectPeripheral peripheral: CBPeripheral,
                                error: Error?) {
         Task { @MainActor in await collector?.flush() }
+        // The disconnect edge SourceCoordinator.connectedPeripheralChanged expects. Without it the coordinator
+        // kept a dropped strap as "connected", so Remove + re-add of the same strap took its adopt-in-place
+        // branch and never reconnected.
+        if connectedPeripheralUUID == peripheral.identifier.uuidString { connectedPeripheralUUID = nil }
         // Reboot trail: if a user reboot is in flight, this drop is the strap acting on it. Log how long
         // the link stayed up (a real reboot drops within ~1-2 s) and cancel the no-disconnect watchdog. The
         // reconnect time is logged separately once the handshake completes. `rebootRequestedAt` stays set so
@@ -6218,6 +6330,7 @@ extension BLEManager: @preconcurrency CBCentralManagerDelegate {
             // Connect (connect()) or a genuine bond re-arms it. We do NOT touch the bond/parse path — the bond
             // is real; the stale OS pairing is the problem, which the guide tells the user how to clear.
             autoReconnectPausedForBondLoop = true
+            bondLoopPauseCause = .droppedAfterPairing(cycles: postBondLoop.consecutiveBondTimeouts)
             bondLoopPausedAt = Date()   // the #78 hole-4 salvage probe covers this pause too (one bounded cycle)
             // #1539: arm the parked connect in the same breath as the pause. The salvage probe only fires on
             // app-foreground, so without this a pause tripped with the phone in a pocket strands the strap
@@ -6373,13 +6486,13 @@ extension BLEManager: @preconcurrency CBCentralManagerDelegate {
             // #747: the bond keeps being refused, so auto-reconnect is paused: we stop hammering a strap that
             // can't bond (the epitaph + paused hint were already surfaced when the give-up tripped). The user
             // re-arms it by tapping Connect. We do NOT schedule a rescan here.
-            log("Disconnected\(error.map { ": \($0.localizedDescription)" } ?? "")\(BLEManager.bleErrorSuffix(error)); auto-reconnect paused (strap keeps refusing to pair; tap Connect once it's free)")
+            log("Disconnected\(error.map { ": \($0.localizedDescription)" } ?? "")\(BLEManager.bleErrorSuffix(error)); auto-reconnect paused (\(bondLoopPauseCause.pausedReason); tap Connect once it's free)")
             // #1539: a connect attempt CONSUMES the parked request, so re-park it — floored, so a reachable
             // strap that keeps refusing gets one attempt per window instead of a connect/refuse spin.
             standingConnectWhilePausedIfDue()
             if TestCentre.active(.connection) {
                 state.append(log: "connect down (uptime ends)", domain: .connection)
-                state.append(log: "reconnect paused=bondLoop (strap refusing bond)", domain: .connection)
+                state.append(log: "reconnect paused=bondLoop (\(bondLoopPauseCause.pausedReason))", domain: .connection)
             }
         } else if !intentionalDisconnect {
             log("Disconnected\(error.map { " — \($0.localizedDescription)" } ?? "")\(BLEManager.bleErrorSuffix(error))")
@@ -7376,11 +7489,18 @@ extension BLEManager: @preconcurrency CBPeripheralDelegate {
                 log("DIS: firmware=\(shown) not published — a decoded value already stands")
             }
         case BLEManager.disManufacturerChar, BLEManager.disModelNumberChar, BLEManager.disSwRevChar:
-            // Diagnostic only: nothing gates on these, but they cost one read each and are exactly what
-            // is missing when someone reports an unidentified strap.
+            // Diagnostic for manufacturer / software revision: they cost one read each and are exactly
+            // what is missing when someone reports an unidentified strap. The model number also resolves
+            // the 5/MG variant (below).
             let v = String(decoding: bytes, as: UTF8.self)
                 .trimmingCharacters(in: CharacterSet(charactersIn: "\0").union(.whitespacesAndNewlines))
             if !v.isEmpty { log("DIS: \(characteristic.uuid.uuidString) = \(v)") }
+            // #520: the model number is the ONE extra that is not merely diagnostic — it resolves an MG
+            // whose serial prefix / hardware revision match no heuristic (Android twin: WhoopBleClient).
+            if characteristic.uuid == BLEManager.disModelNumberChar {
+                disModelNumber = v.isEmpty ? nil : v
+                noteWhoop5VariantFromDIS()
+            }
         case BLEManager.dataNotifyChar,
              BLEManager.cmdNotifyChar,
              BLEManager.eventNotifyChar:
@@ -7403,7 +7523,7 @@ extension BLEManager: @preconcurrency CBPeripheralDelegate {
                     // is a permanent loss. The verdict is formed once here, from the verifier, and
                     // handed to the counter — no parse on this path, which is why it was skipped.
                     router.noteOffloadFrameVerdict(verifyFrame(frame, family: .whoop4))
-                    armBackfillTimeout()
+                    if BLEManager.offloadFrameShowsProgress(frame, family: .whoop4) { armBackfillTimeout() }
                     routeBackfillFrame(frame)
                     // …but a REAL-TIME physical gesture (double-tap / wrist) must still fire even mid-
                     // offload (#69). Gated on ts≈now so replayed historical EVENTs (old ts) are ignored.

@@ -133,6 +133,14 @@ public final class OuraLiveSource: NSObject, ObservableObject {
     }
     @Published public private(set) var linkPhase: LinkPhase = .disconnected
 
+    /// How many history drains have FINISHED on this source (every path through `finishDrain`, including a
+    /// drain that banked nothing). `noteCompletedOffload` only stamps `lastSyncedAt` when something was
+    /// banked, so it cannot say "the ring has nothing new"; the "Sync ring now" session needs exactly that
+    /// signal to know it may hand the link back to the WHOOP. Monotonic per source instance.
+    @Published public private(set) var drainFinishCount: Int = 0
+    /// Whether the most recent finished drain reached `bytes_left 0` (false = stopped early / backlog).
+    public private(set) var lastDrainCompleted: Bool = false
+
     /// Set by `reconnect()` while a CONNECTED link is being cancelled on the user's request, so the
     /// ensuing `didDisconnectPeripheral` reconnects immediately instead of on the involuntary-drop backoff.
     private var pendingUserReconnectID: UUID?
@@ -846,6 +854,8 @@ public final class OuraLiveSource: NSObject, ObservableObject {
         // two lines after "not a reboot (#2097)" and burn a chained pass that only re-read the kept cursor.
         let rebootFullPullPending = commitResumeCursor(drainCompleted: completed)
         logActivityEstimateSummary()
+        lastDrainCompleted = completed
+        drainFinishCount += 1
         advance(.historyCursorAdvanced(cursor: historyCursor, moreData: false))
         if rebootFullPullPending || resumeBacklog {
             guard chainedDrainPasses < Self.maxChainedDrainPasses else {

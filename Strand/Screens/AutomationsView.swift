@@ -1,5 +1,6 @@
 import SwiftUI
 import StrandDesign
+import StrandAnalytics
 
 /// Automations — turn the strap's physical inputs (double-tap, wrist on/off) and live biometrics
 /// into actions (Shortcuts, and Mac-only screen lock) and haptic coaching. All on-device.
@@ -263,8 +264,20 @@ struct AutomationsView: View {
                             .padding(.top, 6)
                     }
                     rowDivider
-                    stepperRow(label: String(localized: "Sitting for"), help: String(localized: "Minutes seated before the first nudge."),
-                               value: $inactivity.thresholdMinutes, suffix: String(localized: "min"), range: 15...120, step: 15)
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text("Sensitivity").font(StrandFont.body).foregroundStyle(StrandPalette.textPrimary)
+                        Text("Minutes of unbroken sitting before the first nudge. Longer means fewer, surer alerts.")
+                            .font(StrandFont.footnote).foregroundStyle(StrandPalette.textTertiary)
+                            .fixedSize(horizontal: false, vertical: true)
+                        Picker("Sensitivity", selection: $inactivity.thresholdMinutes) {
+                            ForEach(SedentaryDetector.sensitivityPresetsMinutes, id: \.self) { m in
+                                Text("\(m) min").tag(m)
+                            }
+                        }
+                        .pickerStyle(.segmented)
+                        .accessibilityLabel("Sensitivity")
+                    }
+                    .padding(.vertical, 6)
                     rowDivider
                     stepperRow(label: String(localized: "Re-nudge every"), help: String(localized: "If you're still seated, buzz again this often."),
                                value: $inactivity.reNudgeMinutes, suffix: String(localized: "min"), range: 15...120, step: 15)
@@ -290,6 +303,25 @@ struct AutomationsView: View {
                         }
                         .frame(minHeight: 42).padding(.vertical, 4)
                     }
+                    rowDivider
+                    ToggleRow(label: String(localized: "Quiet hours"),
+                              help: String(localized: "Never nudge during these hours (default 10 PM to 7 AM)."),
+                              isOn: $inactivity.quietHoursEnabled)
+                    if inactivity.quietHoursEnabled {
+                        rowDivider
+                        HStack(spacing: 12) {
+                            Text("From").font(StrandFont.body).foregroundStyle(StrandPalette.textPrimary)
+                            DatePicker("", selection: quietStartBinding, displayedComponents: .hourAndMinute)
+                                .labelsHidden().datePickerStyle(.compact)
+                                .accessibilityLabel("Quiet hours start")
+                            Text("to").font(StrandFont.body).foregroundStyle(StrandPalette.textSecondary)
+                            DatePicker("", selection: quietEndBinding, displayedComponents: .hourAndMinute)
+                                .labelsHidden().datePickerStyle(.compact)
+                                .accessibilityLabel("Quiet hours end")
+                            Spacer(minLength: 0)
+                        }
+                        .frame(minHeight: 42).padding(.vertical, 4)
+                    }
                 }
             }
         }
@@ -303,6 +335,14 @@ struct AutomationsView: View {
     private var activeStartBinding: Binding<Date> {
         Binding(get: { Self.date(fromMinutes: inactivity.activeStartMinutes) },
                 set: { inactivity.activeStartMinutes = Self.minutes(from: $0) })
+    }
+    private var quietStartBinding: Binding<Date> {
+        Binding(get: { Self.date(fromMinutes: inactivity.quietStartMinutes) },
+                set: { inactivity.quietStartMinutes = Self.minutes(from: $0) })
+    }
+    private var quietEndBinding: Binding<Date> {
+        Binding(get: { Self.date(fromMinutes: inactivity.quietEndMinutes) },
+                set: { inactivity.quietEndMinutes = Self.minutes(from: $0) })
     }
     private var activeEndBinding: Binding<Date> {
         Binding(get: { Self.date(fromMinutes: inactivity.activeEndMinutes) },

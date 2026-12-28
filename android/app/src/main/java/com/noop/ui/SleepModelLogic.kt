@@ -25,8 +25,8 @@ internal fun heroDisplay(model: SleepModel?, night: HeroNight?): HeroDisplay? {
     }
     val segments = night?.realSegments ?: return null
     val stages = stagesFromSegments(segments) ?: return null
-    val eff = night.session.efficiency
-        ?.let { e -> "${(if (e <= 1.0) e * 100.0 else e).roundToInt()}%" } ?: "—"
+    val eff = nightEfficiencyPct(night.session.efficiency, null, stages.asleep, stages.total)
+        ?.let { "${it.roundToInt()}%" } ?: "—"
     // Timestamped segments for the FILLED chart on the fallback path too: the group's full-night segments
     // when the night is fragmented, else this session's persisted array.
     val tsSegments = night.groupSegments ?: parsePersistedSegments(night.session.stagesJSON)
@@ -140,8 +140,8 @@ internal fun buildSleepModel(
     // The HERO night = the selected day's stage-bearing row. The TILE / debt / need / trend
     // window, by contrast, is the FULL history (latest-anchored) — matching iOS SleepView, which
     // builds every tile series + the debt ledger + the personal need from `repo.days` regardless
-    // of which night the hero is browsing. Browsing a past night only re-points the hero, never
-    // the at-a-glance tiles or the "Last 14 nights" ledger. One cross-platform definition. (#5)
+    // of which night the hero is browsing. Efficiency follows the displayed night; browsing
+    // otherwise only re-points the hero, never the at-a-glance tiles or the "Last 14 nights" ledger. One cross-platform definition. (#5)
     val latest = days.lastOrNull {
         it.day == effectiveDay && (it.deepMin ?: 0.0) + (it.remMin ?: 0.0) + (it.lightMin ?: 0.0) > 0.0
     }
@@ -185,14 +185,12 @@ internal fun buildSleepModel(
     val typicalRemMin = mean(days.mapNotNull { it.remMin }.filter { it > 0.0 })
     val typicalLightMin = mean(days.mapNotNull { it.lightMin }.filter { it > 0.0 })
 
-    // Personal sleep need (minutes): mean asleep, floored at 7.5h (450 min).
-    val needMin = max(450.0, typicalTotalMin ?: 450.0)
-    // #242: NORMATIVE need (min) the DEBT surfaces measure against — population-anchored, age-floored,
-    // upper-quartile personalizedNeedHours (the SAME estimator Rest/Intelligence score against), NOT the
-    // descriptive `needMin` mean which drifts toward a chronic under-sleeper's own deficit and quietly
-    // erases their debt. Age isn't plumbed here (null → adult target). One need across the debt tile +
-    // ledger + trend, agreeing with the engine. Need-unification from #464 by @vishk23; the descriptive
-    // `needMin` still drives the "hours vs needed" performance tile.
+    // #242: NORMATIVE need (min) — population-anchored, age-floored, upper-quartile personalizedNeedHours
+    // (the SAME estimator Rest/Intelligence score against), NOT the descriptive mean asleep, which drifts
+    // toward a chronic under-sleeper's own deficit and quietly erases their debt. Age isn't plumbed here
+    // (null → adult target). One need across every surface that states one: the debt tile, ledger, trend,
+    // the "hours vs needed" tile and Coupled's "slept / needed" line, agreeing with the engine.
+    // Need-unification from #464 by @vishk23; hours vs needed divided by the mean (floored at 7.5h) before.
     val debtNeedMin = RestScorer.personalizedNeedHours(
         days.mapNotNull { it.totalSleepMin?.let { m -> m / 60.0 } }, null) * 60.0
 
@@ -223,7 +221,7 @@ internal fun buildSleepModel(
         }
     }
     val hoursVsNeeded = metric(days, todayKey) { d ->
-        val need = imported.needMin[d.day] ?: needMin   // imported need wins per day
+        val need = imported.needMin[d.day] ?: debtNeedMin   // imported need wins per day
         d.totalSleepMin?.takeIf { it > 0.0 && need > 0.0 }?.let { it / need * 100.0 }
     }
     val restorative = metric(days, todayKey) { d ->
@@ -242,6 +240,10 @@ internal fun buildSleepModel(
         val series = days.mapNotNull { localDebtByDay[it.day] }
         Metric(series.lastOrNull(), null, mean(series), series)
     }
+    // An imported value wins verbatim for its day only, so the latest debt day's import decides whose
+    // figure the tile shows. Swift twin: `SleepModel.debtLatestIsImported`.
+    val sleepDebtFromWhoop = days.lastOrNull { localDebtByDay[it.day] != null }
+        ?.let { imported.debtMin[it.day] != null } ?: false
 
     // Trend set = the most-recent nights with data (asleep totals, full history — latest-anchored,
     // not the browsed night). Mirrors iOS's trailing trend over repo.days.
@@ -284,7 +286,10 @@ internal fun buildSleepModel(
     return SleepModel(
         stages = stages,
         clockLabel = clockLabel(latest, session, is24h),
-        efficiencyText = efficiency.latest?.let { "${it.roundToInt()}%" } ?: "—",
+        efficiencyText = nightEfficiencyPct(
+            session?.takeIf { AnalyticsEngine.dayString(it.endTs) == effectiveDay || localDayString(it.endTs) == effectiveDay }?.efficiency,
+            latest.efficiency, stages.asleep, stages.total,
+        )?.let { "${it.roundToInt()}%" } ?: "—",
         performance = performance,
         efficiency = efficiency,
         consistency = consistency,
@@ -292,6 +297,7 @@ internal fun buildSleepModel(
         restorative = restorative,
         respiratory = respiratory,
         sleepDebt = sleepDebt,
+        sleepDebtFromWhoop = sleepDebtFromWhoop,
         typicalTotalMin = typicalTotalMin,
         typicalDeepMin = typicalDeepMin,
         typicalRemMin = typicalRemMin,

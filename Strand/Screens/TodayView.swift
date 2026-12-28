@@ -226,6 +226,7 @@ struct TodayView: View {
     // Imperial/Metric display preference (D#103). Only the Weight tile carries a convertible unit here.
     @AppStorage(UnitPrefs.systemKey) private var unitSystemRaw = UnitSystem.metric.rawValue
     private var unitSystem: UnitSystem { UnitSystem(rawValue: unitSystemRaw) ?? .metric }
+    private var volumeSystem: HydrationGoal.VolumeSystem { HydrationGoal.VolumeSystem(rawValue: unitSystemRaw) ?? .metric }
     /// °C / °F for the Skin Temp card, resolved the way every other screen resolves it (`FullDayChartView`,
     /// `MetricExplorerView`, Liquid Today): the explicit override when set, else derived from the unit
     /// system. This screen used to print a bare `%+.1f°` and was the last one ignoring the preference.
@@ -2537,7 +2538,7 @@ struct TodayView: View {
             // Renders from the shared SleepModel built in loadAll() (same inputs as the Sleep tab). Until the
             // async build lands — or with no usable latest night — show the graceful placeholder, as above.
             if let m = hostedSleepModel {
-                NightDetailCard(model: m)
+                NightDetailCard(model: m, night: m.night)
             } else {
                 VStack(alignment: .leading, spacing: NoopMetrics.gap) {
                     SectionHeader("Night detail", overline: "Metrics")
@@ -2783,7 +2784,7 @@ struct TodayView: View {
             // "<total> / <goal> L" in litres to 1 dp (the string bakes in the " L" itself). Always shows a
             // value (a fresh day reads "0.0 / 3.2 L"); the goal is always derivable from the profile.
             guard let goal = hydrationGoalML else { return "—" }
-            return HydrationGoal.cardValueString(totalML: hydrationTotalML ?? 0, goalML: goal)
+            return HydrationGoal.cardValueString(totalML: hydrationTotalML ?? 0, goalML: goal, system: volumeSystem)
         case .coupled:
             // A tap-through row with no metric value of its own, the row shows just the chevron. Returning
             // an empty string (not "—") renders no number and leaves it un-dimmed (it isn't a missing value).
@@ -4165,11 +4166,25 @@ struct TodayView: View {
     /// Android's Today feed contract (`TodayScreen.recentCutoff`): sessions starting on or after the
     /// start of the day 13 days back — 14 days counting today. Named rather than inlined so the window
     /// is one thing on this platform too, and so the parity guard has something to point at.
-    static func recentWorkoutsFeed(_ rows: [WorkoutRow], now: Date = Date()) -> [WorkoutRow] {
+    static func recentWorkoutsFeed(
+        _ rows: [WorkoutRow],
+        windowDays: Int = TodayLayoutPrefs.defaultWorkoutsWindowDays,
+        now: Date = Date()
+    ) -> [WorkoutRow] {
+        let window = TodayLayoutPrefs.snapWorkoutsWindowDays(windowDays)
         let cal = Calendar.current
-        guard let cutoff = cal.date(byAdding: .day, value: -13, to: cal.startOfDay(for: now)) else { return rows }
+        guard let cutoff = cal.date(byAdding: .day, value: -(window - 1), to: cal.startOfDay(for: now)) else { return rows }
         let cutoffTs = Int(cutoff.timeIntervalSince1970)
         return rows.filter { $0.startTs >= cutoffTs }
+    }
+
+    /// The localized name of a feed window for the header and the editors (snapped to a real option).
+    static func workoutsWindowLabel(_ days: Int) -> String {
+        switch TodayLayoutPrefs.snapWorkoutsWindowDays(days) {
+        case 30: return String(localized: "1 month")
+        case 365: return String(localized: "1 year")
+        default: return String(localized: "14 days")
+        }
     }
 
     @ViewBuilder
@@ -5317,7 +5332,10 @@ struct TodayView: View {
     /// duration is banked, and to nil so the tile shows no caption line at all when neither exists.
     private func restCaption(_ d: DailyMetric?) -> String? {
         if d?.totalSleepMin != nil { return sleepValue(d) }
-        return d?.efficiency.map { String(format: String(localized: "%.0f%% eff"), locale: AppLanguage.activeLocale, $0) }
+        // The column is a 0–1 fraction, though rows from older imports can still hold a percentage.
+        return d?.efficiency.map {
+            String(format: String(localized: "%.0f%% eff"), locale: AppLanguage.activeLocale, $0 > 1.5 ? $0 : $0 * 100)
+        }
     }
 
     /// Short "it's coming, not broken" caption for an unscored Effort/Rest tile on TODAY only. The

@@ -66,6 +66,7 @@ class RegistryDayOwnerSourceTest {
         override suspend fun deleteStepsFor(deviceId: String) {}
         override suspend fun deletePpgHrFor(deviceId: String) {}
         override suspend fun deletePpgWaveformFor(deviceId: String) {}
+        override suspend fun deleteEcgWaveformFor(deviceId: String) {}
         override suspend fun deleteV18AuxFor(deviceId: String) {}
         override suspend fun deleteEventsFor(deviceId: String) {}
         override suspend fun deleteBatteryFor(deviceId: String) {}
@@ -102,6 +103,7 @@ class RegistryDayOwnerSourceTest {
         override suspend fun reKeySteps(from: String, to: String) {}
         override suspend fun reKeyPpgHr(from: String, to: String) {}
         override suspend fun reKeyPpgWaveform(from: String, to: String) {}
+        override suspend fun reKeyEcgWaveform(from: String, to: String) {}
         override suspend fun reKeyV18Aux(from: String, to: String) {}
         override suspend fun reKeyEvents(from: String, to: String) {}
         override suspend fun reKeyBattery(from: String, to: String) {}
@@ -238,5 +240,21 @@ class RegistryDayOwnerSourceTest {
         // Archived history fills only an otherwise uncovered day; live/current sources always win.
         assertEquals("old", resolveWith(src, "2026-06-15", mapOf("my-whoop" to false, "old" to true)))
         assertEquals("my-whoop", resolveWith(src, "2026-06-15", mapOf("my-whoop" to true, "old" to true)))
+    }
+
+    /** #2880: only ARCHIVED rows sharing the ACTIVE row's peripheralId are same-strap siblings. */
+    @Test
+    fun sameStrapArchivedIdsMatchTheActivePeripheral() = runBlocking {
+        val dao = FakeDao()
+        dao.devices["my-whoop"] = device("my-whoop", "WHOOP", SourceKind.liveBLE, DeviceStatus.archived)
+            .copy(peripheralId = "P1", addedAt = 1)
+        dao.devices["other-old"] = device("other-old", "WHOOP", SourceKind.liveBLE, DeviceStatus.archived)
+            .copy(peripheralId = "P2", addedAt = 2)
+        dao.devices["whoop-new"] = device("whoop-new", "WHOOP", SourceKind.liveBLE, DeviceStatus.active)
+            .copy(peripheralId = "P1", addedAt = 3)
+        assertEquals(listOf("my-whoop"), RegistryDayOwnerSource(registry(dao)).sameStrapArchivedIds())
+
+        dao.devices["whoop-new"] = dao.devices["whoop-new"]!!.copy(peripheralId = null)
+        assertEquals(emptyList<String>(), RegistryDayOwnerSource(registry(dao)).sameStrapArchivedIds())
     }
 }

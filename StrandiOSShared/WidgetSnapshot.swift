@@ -40,12 +40,24 @@ public struct WidgetSnapshot: Codable, Equatable {
     /// so the widget cannot show yesterday's afternoon under today's date while waiting for the first
     /// scorable hour after midnight.
     public var stressDay: Int?
+    /// Apex glance fields. Optional so a snapshot written by an older build still decodes.
+    public var sleepMin: Int?
+    public var sugarG: Double?
+    public var carbsG: Double?
+    public var glucoseMgdl: Int?
+    public var steps: Int?
+    public var triggersStacked: Int?
+    public var stepsWeek: [Int]?
+    public var carbsWeek: [Int]?
 
     public init(recovery: Int?, bpm: Int?, batteryPct: Int?, bonded: Bool, updated: Date,
                 effort: Int? = nil, rest: Int? = nil, hrv: Int? = nil, restingHr: Int? = nil,
                 effortDisplay: String? = nil, effortWhoop: Bool? = nil,
                 hrSeries: [HrPoint]? = nil, stressSeries: [StressPoint]? = nil,
-                stressDay: Int? = nil) {
+                stressDay: Int? = nil,
+                sleepMin: Int? = nil, sugarG: Double? = nil, carbsG: Double? = nil,
+                glucoseMgdl: Int? = nil, steps: Int? = nil, triggersStacked: Int? = nil,
+                stepsWeek: [Int]? = nil, carbsWeek: [Int]? = nil) {
         self.recovery = recovery
         self.bpm = bpm
         self.batteryPct = batteryPct
@@ -60,6 +72,14 @@ public struct WidgetSnapshot: Codable, Equatable {
         self.hrSeries = hrSeries
         self.stressSeries = stressSeries
         self.stressDay = stressDay
+        self.sleepMin = sleepMin
+        self.sugarG = sugarG
+        self.carbsG = carbsG
+        self.glucoseMgdl = glucoseMgdl
+        self.steps = steps
+        self.triggersStacked = triggersStacked
+        self.stepsWeek = stepsWeek
+        self.carbsWeek = carbsWeek
     }
 
     /// The curve to DRAW: what was published, unless it belongs to a day that is over.
@@ -144,9 +164,13 @@ public struct WidgetSnapshot: Codable, Equatable {
     public static var placeholder: WidgetSnapshot {
         // Gallery / pre-publish stand-in: realistic Charge · Effort · Rest on the 0–100 axis so the
         // three-ring Home Screen layouts (and the large grid) preview with filled arcs, not dashes.
-        WidgetSnapshot(recovery: 72, bpm: 58, batteryPct: 84, bonded: true, updated: Date(),
-                       effort: 38, rest: 81, hrv: 64, restingHr: 52,
-                       effortDisplay: "38", effortWhoop: false)
+        WidgetSnapshot(recovery: 84, bpm: 58, batteryPct: 84, bonded: true, updated: Date(),
+                       effort: 38, rest: 81, hrv: 48, restingHr: 52,
+                       effortDisplay: "9.4", effortWhoop: true,
+                       sleepMin: 402, sugarG: 14, carbsG: 68, glucoseMgdl: 104,
+                       steps: 6140, triggersStacked: 1,
+                       stepsWeek: [7200, 8100, 6400, 9000, 7800, 6900, 6140],
+                       carbsWeek: [82, 74, 91, 68, 77, 70, 68])
     }
 
     /// Honest runtime state when the app has not published a readable snapshot yet. Unlike
@@ -229,6 +253,14 @@ public struct WidgetSnapshot: Codable, Equatable {
             // midnight still reaches WidgetKit even when the new day has no scored hour yet.
             || previous.stressSeries != next.stressSeries
             || previous.stressDay != next.stressDay
+            || previous.sleepMin != next.sleepMin
+            || previous.sugarG != next.sugarG
+            || previous.carbsG != next.carbsG
+            || previous.glucoseMgdl != next.glucoseMgdl
+            || previous.steps != next.steps
+            || previous.triggersStacked != next.triggersStacked
+            || previous.stepsWeek != next.stepsWeek
+            || previous.carbsWeek != next.carbsWeek
     }
 
     /// A live-only update may reuse score fields only within the same local calendar day. At rollover,

@@ -267,4 +267,51 @@ class SedentaryDetectorTest {
         val d = SedentaryDetector.evaluate(sit, prior, cfg, worn = true, nowSec = newest, tzOffsetSec = 0)
         assertTrue("a distinct new bout alerts on its own crossing, ignoring cooldown", d.shouldBuzz)
     }
+
+    private fun liveCfg(threshold: Int = 45, quiet: Boolean = false) = SedentaryConfig(
+        enabled = true, notificationsMasterOn = true, thresholdMinutes = threshold,
+        activeHoursEnabled = false, quietHoursEnabled = quiet, onlyWhenWorn = false,
+        quietStartMinutes = 22 * 60, quietEndMinutes = 7 * 60,
+    )
+
+    private fun sitting(base: Long = 10 * 3600, mins: Int): List<GravitySample> {
+        val g = ArrayList<GravitySample>()
+        var t = base
+        val end = base + mins * 60L
+        while (t <= end) {
+            g.add(gravS(t, if ((t / cad) % 2 == 0L) 0.0 else 0.02))
+            t += cad
+        }
+        return g
+    }
+
+    @Test fun staleData_neverFires() {
+        val g = sitting(mins = 60)
+        val newest = g.maxOf { it.ts }
+        val d = SedentaryDetector.evaluate(g, SedentaryState.INITIAL, liveCfg(), worn = true, nowSec = newest + 2 * 3600, tzOffsetSec = 0)
+        assertFalse(d.shouldBuzz)
+        assertEquals(SedentarySuppression.STALE_DATA, d.suppression)
+        assertEquals(newest, d.nextState.lastProcessedGravityTs)
+    }
+
+    @Test fun phoneSteps_vetoTheAlert() {
+        val g = sitting(mins = 60)
+        val now = g.maxOf { it.ts }
+        val d = SedentaryDetector.evaluate(
+            g, SedentaryState.INITIAL, liveCfg(), worn = true, nowSec = now, tzOffsetSec = 0, recentPhoneSteps = 120,
+        )
+        assertFalse(d.shouldBuzz)
+        assertEquals(SedentarySuppression.PHONE_MOVEMENT, d.suppression)
+        assertEquals(now, d.nextState.lastPhoneMovementAt)
+    }
+
+    @Test fun noPhoneReading_isNotAVeto() {
+        val g = sitting(mins = 60)
+        assertTrue(
+            SedentaryDetector.evaluate(
+                g, SedentaryState.INITIAL, liveCfg(), worn = true, nowSec = g.maxOf { it.ts }, tzOffsetSec = 0,
+                recentPhoneSteps = null,
+            ).shouldBuzz,
+        )
+    }
 }

@@ -49,17 +49,40 @@ public struct SedentaryState: Equatable, Sendable {
     public var lastBuzzedBoutStart: Int
     /// End of the last buzzed bout (0 = none).
     public var lastBuzzedBoutEnd: Int
+    /// Unix-seconds of the last time the PHONE's step counter showed he was up and walking (0 = never).
+    /// A seated bout can only count from this instant on: the strap's wrist signal can miss a walk
+    /// (hand in a pocket, carrying something), the phone's pedometer does not.
+    public var lastPhoneMovementAt: Int
 
     public init(lastProcessedGravityTs: Int = 0, lastBuzzAt: Int = 0,
-                lastBuzzedBoutStart: Int = 0, lastBuzzedBoutEnd: Int = 0) {
+                lastBuzzedBoutStart: Int = 0, lastBuzzedBoutEnd: Int = 0,
+                lastPhoneMovementAt: Int = 0) {
         self.lastProcessedGravityTs = lastProcessedGravityTs
         self.lastBuzzAt = lastBuzzAt
         self.lastBuzzedBoutStart = lastBuzzedBoutStart
         self.lastBuzzedBoutEnd = lastBuzzedBoutEnd
+        self.lastPhoneMovementAt = lastPhoneMovementAt
     }
 
     /// A cold-start state (never processed, never buzzed).
     public static let initial = SedentaryState()
+}
+
+/// Why the engine stayed quiet. Diagnostic only (logging / tests); never changes behaviour.
+public enum SedentarySuppression: String, Equatable, Sendable {
+    case disabled, noNewData
+    /// The newest strap sample is too old to say anything about NOW (offload backlog / strap out of range).
+    case staleData
+    /// No unbroken, low-motion stretch long enough (includes stretches broken by a data hole or a walk).
+    case noQualifyingBout
+    /// The bout isn't current: he moved after it, or its data ended well before the newest sample.
+    case boutNotCurrent
+    /// Master / quiet hours / active hours / worn gate.
+    case gated
+    /// The phone's step counter says he has been walking since the bout began.
+    case phoneMovement
+    /// Re-nudge cooldown for a bout already buzzed.
+    case cooldown
 }
 
 /// The decision the engine returns each offload: whether to buzz now, the next persisted state to
@@ -73,10 +96,13 @@ public struct SedentaryDecision: Equatable, Sendable {
     public let bout: InactivityPeriod?
     /// The state to persist for the next offload (always advance `lastProcessedGravityTs`).
     public let nextState: SedentaryState
+    /// Why nothing fired (nil when `shouldBuzz`).
+    public let suppression: SedentarySuppression?
 
-    public init(shouldBuzz: Bool, buzzLoops: Int, bout: InactivityPeriod?, nextState: SedentaryState) {
+    public init(shouldBuzz: Bool, buzzLoops: Int, bout: InactivityPeriod?, nextState: SedentaryState,
+                suppression: SedentarySuppression? = nil) {
         self.shouldBuzz = shouldBuzz; self.buzzLoops = buzzLoops
-        self.bout = bout; self.nextState = nextState
+        self.bout = bout; self.nextState = nextState; self.suppression = suppression
     }
 }
 
@@ -124,6 +150,20 @@ public struct SedentaryConfig: Equatable, Sendable {
     /// Require the strap to be worn (NotifPrefs.WORN, default ON).
     public var onlyWhenWorn: Bool
 
+    // ── Confidence gates (seated-alert false-positive fix) ───────────────────
+    /// The newest strap sample must be at most this old (s) at decision time, else the data is "stale /
+    /// unknown" and nothing fires. An offload backlog or a strap out of range delivers hours-old rows;
+    /// the alert is a statement about NOW.
+    public var maxDataAgeS: Int
+    /// A data hole longer than this (s) ends the bout: a stretch we have no samples for is unknown, not seated.
+    public var maxCoverageGapS: Int
+    /// Short-window motion (s) / level (g): a ≥1-min burst of walking ends the bout even when the long
+    /// 4-min mean would average it away (a trip to the kitchen is a break, not "still seated").
+    public var burstWindowSeconds: Double
+    public var burstThresholdG: Double
+    /// Phone pedometer veto: this many steps in the recent window means he is up (see `evaluate`).
+    public var phoneStepVetoSteps: Int
+
     public init(enabled: Bool = false,
                 notificationsMasterOn: Bool = false,
                 moveThresholdG: Double = SedentaryDetector.defaultMoveThresholdG,
@@ -137,7 +177,12 @@ public struct SedentaryConfig: Equatable, Sendable {
                 quietHoursEnabled: Bool = false,
                 quietStartMinutes: Int = SedentaryDetector.defaultQuietStartMin,
                 quietEndMinutes: Int = SedentaryDetector.defaultQuietEndMin,
-                onlyWhenWorn: Bool = true) {
+                onlyWhenWorn: Bool = true,
+                maxDataAgeS: Int = SedentaryDetector.defaultMaxDataAgeS,
+                maxCoverageGapS: Int = SedentaryDetector.defaultMaxCoverageGapS,
+                burstWindowSeconds: Double = SedentaryDetector.defaultBurstWindowS,
+                burstThresholdG: Double = SedentaryDetector.defaultBurstThresholdG,
+                phoneStepVetoSteps: Int = SedentaryDetector.defaultPhoneStepVetoSteps) {
         self.enabled = enabled
         self.notificationsMasterOn = notificationsMasterOn
         self.moveThresholdG = moveThresholdG
@@ -152,6 +197,11 @@ public struct SedentaryConfig: Equatable, Sendable {
         self.quietStartMinutes = quietStartMinutes
         self.quietEndMinutes = quietEndMinutes
         self.onlyWhenWorn = onlyWhenWorn
+        self.maxDataAgeS = maxDataAgeS
+        self.maxCoverageGapS = maxCoverageGapS
+        self.burstWindowSeconds = burstWindowSeconds
+        self.burstThresholdG = burstThresholdG
+        self.phoneStepVetoSteps = phoneStepVetoSteps
     }
 }
 
@@ -170,6 +220,17 @@ public enum SedentaryDetector {
     /// Break a sedentary bout when the inter-record time gap exceeds this (seconds). Also the freshness
     /// tolerance the live path uses to decide a bout is still "current".
     public static let maxGapS: Int = 20 * 60
+    /// Newest strap sample must be this fresh (s) to act: one ~15-min offload cadence plus slack.
+    public static let defaultMaxDataAgeS: Int = 25 * 60
+    /// Gravity is a 1 Hz stream; a hole longer than this is missing data, not stillness.
+    public static let defaultMaxCoverageGapS: Int = 5 * 60
+    /// Short smoothing window / level that ends a bout on a real walking burst.
+    public static let defaultBurstWindowS: Double = 60.0
+    public static let defaultBurstThresholdG: Double = 0.25
+    /// Phone steps in the look-back window that mean "he is up and walking".
+    public static let defaultPhoneStepVetoSteps: Int = 40
+    /// Sensitivity presets (minutes seated before the first nudge) offered in Settings.
+    public static let sensitivityPresetsMinutes: [Int] = [30, 45, 60, 90]
     /// Default minimum sedentary-bout length (minutes) — InactivityPrefs threshold default.
     public static let defaultThresholdMinutes: Int = 45
     /// The detector's own floor when a caller doesn't pass a user threshold (ActivityDetector default).
@@ -192,11 +253,15 @@ public enum SedentaryDetector {
     public static func detectSedentaryBouts(_ gravity: [GravitySample],
                                             moveThresholdG: Double = defaultMoveThresholdG,
                                             minMinutes: Int = defaultMinMinutes,
-                                            smoothWindowSeconds: Double = defaultSmoothWindowS) -> [InactivityPeriod] {
+                                            smoothWindowSeconds: Double = defaultSmoothWindowS,
+                                            maxGapSeconds: Int = maxGapS,
+                                            burstWindowSeconds: Double? = nil,
+                                            burstThresholdG: Double = defaultBurstThresholdG) -> [InactivityPeriod] {
         let rows = gravity.sorted { $0.ts < $1.ts }
         if rows.count < 2 { return [] }
         let motion = WorkoutDetector.activitySeries(rows)
         let smoothed = WorkoutDetector.smoothedIntensity(motion, windowS: smoothWindowSeconds)
+        let burst = burstWindowSeconds.map { WorkoutDetector.smoothedIntensity(motion, windowS: $0) }
         let ts = motion.map { $0.ts }
         let n = ts.count
         let minS = minMinutes * 60
@@ -212,8 +277,9 @@ public enum SedentaryDetector {
             runStart = -1
         }
         for i in 0..<n {
-            if i > 0 && ts[i] - ts[i - 1] > maxGapS { closeRun(i - 1) } // data gap ends the run
-            if smoothed[i] > moveThresholdG {
+            if i > 0 && ts[i] - ts[i - 1] > maxGapSeconds { closeRun(i - 1) } // data gap ends the run
+            let walkingBurst = burst.map { $0[i] > burstThresholdG } ?? false
+            if smoothed[i] > moveThresholdG || walkingBurst {
                 closeRun(i - 1) // walking-level motion ends the sedentary run
             } else if runStart < 0 {
                 runStart = i
@@ -269,41 +335,78 @@ public enum SedentaryDetector {
     ///   5. Pass the global + active/quiet/worn gate (`mayBuzz`) on the bout's local end time.
     ///   6. Re-nudge a continuing bout on the user's cadence; alert a distinct new bout (one that starts
     ///      after the last buzzed bout's end, separated by movement) on its own crossing.
+    ///
+    /// Confidence gates added for the false "you've been seated" alerts: every one fails CLOSED (an
+    /// unknown is never read as "seated").
+    ///   a. Stale: the newest strap sample must be within `maxDataAgeS` of `nowSec`.
+    ///   b. Coverage: a hole in the 1 Hz stream longer than `maxCoverageGapS` ends the bout.
+    ///   c. A ≥1-min walking burst (`burstWindowSeconds`/`burstThresholdG`) ends the bout.
+    ///   d. Phone pedometer (`recentPhoneSteps`, steps over the look-back the caller chose; nil = no
+    ///      reading, never a veto): ≥ `phoneStepVetoSteps` records `lastPhoneMovementAt = nowSec` and
+    ///      blocks this alert; the bout then only counts from that instant on.
+    ///   e. Quiet/active hours are checked at `nowSec` as well as at the bout's end.
     public static func evaluate(_ gravity: [GravitySample],
                                 state: SedentaryState,
                                 config: SedentaryConfig,
                                 worn: Bool,
                                 nowSec: Int,
-                                tzOffsetSec: Int) -> SedentaryDecision {
-        func noBuzz(_ next: SedentaryState, _ bout: InactivityPeriod? = nil) -> SedentaryDecision {
-            SedentaryDecision(shouldBuzz: false, buzzLoops: config.buzzLoops, bout: bout, nextState: next)
+                                tzOffsetSec: Int,
+                                recentPhoneSteps: Int? = nil) -> SedentaryDecision {
+        func noBuzz(_ next: SedentaryState, _ why: SedentarySuppression,
+                    _ bout: InactivityPeriod? = nil) -> SedentaryDecision {
+            SedentaryDecision(shouldBuzz: false, buzzLoops: config.buzzLoops, bout: bout, nextState: next,
+                              suppression: why)
         }
 
-        if !config.enabled { return noBuzz(state) }
+        if !config.enabled { return noBuzz(state, .disabled) }
 
         let newestGravityTs = gravity.map { $0.ts }.max()
-        guard let newest = newestGravityTs else { return noBuzz(state) }
+        guard let newest = newestGravityTs else { return noBuzz(state, .noNewData) }
 
         // Only act when this offload brought new gravity (a replayed / no-new-rows sync can't fire).
-        if newest <= state.lastProcessedGravityTs { return noBuzz(state) }
+        if newest <= state.lastProcessedGravityTs { return noBuzz(state, .noNewData) }
         var next = state
         next.lastProcessedGravityTs = newest
 
+        // (d) The phone saw him walking: he is not seated. Remember when, so the same still-wrist bout
+        // can't fire on the next offload.
+        if let steps = recentPhoneSteps, steps >= config.phoneStepVetoSteps {
+            next.lastPhoneMovementAt = nowSec
+            return noBuzz(next, .phoneMovement)
+        }
+
+        // (a) Stale data says nothing about now.
+        if nowSec - newest > config.maxDataAgeS { return noBuzz(next, .staleData) }
+
         let bouts = detectSedentaryBouts(gravity, moveThresholdG: config.moveThresholdG,
-                                         minMinutes: config.thresholdMinutes,
-                                         smoothWindowSeconds: config.smoothWindowSeconds)
-        guard let bout = bouts.max(by: { $0.end < $1.end }) else { return noBuzz(next) }
+                                         minMinutes: 1,
+                                         smoothWindowSeconds: config.smoothWindowSeconds,
+                                         maxGapSeconds: config.maxCoverageGapS,
+                                         burstWindowSeconds: config.burstWindowSeconds,
+                                         burstThresholdG: config.burstThresholdG)
+        guard let latest = bouts.max(by: { $0.end < $1.end }) else { return noBuzz(next, .noQualifyingBout) }
 
         // The bout must be current — its end near the newest sample (the user is still seated).
-        if newest - bout.end > maxGapS { return noBuzz(next, bout) }
-        if !mayBuzz(config, worn: worn, boutEndEpochSec: bout.end, tzOffsetSec: tzOffsetSec) { return noBuzz(next, bout) }
+        if newest - latest.end > maxGapS { return noBuzz(next, .boutNotCurrent, latest) }
+
+        // Count the stretch only from the last phone-confirmed walk, then apply the user's threshold.
+        let effStart = max(latest.start, state.lastPhoneMovementAt)
+        guard latest.end - effStart >= config.thresholdMinutes * 60 else {
+            return noBuzz(next, .noQualifyingBout, latest)
+        }
+        let bout = InactivityPeriod(start: effStart, end: latest.end, durationS: Double(latest.end - effStart))
+
+        if !mayBuzz(config, worn: worn, boutEndEpochSec: bout.end, tzOffsetSec: tzOffsetSec)
+            || !mayBuzz(config, worn: worn, boutEndEpochSec: nowSec, tzOffsetSec: tzOffsetSec) {
+            return noBuzz(next, .gated, bout)
+        }
 
         let reNudgeS = config.reNudgeMinutes * 60
         // Continues the last buzzed bout → re-nudge on cadence; a distinct new bout (which starts after
         // the last buzzed bout's end, separated by movement) alerts on its own crossing.
         let continues = bout.start <= state.lastBuzzedBoutEnd
         let shouldBuzz = state.lastBuzzAt == 0 || !continues || (nowSec - state.lastBuzzAt >= reNudgeS)
-        if !shouldBuzz { return noBuzz(next, bout) }
+        if !shouldBuzz { return noBuzz(next, .cooldown, bout) }
 
         next.lastBuzzAt = nowSec
         next.lastBuzzedBoutStart = bout.start

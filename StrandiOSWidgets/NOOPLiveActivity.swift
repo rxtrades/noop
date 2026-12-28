@@ -13,6 +13,11 @@ struct NOOPLiveActivity: Widget {
         context.isStale ? nil : context.state.bpm
     }
 
+    /// Effort as the app shows it (preformatted on the user's scale), else the raw 0-100 integer of an older push.
+    static func effortText(_ state: NOOPActivityAttributes.ContentState) -> String? {
+        state.effortLabel ?? state.effort.map(String.init)
+    }
+
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: NOOPActivityAttributes.self) { context in
             // Lock Screen / banner presentation.
@@ -30,11 +35,14 @@ struct NOOPLiveActivity: Widget {
                 Spacer()
                 // Charge + Effort (#446) on the banner, mirroring the Dynamic Island expanded stats.
                 HStack(spacing: 12) {
+                    if let b = context.state.battery {
+                        bannerStat(label: "Battery", value: "\(b)%")
+                    }
                     if let r = context.state.recovery {
                         bannerStat(label: "Charge", value: "\(r)%")
                     }
-                    if let e = context.state.effort {
-                        bannerStat(label: "Effort", value: "\(e)")
+                    if let e = Self.effortText(context.state) {
+                        bannerStat(label: "Effort", value: e)
                     }
                 }
             }
@@ -50,11 +58,14 @@ struct NOOPLiveActivity: Widget {
                 DynamicIslandExpandedRegion(.trailing) {
                     // Charge + Effort (#446) — one more stat alongside the leading live HR.
                     HStack(spacing: 10) {
+                        if let b = context.state.battery {
+                            statColumn(label: "Battery", value: "\(b)%")
+                        }
                         if let r = context.state.recovery {
                             statColumn(label: "Charge", value: "\(r)%")
                         }
-                        if let e = context.state.effort {
-                            statColumn(label: "Effort", value: "\(e)")
+                        if let e = Self.effortText(context.state) {
+                            statColumn(label: "Effort", value: e)
                         }
                     }
                 }

@@ -1,5 +1,6 @@
 #if os(iOS)
 import Foundation
+import FoodLog
 import WidgetKit
 
 extension WidgetSnapshot {
@@ -98,6 +99,27 @@ extension WidgetSnapshot {
         // would decode the App Group blob twice on any publish that could not score, and this file
         // already went to the trouble of removing one such decode from the live path.
         let storedStress: WidgetSnapshot? = stress == nil ? load() : nil
+        let food = FoodLogController.shared
+        food.reload()
+        let totals = food.totals(on: now)
+        let glucose = await GlucoseAfterMealReader().latestMgdl()
+        let sleepMin = day?.totalSleepMin.map { Int($0.rounded()) }
+        let steps = day?.steps
+        let triggers = WhoopleTwentyQuestions.triggers(
+            WhoopleTwentyQuestions.Inputs(
+                sleepMin: day?.totalSleepMin,
+                glucoseMgdl: glucose
+            )
+        )
+        let cal = Calendar.current
+        var stepsWeek: [Int] = []
+        var carbsWeek: [Int] = []
+        for offset in (0..<7).reversed() {
+            let date = cal.date(byAdding: .day, value: -offset, to: now) ?? now
+            let key = Repository.localDayKey(date)
+            stepsWeek.append(days.first(where: { $0.day == key })?.steps ?? 0)
+            carbsWeek.append(Int(food.totals(on: date).carbs.rounded()))
+        }
         let snap = WidgetSnapshot(
             recovery: day?.recovery.map { Int($0.rounded()) },
             bpm: model.bpm ?? model.live.heartRate,
@@ -114,7 +136,15 @@ extension WidgetSnapshot {
             // nil when the curve could not be scored at all, which must not blank a widget that already
             // has one: carry the stored values forward instead of publishing an absence.
             stressSeries: stressPoints ?? storedStress?.stressSeries,
-            stressDay: stress?.day ?? storedStress?.stressDay
+            stressDay: stress?.day ?? storedStress?.stressDay,
+            sleepMin: sleepMin,
+            sugarG: totals.sugar,
+            carbsG: totals.carbs,
+            glucoseMgdl: glucose.map { Int($0.rounded()) },
+            steps: steps,
+            triggersStacked: triggers.stacked,
+            stepsWeek: stepsWeek,
+            carbsWeek: carbsWeek
         )
         saveAndReloadIfChanged(snap)
     }

@@ -35,6 +35,12 @@ final class InactivityPrefs: ObservableObject {
     @Published var activeStartMinutes: Int  { didSet { d.set(activeStartMinutes, forKey: K.activeStart) } }
     /// Active-hours end, minutes since local midnight (default 17:00).
     @Published var activeEndMinutes: Int    { didSet { d.set(activeEndMinutes, forKey: K.activeEnd) } }
+    /// Quiet hours for this reminder — the SAME keys the macOS Notifications screen writes. Unlike that
+    /// screen's off-by-default, the reminder defaults them ON (22:00–07:00): iOS has no other UI for them
+    /// and a "you've been seated" buzz in the night is exactly the false alarm we don't want.
+    @Published var quietHoursEnabled: Bool  { didSet { d.set(quietHoursEnabled, forKey: NotifK.quiet) } }
+    @Published var quietStartMinutes: Int   { didSet { d.set(quietStartMinutes, forKey: NotifK.quietStart) } }
+    @Published var quietEndMinutes: Int     { didSet { d.set(quietEndMinutes, forKey: NotifK.quietEnd) } }
 
     private let d = UserDefaults.standard
     private enum K {
@@ -50,17 +56,28 @@ final class InactivityPrefs: ObservableObject {
         static let lastBuzzAt      = "inactivity.lastBuzzAt"
         static let lastBoutStart   = "inactivity.lastBuzzedBoutStart"
         static let lastBoutEnd     = "inactivity.lastBuzzedBoutEnd"
+        static let lastPhoneMove   = "inactivity.lastPhoneMovementAt"
     }
 
     // Defaults match SedentaryDetector / the PR #419 numbers.
     init() {
         enabled            = d.object(forKey: K.enabled) as? Bool ?? false
-        thresholdMinutes   = d.object(forKey: K.threshold) as? Int ?? SedentaryDetector.defaultThresholdMinutes  // 45
+        thresholdMinutes   = InactivityPrefs.snapSensitivity(d.object(forKey: K.threshold) as? Int ?? SedentaryDetector.defaultThresholdMinutes)  // 45
         reNudgeMinutes     = d.object(forKey: K.reNudge) as? Int ?? SedentaryDetector.defaultReNudgeMinutes      // 30
         buzzLoops          = d.object(forKey: K.buzzLoops) as? Int ?? SedentaryDetector.defaultBuzzLoops         // 2
         activeHoursEnabled = d.object(forKey: K.activeOn) as? Bool ?? true
         activeStartMinutes = d.object(forKey: K.activeStart) as? Int ?? SedentaryDetector.defaultActiveStartMin  // 09:00
         activeEndMinutes   = d.object(forKey: K.activeEnd) as? Int ?? SedentaryDetector.defaultActiveEndMin      // 17:00
+        quietHoursEnabled  = d.object(forKey: NotifK.quiet) as? Bool ?? true
+        quietStartMinutes  = d.object(forKey: NotifK.quietStart) as? Int ?? SedentaryDetector.defaultQuietStartMin // 22:00
+        quietEndMinutes    = d.object(forKey: NotifK.quietEnd) as? Int ?? SedentaryDetector.defaultQuietEndMin     // 07:00
+    }
+
+    /// Snap a stored threshold (older builds allowed any multiple of 15) to the nearest Sensitivity preset
+    /// (30 / 45 / 60 / 90 min) so the picker always has a selection.
+    static func snapSensitivity(_ minutes: Int) -> Int {
+        SedentaryDetector.sensitivityPresetsMinutes.min { abs($0 - minutes) < abs($1 - minutes) }
+            ?? SedentaryDetector.defaultThresholdMinutes
     }
 
     // MARK: - Engine seams (UserDefaults-direct; safe to call off the UI store)
@@ -84,13 +101,13 @@ final class InactivityPrefs: ObservableObject {
         SedentaryConfig(
             enabled: d.object(forKey: K.enabled) as? Bool ?? false,
             notificationsMasterOn: d.object(forKey: NotifK.master) as? Bool ?? false,
-            thresholdMinutes: d.object(forKey: K.threshold) as? Int ?? SedentaryDetector.defaultThresholdMinutes,
+            thresholdMinutes: snapSensitivity(d.object(forKey: K.threshold) as? Int ?? SedentaryDetector.defaultThresholdMinutes),
             reNudgeMinutes: d.object(forKey: K.reNudge) as? Int ?? SedentaryDetector.defaultReNudgeMinutes,
             buzzLoops: d.object(forKey: K.buzzLoops) as? Int ?? SedentaryDetector.defaultBuzzLoops,
             activeHoursEnabled: d.object(forKey: K.activeOn) as? Bool ?? true,
             activeStartMinutes: d.object(forKey: K.activeStart) as? Int ?? SedentaryDetector.defaultActiveStartMin,
             activeEndMinutes: d.object(forKey: K.activeEnd) as? Int ?? SedentaryDetector.defaultActiveEndMin,
-            quietHoursEnabled: d.object(forKey: NotifK.quiet) as? Bool ?? false,
+            quietHoursEnabled: d.object(forKey: NotifK.quiet) as? Bool ?? true,
             quietStartMinutes: d.object(forKey: NotifK.quietStart) as? Int ?? SedentaryDetector.defaultQuietStartMin,
             quietEndMinutes: d.object(forKey: NotifK.quietEnd) as? Int ?? SedentaryDetector.defaultQuietEndMin,
             onlyWhenWorn: d.object(forKey: NotifK.worn) as? Bool ?? true
@@ -108,7 +125,8 @@ final class InactivityPrefs: ObservableObject {
             lastProcessedGravityTs: d.object(forKey: K.lastProcessedTs) as? Int ?? 0,
             lastBuzzAt: d.object(forKey: K.lastBuzzAt) as? Int ?? 0,
             lastBuzzedBoutStart: d.object(forKey: K.lastBoutStart) as? Int ?? 0,
-            lastBuzzedBoutEnd: d.object(forKey: K.lastBoutEnd) as? Int ?? 0
+            lastBuzzedBoutEnd: d.object(forKey: K.lastBoutEnd) as? Int ?? 0,
+            lastPhoneMovementAt: d.object(forKey: K.lastPhoneMove) as? Int ?? 0
         )
     }
 
@@ -118,6 +136,7 @@ final class InactivityPrefs: ObservableObject {
         d.set(s.lastBuzzAt, forKey: K.lastBuzzAt)
         d.set(s.lastBuzzedBoutStart, forKey: K.lastBoutStart)
         d.set(s.lastBuzzedBoutEnd, forKey: K.lastBoutEnd)
+        d.set(s.lastPhoneMovementAt, forKey: K.lastPhoneMove)
     }
 
     /// Local tz offset (seconds east of UTC) at `epochSec` — the engine evaluates active/quiet hours

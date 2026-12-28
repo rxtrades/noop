@@ -96,9 +96,14 @@ class TodayWorkoutTapTest {
         assertTrue("lastWorkoutsFeed must remain the Android feed contract", kotlin.contains("fun lastWorkoutsFeed"))
 
         val swift = File(repoRoot(), "Strand/Screens/TodayView.swift").readText()
+        val prefs = File(repoRoot(), "Strand/Data/TodayLayoutPrefs.swift").readText()
         assertTrue(
-            "iOS must window with the same 13-days-back-from-start-of-day cutoff",
-            swift.contains("value: -13, to: cal.startOfDay(for: now)"),
+            "iOS default window must stay the same 14 days Android pins with minusDays(13)",
+            prefs.contains("static let defaultWorkoutsWindowDays = 14"),
+        )
+        assertTrue(
+            "iOS must window from the start of the day (window - 1) days back, which is 13 at the default",
+            swift.contains("value: -(window - 1), to: cal.startOfDay(for: now)"),
         )
         assertTrue(
             "the iOS section must render the WINDOWED feed, not the shared all-time array",

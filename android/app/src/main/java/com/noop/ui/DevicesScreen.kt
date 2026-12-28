@@ -120,7 +120,25 @@ fun DevicesScreen(
     onUseFileImport: () -> Unit = {},
 ) {
     val scope = rememberCoroutineScope()
+    val context = LocalContext.current
     val live by viewModel.live.collectAsStateWithLifecycle()
+    val ouraLinkPhase by viewModel.ouraLinkPhase.collectAsStateWithLifecycle()
+    val ouraNeedsPairing by viewModel.ouraNeedsPairing.collectAsStateWithLifecycle()
+    val activeDeviceId by viewModel.activeStrapIdFlow.collectAsStateWithLifecycle()
+    val ouraSync = remember {
+        OuraRingSyncController(
+            scope = scope,
+            setActive = { id -> viewModel.setActiveDevice(id) },
+            activeId = { viewModel.pairedDevices().firstOrNull { it.status == DeviceStatus.active.name }?.id },
+            prefs = NoopPrefs.of(context),
+        )
+    }
+    val ouraSyncRunning by ouraSync.isRunning.collectAsStateWithLifecycle()
+    val ouraSyncStatus by ouraSync.statusText.collectAsStateWithLifecycle()
+    LaunchedEffect(ouraSync) { ouraSync.recoverInterruptedSession() }
+    LaunchedEffect(ouraLinkPhase) { ouraSync.onLinkPhase(ouraLinkPhase) }
+    LaunchedEffect(ouraNeedsPairing) { ouraSync.onNeedsPairing(ouraNeedsPairing) }
+    LaunchedEffect(activeDeviceId) { ouraSync.onActiveDeviceChanged(activeDeviceId) }
     // #2075: a ring reports its OWN charge and does not funnel into live.batteryPct.
     val ouraBatteryPct by viewModel.ouraBatteryPct.collectAsStateWithLifecycle()
     // #592 extended-battery probe result — non-null (incl. the " waiting" sentinel) shows the result dialog.
@@ -135,7 +153,6 @@ fun DevicesScreen(
 
     // Liquid sky backdrop gate — the SAME "Day-cycle background" preference the liquid Today honours (#698,
     // default ON). Off falls back to the flat dark canvas, so the setting governs every liquid screen alike.
-    val context = LocalContext.current
     val showDayCycleBackground = remember { NoopPrefs.showDayCycleBackground(context) }
     val skyBehindCards = remember { NoopPrefs.skyBehindCards(context) }
 
@@ -170,6 +187,11 @@ fun DevicesScreen(
     // #1300 tier 2: recompute the two-strap comparison when the strap set changes.
     LaunchedEffect(activeDevices) { strapCompare = loadStrapCompare(viewModel.repo, activeDevices) }
     val removedDevices = all.filter { it.status == DeviceStatus.archived.name }
+    // The strap switcher's choices: every non-archived device plus any removed Bluetooth strap, so a
+    // dropped strap stays selectable instead of the switcher vanishing with it.
+    val switcherDevices = all.filter {
+        it.status != DeviceStatus.archived.name || it.sourceKind == SourceKind.liveBLE.name
+    }
     val currentActiveName =
         all.firstOrNull { it.status == DeviceStatus.active.name }?.let { displayName(it) }
             ?: "Your current strap"
@@ -227,10 +249,10 @@ fun DevicesScreen(
         }
 
         // #1300: a prominent switcher to flip which strap is active — the "switch, don't combine" option
-        // for a user with two straps (e.g. a 4.0 + a 5/MG). Shown only with 2+ straps, so it collapses
-        // when one is forgotten. Reuses the existing active-strap confirmation (switchTarget).
-        if (activeDevices.size > 1) {
-            item { StrapSwitcher(devices = activeDevices, onSelect = { switchTarget = it }) }
+        // for a user with two straps (e.g. a 4.0 + a 5/MG). Always shown while there is a device to pick,
+        // including a removed Bluetooth strap. Reuses the existing active-strap confirmation (switchTarget).
+        if (switcherDevices.isNotEmpty()) {
+            item { StrapSwitcher(devices = switcherDevices, onSelect = { switchTarget = it }) }
         }
         items(activeDevices) { device ->
             DeviceCard(
@@ -352,6 +374,43 @@ fun DevicesScreen(
                     TestCentre.from(context).active(TestDomain.CONNECTION)
                 ) { { deviceConfigProbeTarget = device } } else null,
             )
+        }
+
+        val ouraRing = devices.orEmpty().firstOrNull {
+            it.sourceKind == SourceKind.oura.name && it.status != DeviceStatus.archived.name
+        }
+        if (ouraRing != null) {
+            item {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(Palette.surfaceRaised, RoundedCornerShape(12.dp))
+                        .padding(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Text(uiString(R.string.l10n_devices_sync_ring_now), style = NoopType.headline, color = Palette.textPrimary)
+                    Text(
+                        uiString(R.string.l10n_devices_sync_ring_body),
+                        style = NoopType.footnote,
+                        color = Palette.textSecondary,
+                    )
+                    if (ouraSyncStatus.isNotEmpty()) {
+                        Text(ouraSyncStatus, style = NoopType.footnote, color = Palette.textSecondary)
+                    }
+                    NoopButton(
+                        text = if (ouraSyncRunning) uiString(R.string.l10n_devices_cancel_ring_sync) else uiString(R.string.l10n_devices_sync_ring_now),
+                        kind = if (ouraSyncRunning) NoopButtonKind.Secondary else NoopButtonKind.Primary,
+                        fullWidth = true,
+                    ) {
+                        if (ouraSyncRunning) {
+                            ouraSync.cancel()
+                        } else {
+                            val original = devices.orEmpty().firstOrNull { it.status == DeviceStatus.active.name }?.id
+                            ouraSync.start(ouraRing.id, original)
+                        }
+                    }
+                }
+            }
         }
 
         // Prominent "+ Add a device" button.

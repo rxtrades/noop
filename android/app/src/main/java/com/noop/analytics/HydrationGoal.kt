@@ -1,5 +1,6 @@
 package com.noop.analytics
 
+import java.util.Locale
 import kotlin.math.roundToInt
 
 /**
@@ -72,5 +73,120 @@ object HydrationGoal {
     fun roundToNearest(value: Int, step: Int): Int {
         if (step <= 0) return value
         return ((value + step / 2) / step) * step
+    }
+
+    /** Display unit for water. Storage is always millilitres. Twin of Swift `HydrationGoal.VolumeSystem`. */
+    enum class VolumeSystem { METRIC, IMPERIAL }
+
+    /** 1 US fluid ounce in millilitres. Twin of Swift `millilitresPerUSFluidOunce`. */
+    const val MILLILITRES_PER_US_FLUID_OUNCE: Double = 29.5735295625
+
+    /** Imperial quick-add sizes in fl oz. Twin of Swift `imperialQuickAddFlOz`. */
+    val IMPERIAL_QUICK_ADD_FL_OZ: List<Int> = listOf(8, 12, 16, 20)
+
+    /** A quick-log chip: the button title and the millilitres written to the store. */
+    data class QuickAmount(val title: String, val ml: Int)
+
+    /** Litres (ml / 1000). Twin of Swift `HydrationGoal.litres`. */
+    fun litres(fromML: Double): Double = fromML / 1000.0
+
+    /** US fluid ounces from a stored millilitre amount. Twin of Swift `HydrationGoal.fluidOunces`. */
+    fun fluidOunces(fromML: Double): Double = fromML / MILLILITRES_PER_US_FLUID_OUNCE
+
+    /** Millilitres from US fluid ounces, rounded to the nearest whole ml. Twin of Swift `HydrationGoal.millilitres(fromFluidOunces:)`. */
+    fun millilitres(fromFluidOunces: Double): Int =
+        (fromFluidOunces * MILLILITRES_PER_US_FLUID_OUNCE).roundToInt()
+
+    /** Display-unit amount back to stored ml. Twin of Swift `HydrationGoal.millilitres(fromDisplay:system:)`. */
+    fun millilitres(fromDisplay: Double, system: VolumeSystem): Int = when (system) {
+        VolumeSystem.METRIC -> fromDisplay.roundToInt()
+        VolumeSystem.IMPERIAL -> millilitres(fromFluidOunces = fromDisplay)
+    }
+
+    /** Display-unit magnitude of a stored ml amount. Twin of Swift `HydrationGoal.displayValue`. */
+    fun displayValue(fromML: Double, system: VolumeSystem): Double = when (system) {
+        VolumeSystem.METRIC -> fromML
+        VolumeSystem.IMPERIAL -> fluidOunces(fromML)
+    }
+
+    /** "250 ml" or "8 fl oz". Twin of Swift `HydrationGoal.formatAmount`. */
+    fun formatAmount(ml: Double, system: VolumeSystem): String = when (system) {
+        VolumeSystem.METRIC -> "${ml.roundToInt()} ml"
+        VolumeSystem.IMPERIAL -> "${formatFluidOunces(fluidOunces(ml))} fl oz"
+    }
+
+    /** "1.2 L" or "108 fl oz". Twin of Swift `HydrationGoal.formatTotal`. */
+    fun formatTotal(ml: Double, system: VolumeSystem): String = when (system) {
+        VolumeSystem.METRIC -> String.format(Locale.US, "%.1f L", litres(ml))
+        VolumeSystem.IMPERIAL -> "${formatFluidOunces(fluidOunces(ml))} fl oz"
+    }
+
+    /** VoiceOver form. Twin of Swift `HydrationGoal.spokenAmount`. */
+    fun spokenAmount(ml: Double, system: VolumeSystem): String = when (system) {
+        VolumeSystem.METRIC -> "${ml.roundToInt()} millilitres"
+        VolumeSystem.IMPERIAL -> "${formatFluidOunces(fluidOunces(ml))} fluid ounces"
+    }
+
+    /** Spoken total. Twin of Swift `HydrationGoal.spokenTotal`. */
+    fun spokenTotal(ml: Double, system: VolumeSystem): String = when (system) {
+        VolumeSystem.METRIC -> String.format(Locale.US, "%.1f litres", litres(ml))
+        VolumeSystem.IMPERIAL -> spokenAmount(ml, VolumeSystem.IMPERIAL)
+    }
+
+    /**
+     * "<total> / <goal> L" or "<total> / <goal> fl oz".
+     * Twin of Swift `HydrationGoal.cardValueString`.
+     */
+    fun cardValueString(totalML: Double, goalML: Int, system: VolumeSystem = VolumeSystem.METRIC): String =
+        when (system) {
+            VolumeSystem.METRIC -> String.format(
+                Locale.US, "%.1f / %.1f L", litres(totalML), litres(goalML.toDouble()),
+            )
+            VolumeSystem.IMPERIAL -> {
+                val t = formatFluidOunces(fluidOunces(totalML))
+                val g = formatFluidOunces(fluidOunces(goalML.toDouble()))
+                "$t / $g fl oz"
+            }
+        }
+
+    /** Metric chips or imperial chips. Twin of Swift `HydrationGoal.quickAmounts`. */
+    fun quickAmounts(system: VolumeSystem): List<QuickAmount> = when (system) {
+        VolumeSystem.METRIC -> listOf(
+            QuickAmount("Sip", SIP_ML),
+            QuickAmount("Cup", CUP_ML),
+            QuickAmount("Bottle", BOTTLE_ML),
+        )
+        VolumeSystem.IMPERIAL -> IMPERIAL_QUICK_ADD_FL_OZ.map {
+            QuickAmount("$it fl oz", millilitres(fromFluidOunces = it.toDouble()))
+        }
+    }
+
+    /** Caption under the quick-add row. Twin of Swift `HydrationGoal.quickAmountsCaption`. */
+    fun quickAmountsCaption(system: VolumeSystem): String = when (system) {
+        VolumeSystem.METRIC -> quickAmounts(VolumeSystem.METRIC)
+            .joinToString(" · ") { "${it.title} ${formatAmount(it.ml.toDouble(), VolumeSystem.METRIC)}" }
+        VolumeSystem.IMPERIAL -> quickAmounts(VolumeSystem.IMPERIAL).joinToString(" · ") { it.title }
+    }
+
+    /** Amount-sheet step. Twin of Swift `HydrationGoal.amountStep`. */
+    fun amountStep(system: VolumeSystem): Double =
+        if (system == VolumeSystem.IMPERIAL) 1.0 else 10.0
+
+    /** Amount-sheet bounds. Twin of Swift `HydrationGoal.amountRange`. */
+    fun amountRange(system: VolumeSystem): Pair<Double, Double> = when (system) {
+        VolumeSystem.METRIC -> 10.0 to 3000.0
+        VolumeSystem.IMPERIAL -> 1.0 to 100.0
+    }
+
+    /** Whole fl oz. Twin of Swift `HydrationGoal.formatFluidOunces`. */
+    fun formatFluidOunces(oz: Double): String {
+        if (!oz.isFinite()) return "0"
+        return oz.roundToInt().toString()
+    }
+
+    /** Fraction of the goal met, clamped to 0…1. Twin of Swift `HydrationGoal.fraction`. */
+    fun fraction(totalML: Double, goalML: Int): Double {
+        if (goalML <= 0) return 0.0
+        return (totalML / goalML.toDouble()).coerceIn(0.0, 1.0)
     }
 }

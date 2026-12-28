@@ -176,6 +176,10 @@ object IntelligenceEngine {
         /** A locked owner override for [day] from the dayOwnership table, or null. Wins outright. */
         suspend fun lockedOwner(day: String): String?
 
+        /** #2880: archived devices sharing the ACTIVE device's peripheralId (the same physical strap left
+         *  behind by Remove + re-add), in registry order. Empty by default, so test sources are unaffected. */
+        suspend fun sameStrapArchivedIds(): List<String> = emptyList()
+
         /** The registry's currently-active strap id (CAPTURE-B universal `writeActiveId`). The default
          *  returns null so legacy/test sources are unaffected; [RegistryDayOwnerSource] supplies the real
          *  active id so the universal dayOwner diagnostic can name where new data is being WRITTEN, which
@@ -531,8 +535,18 @@ object IntelligenceEngine {
                     stepsMotionCachePersisted = raw
                 }
             }
+            // Resolve the unit-regime boundary outside analyzeRecentOnCpu: that method is close to
+            // its JaCoCo bytecode budget, and both the initial and heal pass must fold the same era.
+            val offsetSec = java.util.TimeZone.getDefault().getOffset(nowSeconds * 1_000L) / 1_000L
+            val owner = ownerSource?.candidatePriorities()?.firstOrNull { it.second == 0 }?.first ?: importedDeviceId
+            val firstLabelledBeat = if (repo.isWhoop5RrSource(owner)) repo.firstScorableWhoop5RrTs(owner) else null
+            // foldHistory compares UTC-midnight day keys. Convert the beat's local day to the
+            // UTC midnight of that day key, then keep whichever cut is later.
+            val hrvEpoch = firstLabelledBeat?.let {
+                maxOf(baselineEpoch, midnightUtc(it + offsetSec).toDouble())
+            } ?: baselineEpoch
             val (out, healed) = analyzeRecentOnCpu(repo, profile, maxDays, importedDeviceId, maxHROverride,
-                nowSeconds, ownerSource, manualStepCoefficient, persistStepsCalibration, baselineEpoch,
+                nowSeconds, ownerSource, manualStepCoefficient, persistStepsCalibration, hrvEpoch,
                 recoveryEpoch, diag, useExperimentalSleepV2, useMotionAwareWake, sleepTraceSink, recoveryTraceSink,
                 stepsTraceSink, universalSink, workoutsTraceSink, hrvTraceSink, deepHrvWindow,
                 spo2CandidateDisplay, effortMethod, dayCycleMode)
@@ -543,7 +557,7 @@ object IntelligenceEngine {
             // re-scores the window against the cleaned store; its own heal then finds nothing (the duplicates
             // are gone), so this can never loop. Mirrors the Swift pendingForcedRescore re-arm.
             else analyzeRecentOnCpu(repo, profile, maxDays, importedDeviceId, maxHROverride,
-                nowSeconds, ownerSource, manualStepCoefficient, persistStepsCalibration, baselineEpoch,
+                nowSeconds, ownerSource, manualStepCoefficient, persistStepsCalibration, hrvEpoch,
                 recoveryEpoch, diag, useExperimentalSleepV2, useMotionAwareWake, sleepTraceSink, recoveryTraceSink,
                 stepsTraceSink, universalSink, workoutsTraceSink, hrvTraceSink, deepHrvWindow,
                 spo2CandidateDisplay, effortMethod, dayCycleMode).first
@@ -736,8 +750,7 @@ object IntelligenceEngine {
         // repository revision below handles step-only inserts even when the HR-keyed day cache is reused.
         // HRV baseline honours the manual "Recalibrate baseline" epoch (noop.hrvBaselineEpoch): pass the
         // per-value "yyyy-MM-dd" day keys (parallel to the values) so foldHistory drops every night before
-        // the epoch. baselineEpoch is threaded down from the Context-aware caller (0.0 = no recalibration).
-        // rhr/resp/skin stay on the 2-arg fold , recalibration is HRV-only.
+        // the later of the manual recalibration and WHOOP 5 unit-regime epochs.
         val hrvBase1 = Baselines.foldHistory(hist.map { it.avgHrv }, hist.map { it.day }, hrvCfg, baselineEpoch)
         val rhrBase1 = Baselines.foldHistory(hist.map { it.restingHr?.toDouble() }, hist.map { it.day }, rhrCfg, recoveryEpoch)
         val baselines1 = ProfileBaselines(hrv = hrvBase1, restingHR = rhrBase1)
@@ -902,6 +915,10 @@ object IntelligenceEngine {
         // scale); this must NOT coalesce so a ring can't be cached as a WHOOP.
         val cacheFamilyByOwner = HashMap<String, DeviceFamily?>()
 
+        // #2517: resolved once per pass rather than per day. The zone cannot meaningfully change inside
+        // one scoring pass, and the Swift twin reads `TimeZone.current` at each call for the same reason
+        // it is cheap there.
+        val dayWindowSkewZoneRules = java.time.ZoneId.systemDefault().rules
         for (offset in 0 until maxDays) {
             val dayStart = nowLocalMidnight - offset * SECONDS_PER_DAY
             val day = AnalyticsEngine.dayString(dayStart, tzOffsetSeconds)
@@ -911,6 +928,19 @@ object IntelligenceEngine {
             // <200-HR SKIPPED line below stays a plain diag (that day is never cached).
             val dayDiagLines = ArrayList<String>()
             fun dayDiag(line: String) { dayDiagLines.add(line); diag(line) }
+            // #2517: the day window is a fixed SECONDS_PER_DAY and a transition day is not, so the hour it
+            // misplaces is RECORDED here rather than corrected. Two offset lookups per scored day and a
+            // null on every ordinary one; see `dayWindowSkewLine` for why this is always-on and for
+            // what it deliberately does not claim. Routed through `dayDiag` so a cache HIT replays it and
+            // the strap log reads the same on a reused pass. Twin of the Swift emit.
+            AnalyticsEngine.dayWindowSkewLine(
+                day = day,
+                offsetAtStart = dayWindowSkewZoneRules
+                    .getOffset(java.time.Instant.ofEpochSecond(dayStart)).totalSeconds.toLong(),
+                offsetAtFixedEnd = dayWindowSkewZoneRules
+                    .getOffset(java.time.Instant.ofEpochSecond(dayStart + SECONDS_PER_DAY))
+                    .totalSeconds.toLong(),
+            )?.let { dayDiag(it) }
             // Read a generous window around the night that ends on `day`; the stager finds the span.
             val from = dayStart - StreamReadCap.LOOKBACK_SECONDS
             // Sleep read-window END — see `sleepReadWindowEnd`. A PAST day reads through to the next
@@ -1538,8 +1568,8 @@ object IntelligenceEngine {
             respCandidateDays.map { it to (respSourceByDay[it] ?: importedDeviceId) },
         )
         val respEpoch = maxOf(recoveryEpoch, respEraEpoch)
-        // HRV honours noop.hrvBaselineEpoch; rhr/resp/skin honour noop.recoveryBaselineEpoch, so the manual
-        // Recalibrate restarts the whole Charge build-up together. A 0.0 epoch drops nothing.
+        // HRV uses the later manual or WHOOP 5 unit-regime epoch already threaded through pass 1;
+        // rhr/resp/skin honour noop.recoveryBaselineEpoch. A 0.0 epoch drops nothing.
         val hrvHistory = ChargeBaselines.history(
             importedNights { it.avgHrv }, ownNights(nightlyHrvByDay), newestDay, hrvCfg, baselineEpoch,
         )
@@ -1794,9 +1824,10 @@ object IntelligenceEngine {
                         restingHr = s.restingHR,
                         avgHrv = s.avgHRV,
                         stagesJSON = AnalyticsEngine.encodeStages(s.stages),
-                        // #345 follow-up: stamp the day's motion-coverage verdict so the Sleep tab can
-                        // caption a sparse (likely under-detected) night. Twin of Swift analyzeDay.
-                        stagingSparse = res.gravitySparse,
+                        // #345 follow-up: stamp the day's incomplete-staging verdict. With no gravity
+                        // samples, gravitySparse is false because there is no span to measure; HR-only
+                        // sessions still need the short-night caveat. Twin of Swift analyzeDay.
+                        stagingSparse = res.stagingSparse,
                     ),
                 )
             }
@@ -2863,8 +2894,19 @@ object IntelligenceEngine {
         //
         // The probe is a scalar EXISTS now, not a fetched LIMIT 1 row: the question is one bit, and it
         // used to be answered by materialising a cursor and an HrSample to test a list for emptiness.
-        for ((id, _) in candidatePriorities.sortedBy { it.second }) {
-            if (repo.hasHrInWindow(id, from, to)) return id
+        for ((id, priority) in candidatePriorities.sortedBy { it.second }) {
+            if (!repo.hasHrInWindow(id, from, to)) continue
+            // #2880: Remove + re-add can leave the night under an archived row for this same strap while the
+            // active row holds only minutes of live HR. Counted only when such a row exists (rare).
+            // Archived rows rank 4; without one there is nothing to ask the registry.
+            if (priority != 0 || candidatePriorities.none { it.second == 4 }) return id
+            val sameStrapArchived = ownerSource.sameStrapArchivedIds()
+            if (sameStrapArchived.isEmpty()) return id
+            return DayOwnerResolver.sameStrapOwner(
+                activeId = id,
+                activeHrRows = repo.hrFingerprintWindow(id, from, to).first,
+                siblings = sameStrapArchived.map { it to repo.hrFingerprintWindow(it, from, to).first },
+            )
         }
         return importedDeviceId
     }
